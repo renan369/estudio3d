@@ -1,0 +1,54 @@
+---
+name: estudio3d
+description: Diseña en 3D realista por código (Blender + CAD) y calcula física, química y biología de la Tierra. Usar cuando pidan un modelo, render, escena, animación o video 3D, un asset para videojuegos, una pieza para fabricar o imprimir, archivos para Maya, ZBrush, Houdini, Unreal, Unity, SolidWorks, Fusion 360 o Rhino, o cálculos de gravedad, atmósfera, posición del sol, olas, sismos, reacciones químicas, pH, biomas, poblaciones o ADN.
+---
+
+# Diseño 3D realista
+
+Módulo: `scripts/estudio3d.py`. Leer sus docstrings antes de usarlo. Ejemplos: `ejemplos/`.
+
+Ejecutar siempre con `~/.venv3d/bin/python`. Si no existe:
+
+    uv venv --python 3.13 ~/.venv3d && uv pip install --python ~/.venv3d/bin/python -r scripts/requirements.txt
+
+Ocupa ~1,5 GB. `video` necesita además `ffmpeg`.
+
+Orden: `nueva()` → materiales → modelado → luz → `camara()` → `cine()` si aplica → `render()`/`video()` → exportar.
+
+| Área | Funciones |
+|---|---|
+| Geometría | `caja esfera cilindro torno tubo texto malla restar unir esculpir` |
+| Materiales | `material(tipo, tono, relieve, textura, **ajustes)` |
+| Luz y cámara | `estudio` (producto) · `cielo` + `sol` (exterior) · `camara` · `cine` |
+| Movimiento | `animar girar fisica` |
+| Piezas | sólido de build123d en mm → `pieza` (guarda STEP y STL) |
+| Salida | `render video exportar_juego exportar_para importar guardar` |
+
+## Para que se vea real
+
+- Referencias primero: medidas reales, en metros. Nada de aristas vivas: bisel en todo.
+- Nunca dos caras en el mismo plano: salen manchas negras. Separarlas al menos 1 mm.
+- Dar `relieve` a superficies grandes; variar `Roughness` entre materiales. El plástico liso delata el 3D.
+- Una luz dominante y contraluz. Exterior: sol bajo (8-25°).
+- Lente 70-100 mm para producto, 24-35 mm para paisaje. `desenfoque` 2.8-5.6 en primeros planos.
+- Borrador con 16 muestras, **mirar la imagen**, corregir y repetir; final con 256 o más.
+- Personajes humanos y texturas escaneadas: importar un modelo hecho (`importar`), no improvisarlos con primitivas.
+
+Comprobar tras cambiar el módulo: `~/.venv3d/bin/python scripts/prueba_3d.py`.
+
+## Ciencia del planeta
+
+Módulo `scripts/ciencia.py` (Python estándar, sin instalar nada). Calcular con él en vez de estimar de memoria.
+
+| Área | Funciones |
+|---|---|
+| Física | `gravedad atmosfera sol_real temperatura_equilibrio calentamiento_co2 ola velocidad_terminal energia_sismo` |
+| Química | `composicion masa_molar balancear ph_lluvia velocidad_reaccion` |
+| Biología | `bioma productividad metabolismo poblacion traducir` |
+
+- Leer el docstring: dice qué modelo usa y su límite. Contar ese límite al dar el resultado.
+- Son modelos simples. Para un lugar, fecha o especie concretos, buscar datos medidos y citar la fuente.
+- Si no hay función para algo, buscar la fórmula en una fuente fiable, añadirla y comprobarla en `scripts/prueba_ciencia.py` con un valor conocido.
+
+En una escena: `s = sol_real(lat, lon, fecha)` y luego `sol(s["altura"], s["giro"])` (+Y = norte; si
+`altura` es negativa es de noche). `bioma` orienta la vegetación y `ola` la velocidad del mar animado.

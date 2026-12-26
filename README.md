@@ -1,0 +1,17 @@
+# Estudio 3D
+
+Plugin de Claude Code para diseñar en 3D realista por código (Blender y CAD) y calcular física, química y biología de la Tierra.
+
+## Instalar
+
+    claude plugin marketplace add renan369/estudio3d
+    claude plugin install estudio3d@estudio3d
+
+Blender y el CAD ocupan unos 1,5 GB y necesitan Python 3.13:
+
+    uv venv --python 3.13 ~/.venv3d
+    uv pip install --python ~/.venv3d/bin/python bpy==5.3.1 build123d==0.15.0
+
+## Usar
+
+Pídele a Claude algo como «diseña una lámpara de vidrio». Los detalles están en `skills/estudio3d/SKILL.md`.

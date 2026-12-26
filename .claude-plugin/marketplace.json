@@ -1,0 +1,7 @@
+{
+  "name": "estudio3d",
+  "owner": { "name": "renan369" },
+  "plugins": [
+    { "name": "estudio3d", "source": "./", "description": "Diseño 3D realista por código con Blender y CAD, y cálculos de ciencias de la Tierra." }
+  ]
+}

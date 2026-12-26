@@ -1,0 +1,74 @@
+"""Prueba rápida de cada área: python prueba_3d.py"""
+import tempfile
+from pathlib import Path
+
+import bpy
+import build123d as cad
+import estudio3d as e
+
+with tempfile.TemporaryDirectory() as t:
+    t = Path(t)
+    e.nueva()
+    # industrial: medidas exactas, ida y vuelta por STEP
+    s = cad.Box(60, 40, 10) - cad.Cylinder(4.1, 10)
+    p = e.pieza("placa", s, e.material("metal"), carpeta=t)
+    assert [round(x * 1000, 3) for x in p.dimensions] == [60, 40, 10]
+    assert abs(cad.import_step(str(t / "placa.step")).volume - s.volume) < 0.01
+    try:
+        e.pieza("vacia", cad.Box(1, 1, 1) - cad.Box(2, 2, 2))
+        raise SystemExit("aceptó un sólido vacío")
+    except ValueError:
+        pass
+
+    # modelado: la resta quita material
+    e.nueva()
+    c = e.restar(e.caja("c", bisel=0), e.cilindro("h", 0.2, 2, bisel=0))
+    assert len(c.data.polygons) > 6
+    tubo = e.tubo('tubo', [(0, 5, 0, .1), (0, 5, 1, .1)])
+    assert abs(tubo.dimensions.x - .2) < 1e-3
+    # juegos: respeta el presupuesto y no altera el original
+    roca = e.esculpir(e.esfera("roca", pos=(2, 0, 0.5), mat=e.material("mate")), 0.2)
+    antes = e.triangulos([roca])
+    assert antes > 2000 >= e.exportar_juego(t / "roca.glb", [roca], 2000) > 0
+    assert e.triangulos([roca]) == antes
+    bpy.ops.import_scene.gltf(filepath=str(t / "roca.glb"))
+
+    # intercambio: cada programa recibe un archivo que se puede volver a abrir
+    e.nueva()
+    cubo = e.caja("cubo", (1, 2, 3), e.material("plastico"), bisel=0)
+    for programa, ext in e.PROGRAMAS.items():
+        f = e.exportar_para(programa, t / programa, "x", [cubo], s)
+        assert f.stat().st_size, programa
+        if ext != "blend":
+            vuelta = [o for o in e.importar(f) if o.type == "MESH"]
+            assert vuelta, programa
+            bpy.context.view_layer.update()
+            a, b = e.limites(vuelta)
+            esperado = [.06, .04, .01] if ext == "step" else [1, 2, 3]
+            assert all(abs(x - y) < 1e-3 for x, y in zip(b - a, esperado)), (programa, b - a)
+
+    # física, animación, render y video
+    e.nueva()
+    suelo = e.caja("suelo", (4, 4, 0.2), pos=(0, 0, -0.1))
+    bola = e.esfera("bola", 0.3, pos=(0, 0, 2))
+    e.fisica(suelo, activo=False)
+    e.fisica(bola)
+    e.estudio()
+    e.camara(tam=(160, 90))
+    e.render(t / "a.png", 4)
+    e.video(t / "a.mp4", 30, muestras=1)
+    assert (t / "a.png").stat().st_size and (t / "a.mp4").stat().st_size
+    for cuadro in range(1, 31):  # el render deja la escena en el cuadro inicial
+        bpy.context.scene.frame_set(cuadro)
+    z = bola.evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world.translation.z
+    assert 0.2 < z < 1.5, z  # cayó y no atravesó el suelo
+
+    # cine
+    e.nueva()
+    e.esfera("o")
+    e.cielo()
+    e.sol()
+    e.camara(tam=(160, 68))
+    e.cine()
+    e.render(t / "c.png", 4)
+print("OK")
