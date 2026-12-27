@@ -46,7 +46,11 @@ def _cilindros(solido):
             parciales.add(round(r, 2))
             continue
         eps = max(1e-3, (b - a) * 1e-3)
-        tapado = any(s.is_inside(base + d * z) for z in (a - eps, b + eps) for s in solido.solids())
+        # se mira junto a la pared y no en el eje: el fondo de un agujero escalonado es un anillo
+        u = d.cross(cad.Vector(1, 0, 0) if abs(d.X) < 0.9 else cad.Vector(0, 1, 0)).normalized()
+        v = d.cross(u)
+        pared = [(u * math.cos(t) + v * math.sin(t)) * r * 0.98 for t in (math.tau * i / 8 for i in range(8))]
+        tapado = any(s.is_inside(base + d * z + q) for z in (a - eps, b + eps) for q in pared for s in solido.solids())
         salida.append((base + d * ((a + b) / 2), d, r, b - a, hueco, not tapado))
     return salida, sorted(parciales)
 

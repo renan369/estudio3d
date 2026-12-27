@@ -16,7 +16,7 @@ s -= Pos(0, -40, 0) * Rot(90, 0, 0) * Cylinder(2.5, 20)
 c, parciales = planos._cilindros(s)
 assert parciales == []
 assert sorted((round(2 * q[2], 2), round(q[3], 2), q[4], q[5]) for q in c) == [
-    (5, 10, True, False), *[(8.2, 12, True, True)] * 4, (20, 42, True, True), (40, 30, False, True)], c
+    (5, 10, True, False), *[(8.2, 12, True, True)] * 4, (20, 42, True, True), (40, 30, False, False)], c
 with tempfile.TemporaryDirectory() as t:
     assert planos.plano(Path(t) / "p", s, "Brida (prueba)", "Aluminio 6061") == []
     assert (Path(t) / "p.pdf").read_bytes().startswith(b"%PDF")
@@ -26,6 +26,11 @@ with tempfile.TemporaryDirectory() as t:
     # la geometría del DXF está en mm reales: el contorno inferior del frente mide 120
     largos = [abs(p[1][0] - p[0][0]) for p in (list(q.get_points()) for q in d.modelspace().query('LWPOLYLINE[layer=="VISIBLE"]')) if len(p) == 2]
     assert any(abs(l - 120) < 1e-3 for l in largos), largos
+    # agujero escalonado para tornillo: solo el estrecho atraviesa
+    tornillo = Box(40, 40, 20) - Cylinder(3, 20) - Pos(0, 0, 7) * Cylinder(6, 6)
+    planos.plano(Path(t) / "t", tornillo, "Tornillo")
+    textos = {q.dxf.text for q in ezdxf.readfile(Path(t) / "t.dxf").modelspace().query("TEXT")}
+    assert {"Ø6 PASANTE", "Ø12 PROF. 6"} <= textos, textos
     # escalones acotados, y aviso de lo que no se sabe medir
     escalon = Box(60, 40, 20) - Pos(20, 0, 10) * Box(30, 40, 14)
     assert planos.plano(Path(t) / "e", escalon, "Escalón") == []
