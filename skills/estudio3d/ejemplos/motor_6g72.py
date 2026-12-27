@@ -1,10 +1,10 @@
-"""Bloque del Mitsubishi 6G72 DOHC 3.0 V6 a 60° (3000GT SL, con bancada de 2 tornillos).
+"""Bloque del Mitsubishi 6G72 DOHC 3.0 V6 a 60° (3000GT SL, con bancada de 2 tornillos en una pieza).
 
 Uso: python motor_6g72.py [carpeta] [muestras]
 
 Ejes en mm: X = cigüeñal (frente en -X), Y = ancho, Z = arriba; origen en el centro del cigüeñal.
 Solo son datos publicados las constantes de PUBLICADO. Culata, valle y parte baja están proporcionados con
-fotos de bloques reales; frente, trasera, costados y sombreretes están estimados.
+fotos de bloques reales; bancada, brida y pata delantera, con los dibujos del manual. Lo demás está estimado.
 """
 import math
 import sys
@@ -79,15 +79,15 @@ def cuerpo():
         s += cad.Pos(x, 0, 142) * cad.Box(6, 90, 56) - eje_x(48, 20, x, 0, 200)
     s += cad.Pos(-LARGO / 2 + 6, 0, 135) * cad.Box(12, 90, 60)  # frente del valle
     # brida de la campana de la caja, con su arco en U entre dos tacos
-    brida = eje_x(160, 14, LARGO / 2 - 7) & cad.Pos(LARGO / 2, 0, 71) * cad.Box(40, 400, 258)
+    brida = eje_x(185, 14, LARGO / 2 - 7) & cad.Pos(LARGO / 2, 0, 51) * cad.Box(40, 400, 218)
     brida += cad.Pos(LARGO / 2 - 7, 0, 150) * cad.Box(14, 110, 80)
     s += brida - eje_x(36, 40, LARGO / 2, 0, 184)
     s += [cad.Pos(LARGO / 2 - 8, y, 183) * cad.Box(16, 14, 18) for y in (-44, 44)]
     s += [cad.Pos(-128, y, 172) * cad.Box(16, 16, 22) for y in (-44, 44)]
-    for a in (12, 40, 140, 168):
-        s += eje_x(14, 24, LARGO / 2 - 12, 150 * math.cos(math.radians(a)), 150 * math.sin(math.radians(a)))
+    for a in (8, 38, 142, 172):
+        s += eje_x(14, 24, LARGO / 2 - 12, 174 * math.cos(math.radians(a)), 174 * math.sin(math.radians(a)))
     # pata delantera para accesorios
-    s += prisma([(-60, 82), (-90, 82), (-164, 64), (-164, 38), (-108, 8), (-60, 8)], 22, -LARGO / 2 + 11)
+    s += prisma([(-60, 82), (-90, 82), (-183, 60), (-183, 34), (-108, 8), (-60, 8)], 22, -LARGO / 2 + 11)
     s += [cad.Pos(x, y * 110, z) * cad.Rot(90, 0, 0) * cad.Cylinder(10, 26) for y in (1, -1) for x, z in APOYOS]
     return s
 
@@ -111,7 +111,7 @@ def cortes_bancada(lado):
             c += cad.Pos(x + 55.5 * math.cos(t), 55.5 * math.sin(t), 194) * cad.Rot(0, 0, (a - (90 if a < 180 else 270)) * 0.6) * ranura
         c += cad.Pos(x, 66, 150) * cad.Rot(90, 0, 0) * cad.Cylinder(17.5, 22)
     c += [taladro(x, y, 4.5, 22) for x in (-54, 54) for y in (-24, 24)]
-    c += [taladro(x, y, 5, 80) for x in (-162, -54, 54, 162) for y in (-46, 46)]  # 8 tornillos de culata
+    c += [taladro(x, y, 5.4, 80) for x in (-162, -54, 54, 162) for y in (-46, 46)]  # 8 tornillos de culata M12, sin roscar
     c += [taladro(x, -46, 8.5, 12) for x in (-162, 162)]  # alojamiento de los casquillos guía
     c += [taladro(x, 63, 5.5, 158) for x in DRENAJES] + [taladro(-54, -61, 2.5, 70)]
     c += cad.Pos(160, 22, 194) * cad.extrude(cad.Triangle(a=9, b=9, c=9), 20)
@@ -142,20 +142,24 @@ def bloque():
         s -= [cad.Pos(x, y, 0) * cad.Cylinder(4.5, 90) for y in TORNILLOS_BANCADA]
     for y in (-99, 99):
         s -= [cad.Pos(x, y, FALDON) * cad.Cylinder(2.6, 36) for x in TORNILLOS_CARTER]
-    s -= eje_x(6, 40, -LARGO / 2 + 11, -148, 51)
+    s -= eje_x(6, 40, -LARGO / 2 + 11, -168, 48)
     for y in (1, -1):
         s -= [cad.Pos(x, y * 121, z) * cad.Rot(90, 0, 0) * cad.Cylinder(4.3, 34) for x, z in APOYOS]
         for p in ((48, 52), (70, 20), (22, 95), (99, -30)):  # tapa de la bomba de aceite, al frente
             s -= eje_x(3.4, 40, -LARGO / 2, y * p[0], p[1])
-    for a in (12, 40, 140, 168):
-        s -= eje_x(5.2, 70, LARGO / 2, 150 * math.cos(math.radians(a)), 150 * math.sin(math.radians(a)))
+    for a in (8, 38, 142, 172):
+        s -= eje_x(5.2, 70, LARGO / 2, 174 * math.cos(math.radians(a)), 174 * math.sin(math.radians(a)))
     return s
 
 
-def sombrerete(x):
-    s = prisma([(-51, -0.05), (51, -0.05), (51, -34), (28, -34), (20, -50), (-20, -50), (-28, -34), (-51, -34)], 22, x)
-    s -= eje_x(COJINETE / 2, 60, x)
-    return s - [cad.Pos(x, y, -30) * cad.Cylinder(5.2, 80) for y in TORNILLOS_BANCADA]
+def puente():
+    """Bancada de una pieza: cuatro sombreretes unidos por dos largueros (manual, pág. 11E-115, n.º 14)."""
+    medio = [(51, -0.05), (51, -20), (75, -40), (75, -50), (60, -50), (51, -34), (28, -34), (20, -50)]
+    perfil = medio + [(-y, z) for y, z in reversed(medio)]
+    s = prisma(perfil, 22, BANCADAS[0]) + [prisma(perfil, 22, x) for x in BANCADAS[1:]]
+    s += [cad.Pos(0, y, -46) * cad.Box(346, 12, 8) for y in (-69, 69)]
+    s -= eje_x(COJINETE / 2, LARGO)
+    return s - [cad.Pos(x, y, -30) * cad.Cylinder(5.2, 80) for x in BANCADAS for y in TORNILLOS_BANCADA]
 
 
 def tornillo(x, y):
@@ -165,14 +169,13 @@ def tornillo(x, y):
 
 
 def comprobar(b, p):
-    for s in (b, *p):
+    for s in (b, p):
         assert s.is_valid and len(s.solids()) == 1, "tiene que ser un único sólido válido"
     paredes = [f for f in b.faces().filter_by(cad.GeomType.CYLINDER) if abs(f.radius - DIAMETRO / 2) < 1e-3]
     centros = {(round(f.axis_of_rotation.position.X), f.axis_of_rotation.direction.Y > 0) for f in paredes}
     assert len({c[0] for c in centros}) == 6, f"faltan cilindros: {centros}"
-    for s in p:
-        choque = b & s
-        assert not choque or choque.volume < 1, "un sombrerete choca con el bloque"
+    choque = b & p
+    assert not choque or choque.volume < 1, "la bancada choca con el bloque"
     cilindrada = 6 * math.pi / 4 * DIAMETRO ** 2 * CARRERA / 1000
     assert abs(cilindrada - 2972) < 1, cilindrada
 
@@ -217,14 +220,14 @@ def mecanizar(o, mat):
 
 def main(carpeta="salida/6g72", muestras=256):
     carpeta, muestras = Path(carpeta), int(muestras)
-    b, p = bloque(), [sombrerete(x) for x in BANCADAS]
+    b, p = bloque(), puente()
     comprobar(b, p)
     e.nueva()
     hierro = suavizar(e.material("mate", "#4d4a47", relieve=0.5, grano=450, variacion=0.3, **{"Roughness": 0.62}), 0.0025, "#59382a")
     vivo = suavizar(e.material("acero", "#b9b7b2", variacion=0.4, **{"Roughness": 0.3}), 0.0005)
     negro = e.material("acero", "#55565a", **{"Roughness": 0.4})
     piezas = [e.pieza("bloque_6g72", b, hierro, carpeta=carpeta, tolerancia=0.05),
-              e.pieza("sombreretes", cad.Compound(p), hierro, carpeta=carpeta, tolerancia=0.05)]
+              e.pieza("puente_bancada", p, hierro, carpeta=carpeta, tolerancia=0.05)]
     for o in piezas:
         mecanizar(o, vivo)
     tornillos = cad.Compound([tornillo(x, y) for x in BANCADAS for y in TORNILLOS_BANCADA])
@@ -238,7 +241,7 @@ def main(carpeta="salida/6g72", muestras=256):
         piezas.append(e.pieza(f"casquillos_guia_{lado}", cad.Compound(guias), vivo))
     print("superpuestas:", e.superpuestas())
     e.exportar_juego(carpeta / "bloque_6g72.glb", piezas, 150_000)
-    cad.export_step(cad.Compound([b, *p]), str(carpeta / "conjunto_6g72.step"))
+    cad.export_step(cad.Compound([b, p]), str(carpeta / "conjunto_6g72.step"))
 
     e.estudio(fondo="#8d9096", tema="metal", intensidad=1.4)
     vistas = {"frente": (-1.0, -0.75, 0.75), "valle": (-0.9, 0.0, 1.3), "atras": (1.0, 0.8, 0.5)}
