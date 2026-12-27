@@ -12,6 +12,10 @@ Blender y el CAD ocupan unos 1,5 GB y necesitan Python 3.13:
     uv venv --python 3.13 ~/.venv3d
     uv pip install --python ~/.venv3d/bin/python bpy==5.3.1 build123d==0.15.0
 
+## Texturas y modelos reales
+
+Se descargan de [Poly Haven](https://polyhaven.com) (CC0). Hace falta red hacia `api.polyhaven.com` y `dl.polyhaven.org`.
+
 ## Usar
 
 Pídele a Claude algo como «diseña una lámpara de vidrio». Los detalles están en `skills/estudio3d/SKILL.md`.

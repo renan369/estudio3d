@@ -1,6 +1,6 @@
 ---
 name: estudio3d
-description: Diseña en 3D realista por código (Blender + CAD) y calcula física, química y biología de la Tierra. Usar cuando pidan un modelo, render, escena, animación o video 3D, un asset para videojuegos, una pieza para fabricar o imprimir, archivos para Maya, ZBrush, Houdini, Unreal, Unity, SolidWorks, Fusion 360 o Rhino, o cálculos de gravedad, atmósfera, posición del sol, olas, sismos, reacciones químicas, pH, biomas, poblaciones o ADN.
+description: Diseña en 3D realista por código (Blender + CAD) y calcula física, química y biología de la Tierra. Usar cuando pidan un modelo, render, escena, animación o video 3D, un asset para videojuegos, una pieza para fabricar o imprimir, un plano técnico acotado, archivos para Maya, ZBrush, Houdini, Unreal, Unity, SolidWorks, Fusion 360 o Rhino, o cálculos de gravedad, atmósfera, posición del sol, olas, sismos, reacciones químicas, pH, biomas, poblaciones o ADN.
 ---
 
 # Diseño 3D realista
@@ -22,6 +22,8 @@ Orden: `nueva()` → materiales → modelado → luz → `camara()` → `cine()`
 | Luz y cámara | `estudio(tema=...)` (producto) · `cielo_real`, o `cielo` + `sol` (exterior) · `hdri` · `camara` · `cine` |
 | Revisión | `superpuestas` · `render(arcilla=True)` · `revisar` |
 | Movimiento | `animar girar fisica` |
+| Biblioteca | `biblioteca`: `buscar textura luz modelo` (fotos, luces y modelos reales y gratuitos) |
+| Planos | `planos.plano(ruta, solido, titulo, material)` → PDF A3 y DXF 1:1 |
 | Piezas | sólido de build123d en mm → `pieza` (guarda STEP y STL) |
 | Salida | `render video exportar_juego exportar_para importar guardar` |
 
@@ -40,6 +42,13 @@ En encargos realistas, leer antes [referencias/realismo.md](referencias/realismo
 - Personajes humanos y texturas escaneadas: importar un modelo hecho (`importar`), no improvisarlos con primitivas.
 
 Comprobar tras cambiar el módulo: `~/.venv3d/bin/python scripts/prueba_3d.py`.
+
+## Biblioteca y planos
+
+- En escenas realistas, mirar primero `biblioteca.buscar(...)` (palabras en inglés): una foto de madera o ladrillo gana a la veta procedural. Guardar los nombres usados para poder repetir la escena.
+- Si la red lo bloquea, pedir permiso para `api.polyhaven.com` y `dl.polyhaven.org`; entretanto, materiales de `estudio3d`.
+- `plano` devuelve avisos de lo que no pudo acotar: decírselos a la persona. Mirar el PDF antes de entregarlo (`pdftoppm -png`), y recordar que no lleva tolerancias y que alguien del taller debe revisarlo.
+- Comprobar tras cambios: `scripts/prueba_planos.py` y `scripts/prueba_biblioteca.py` (esta usa la red).
 
 ## Ciencia del planeta
 
