@@ -17,21 +17,26 @@ Orden: `nueva()` → materiales → modelado → luz → `camara()` → `cine()`
 
 | Área | Funciones |
 |---|---|
-| Geometría | `caja esfera cilindro torno tubo texto malla restar unir esculpir` |
-| Materiales | `material(tipo, tono, relieve, textura, **ajustes)` |
-| Luz y cámara | `estudio` (producto) · `cielo` + `sol` (exterior) · `camara` · `cine` |
+| Geometría | `caja esfera cilindro torno tubo texto malla restar unir biselar esculpir` |
+| Materiales | `material(tipo, tono, relieve, textura, desgaste, variacion, densidad, **ajustes)`; tipos en `MATERIALES` |
+| Luz y cámara | `estudio(tema=...)` (producto) · `cielo_real`, o `cielo` + `sol` (exterior) · `hdri` · `camara` · `cine` |
+| Revisión | `superpuestas` · `render(arcilla=True)` · `revisar` |
 | Movimiento | `animar girar fisica` |
 | Piezas | sólido de build123d en mm → `pieza` (guarda STEP y STL) |
 | Salida | `render video exportar_juego exportar_para importar guardar` |
 
 ## Para que se vea real
 
+En encargos realistas, leer antes [referencias/realismo.md](referencias/realismo.md): medidas, cantos, materiales, luz y cómo corregir un render.
+
 - Referencias primero: medidas reales, en metros. Nada de aristas vivas: bisel en todo.
-- Nunca dos caras en el mismo plano: salen manchas negras. Separarlas al menos 1 mm.
+- Nunca dos caras en el mismo plano: salen manchas negras. Separarlas al menos 1 mm y comprobarlo con `superpuestas()`.
+- `biselar` después de `restar` y `unir`, no antes: los cortes dejan filos vivos.
 - Dar `relieve` a superficies grandes; variar `Roughness` entre materiales. El plástico liso delata el 3D.
+- Metales y maderas con su `tipo` propio, no "metal" con un color inventado.
 - Una luz dominante y contraluz. Exterior: sol bajo (8-25°).
 - Lente 70-100 mm para producto, 24-35 mm para paisaje. `desenfoque` 2.8-5.6 en primeros planos.
-- Borrador con 16 muestras, **mirar la imagen**, corregir y repetir; final con 256 o más.
+- Borrador con 16 muestras, **mirar la imagen**, pasar `revisar()`, corregir y repetir; final con 256 o más.
 - Personajes humanos y texturas escaneadas: importar un modelo hecho (`importar`), no improvisarlos con primitivas.
 
 Comprobar tras cambiar el módulo: `~/.venv3d/bin/python scripts/prueba_3d.py`.

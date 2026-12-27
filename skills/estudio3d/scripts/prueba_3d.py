@@ -47,6 +47,38 @@ with tempfile.TemporaryDirectory() as t:
             esperado = [.06, .04, .01] if ext == "step" else [1, 2, 3]
             assert all(abs(x - y) < 1e-3 for x, y in zip(b - a, esperado)), (programa, b - a)
 
+    # realismo: materiales con desgaste, caras superpuestas y medición del render
+    e.nueva()
+    for k, tipo in enumerate(e.MATERIALES):
+        e.caja(tipo, (.1,) * 3, e.material(tipo, desgaste=.5, variacion=.3), (k * .2, 0, 0), bisel=.002)
+    e.esfera("copa", .05, e.material("vidrio", "#1e7a3a", densidad=60), (-.2, 0, 0))
+    assert not e.superpuestas()
+    e.caja("encima", (.05,) * 3, pos=(0, 0, .025), bisel=0)  # su tapa queda en el plano de la primera
+    assert e.superpuestas() == [("encima", "plastico")]
+    corte = e.biselar(e.restar(e.caja("corte", (.1,) * 3, pos=(0, .5, 0), bisel=0), e.cilindro("h", .02, 1, pos=(0, .5, 0), bisel=0)))
+    assert e.triangulos([corte]) > 500
+    e.cielo_real()
+    e.camara(tam=(320, 40))
+    e.render(t / "m.png", 4)
+    e.render(t / "g.png", 2, arcilla=True)
+    assert (t / "m.png").read_bytes() != (t / "g.png").read_bytes()
+    assert bpy.context.view_layer.material_override is None
+    # el cielo físico y sol() deben alumbrar desde el mismo lado
+    lados = []
+    for luz in (lambda: e.cielo_real(20, 90), lambda: e.sol(20, 90)):
+        e.nueva()
+        e.esfera("o", mat=e.material("mate"))
+        e.camara((0, -1, 0), tam=(64, 64))
+        luz()
+        img = bpy.data.images.load(str(e.render(t / f"s{len(lados)}.png", 8)))
+        px = e.np.array(img.pixels[:]).reshape(64, 64, 4)[24:40, :, 0]
+        lados.append(px[:, 34:52].mean() > 1.2 * px[:, 12:30].mean())
+    assert lados == [True, True], lados
+    negro = bpy.data.images.new("negro", 8, 8)
+    negro.filepath_raw, negro.file_format = str(t / "n.png"), "PNG"
+    negro.save()
+    assert len(e.revisar(t / "n.png")) == 2
+
     # física, animación, render y video
     e.nueva()
     suelo = e.caja("suelo", (4, 4, 0.2), pos=(0, 0, -0.1))

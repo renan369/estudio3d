@@ -9,7 +9,10 @@ from pathlib import Path
 
 import bpy
 import build123d as cad
+import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.geometry import normal
 
 MATERIALES = {  # valores del nodo Principled BSDF
     "plastico": {"Roughness": 0.35},
@@ -21,6 +24,22 @@ MATERIALES = {  # valores del nodo Principled BSDF
     "vidrio": {"Transmission Weight": 1.0, "Roughness": 0.02, "IOR": 1.45},
     "piel": {"Roughness": 0.45, "Subsurface Weight": 0.3, "Subsurface Scale": 0.02},
     "luz": {"Emission Strength": 6.0},
+    "acero": {"Metallic": 1.0, "Roughness": 0.25},
+    "aluminio": {"Metallic": 1.0, "Roughness": 0.3},
+    "cromo": {"Metallic": 1.0, "Roughness": 0.03},
+    "oro": {"Metallic": 1.0, "Roughness": 0.12},
+    "cobre": {"Metallic": 1.0, "Roughness": 0.18},
+    "laton": {"Metallic": 1.0, "Roughness": 0.22},
+    "pintura": {"Roughness": 0.4, "Coat Weight": 0.3, "Coat Roughness": 0.15},
+    "madera": {"Roughness": 0.55},
+    "hormigon": {"Roughness": 0.9},
+    "ceramica": {"Roughness": 0.25, "Coat Weight": 0.6, "Coat Roughness": 0.05},
+    "tela": {"Roughness": 0.85, "Sheen Weight": 0.3, "Sheen Roughness": 0.5},
+    "terciopelo": {"Roughness": 0.9, "Sheen Weight": 0.8, "Sheen Roughness": 0.35},
+}
+TONOS = {  # color propio si no se da `tono`; en metales es la reflectancia medida
+    "acero": "#c5c6c8", "aluminio": "#f4f5f5", "cromo": "#c4c5c4", "oro": "#ffe29d", "cobre": "#fad1c0",
+    "laton": "#f4e4ad", "madera": "#9a6a3f", "hormigon": "#8f8d88", "ceramica": "#f0ede6",
 }
 
 
@@ -38,31 +57,146 @@ def color(hexa):
     return (*[x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c], 1.0)
 
 
-def material(tipo="plastico", tono="#cccccc", relieve=0.0, grano=40.0, textura=None, **ajustes):
+def material(tipo="plastico", tono=None, relieve=0.0, grano=40.0, textura=None, desgaste=0.0, borde=0.004,
+             variacion=0.0, densidad=0.0, **ajustes):
     """Material PBR. `relieve` (0-1) añade textura procedural; `textura` es una imagen (requiere UV).
 
+    `desgaste` (0-1): cantos gastados y suciedad en los rincones; `borde` es el ancho del canto en metros y debe
+    superar al bisel. En "pintura" y "pintura_auto" asoma el metal. `variacion` (0-1): brillo desigual, como huellas.
+    `densidad` (solo "vidrio"): tiñe por espesor, 15 pálido, 80 botella; exige malla cerrada.
     `ajustes` pisa cualquier entrada del Principled: material("metal", **{"Roughness": 0.5}).
-    El relieve procedural solo se ve en render; no viaja al exportar GLB.
+    Relieve, desgaste, variación, veta y densidad solo se ven en render; no viajan al exportar GLB.
     """
+    if densidad and tipo != "vidrio":
+        raise ValueError("densidad solo vale para vidrio")
     m = bpy.data.materials.new(tipo)
     nodos, enlaces = m.node_tree.nodes, m.node_tree.links
     p = nodos["Principled BSDF"]
-    p.inputs["Base Color"].default_value = color(tono)
+    rgba = color(tono or TONOS.get(tipo, "#cccccc"))
+    p.inputs["Base Color"].default_value = rgba
     if tipo == "luz":
-        p.inputs["Emission Color"].default_value = color(tono)
+        p.inputs["Emission Color"].default_value = rgba
     for k, v in {**MATERIALES[tipo], **ajustes}.items():
         p.inputs[k].default_value = v
+    if densidad:  # el color sale del volumen; teñir también la superficie lo duplicaría
+        p.inputs["Base Color"].default_value = (1, 1, 1, 1)
+        v = nodos.new("ShaderNodeVolumeAbsorption")
+        v.inputs["Color"].default_value, v.inputs["Density"].default_value = rgba, densidad
+        enlaces.new(v.outputs[0], nodos["Material Output"].inputs["Volume"])
     if textura:
         img = nodos.new("ShaderNodeTexImage")
         img.image = bpy.data.images.load(str(Path(textura).resolve()))
         enlaces.new(img.outputs["Color"], p.inputs["Base Color"])
+    elif tipo == "madera":
+        _veta(m, p, rgba)
     if relieve:
         ruido, bump = nodos.new("ShaderNodeTexNoise"), nodos.new("ShaderNodeBump")
         ruido.inputs["Scale"].default_value = grano
         bump.inputs["Strength"].default_value = relieve
         enlaces.new(ruido.outputs[0], bump.inputs["Height"])
         enlaces.new(bump.outputs["Normal"], p.inputs["Normal"])
+    if variacion:
+        base = p.inputs["Roughness"].default_value
+        _enlazar(m, _rango(m, _ruido(m, 4, "Generated"), 0.3, 0.7, base * (1 - variacion / 2),
+                           min(1, base * (1 + variacion) + variacion * 0.05)), p, "Roughness")
+    if desgaste:
+        _desgastar(m, p, tipo, desgaste, borde)
     return m
+
+
+def _ruido(m, escala, coordenadas="Object"):
+    n, c = m.node_tree.nodes.new("ShaderNodeTexNoise"), m.node_tree.nodes.new("ShaderNodeTexCoord")
+    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = escala, 5
+    m.node_tree.links.new(c.outputs[coordenadas], n.inputs["Vector"])
+    return n.outputs[0]
+
+
+def _rango(m, entrada, a, b, c=0.0, d=1.0):
+    """Lleva `entrada` de [a, b] a [c, d], recortando."""
+    n = m.node_tree.nodes.new("ShaderNodeMapRange")
+    for k, v in enumerate((a, b, c, d), 1):
+        n.inputs[k].default_value = v
+    m.node_tree.links.new(entrada, n.inputs[0])
+    return n.outputs[0]
+
+
+def _cuenta(m, operacion, a, b):
+    n = m.node_tree.nodes.new("ShaderNodeMath")
+    n.operation = operacion
+    for k, v in enumerate((a, b)):
+        if isinstance(v, (int, float)):
+            n.inputs[k].default_value = v
+        else:
+            m.node_tree.links.new(v, n.inputs[k])
+    return n.outputs[0]
+
+
+def _enlazar(m, salida, p, entrada):
+    m.node_tree.links.new(salida, p.inputs[entrada])
+
+
+def _mezclar(m, p, entrada, mascara, valor):
+    """Superpone `valor` sobre lo que ya alimenta `entrada`, según `mascara` (0-1)."""
+    destino, es_color = p.inputs[entrada], entrada == "Base Color"
+    n = m.node_tree.nodes.new("ShaderNodeMix")
+    n.data_type = "RGBA" if es_color else "FLOAT"
+    a, b, sale = (6, 7, 2) if es_color else (2, 3, 0)
+    if destino.links:
+        m.node_tree.links.new(destino.links[0].from_socket, n.inputs[a])
+    else:
+        n.inputs[a].default_value = destino.default_value
+    n.inputs[b].default_value = valor
+    m.node_tree.links.new(mascara, n.inputs[0])
+    m.node_tree.links.new(n.outputs[sale], destino)
+
+
+def _veta(m, p, rgba):
+    nodos, enlaces = m.node_tree.nodes, m.node_tree.links
+    coord, estirar, ruido, onda, rampa = (nodos.new(f"ShaderNode{n}") for n in (
+        "TexCoord", "Mapping", "TexNoise", "TexWave", "ValToRGB"))
+    estirar.inputs["Scale"].default_value = (4, 45, 45)  # veta de unos 8 mm a lo largo de X
+    ruido.inputs["Scale"].default_value, ruido.inputs["Detail"].default_value = 3, 5
+    onda.bands_direction = "Y"
+    for k, v in (("Scale", 0.8), ("Distortion", 7), ("Detail", 4), ("Detail Scale", 1.5)):
+        onda.inputs[k].default_value = v
+    enlaces.new(coord.outputs["Object"], estirar.inputs["Vector"])
+    for n in (ruido, onda):
+        enlaces.new(estirar.outputs[0], n.inputs["Vector"])
+    mezcla = _cuenta(m, "ADD", _cuenta(m, "MULTIPLY", onda.outputs["Factor"], 0.45),
+                     _cuenta(m, "MULTIPLY", ruido.outputs[0], 0.55))
+    enlaces.new(mezcla, rampa.inputs[0])
+    for e, pos, k in zip(rampa.color_ramp.elements, (0.2, 0.75), (0.45, 1.25)):
+        e.position, e.color = pos, (*[min(1, c * k) for c in rgba[:3]], 1)
+    enlaces.new(rampa.outputs[0], p.inputs["Base Color"])
+
+
+def _desgastar(m, p, tipo, nivel, borde):
+    """Canto = donde la normal redondeada se aparta de la real en zona abierta; rincón = donde no llega la luz."""
+    nodos, enlaces = m.node_tree.nodes, m.node_tree.links
+    geo, bisel, punto, ao = (nodos.new(f"ShaderNode{n}") for n in (
+        "NewGeometry", "Bevel", "VectorMath", "AmbientOcclusion"))
+    bisel.samples, bisel.inputs["Radius"].default_value = 8, borde
+    punto.operation = "DOT_PRODUCT"
+    enlaces.new(geo.outputs["Normal"], punto.inputs[0])
+    enlaces.new(bisel.outputs[0], punto.inputs[1])
+    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, borde * 4
+    ruido = _ruido(m, 0.25 / borde)
+    canto = _cuenta(m, "MULTIPLY", _rango(m, punto.outputs["Value"], 0.998, 0.96), _rango(m, ao.outputs["AO"], 0.75, 0.95))
+    roto = _cuenta(m, "ADD", canto, _rango(m, ruido, 0.3, 0.7, -0.45, 0.45))
+    canto = _rango(m, roto, 1.05 - 0.75 * nivel, 1.15 - 0.75 * nivel)
+    sucio = _cuenta(m, "MULTIPLY", _rango(m, ao.outputs["AO"], 0.85, 0.35), _rango(m, ruido, 0.3, 0.6, 0.3, nivel))
+    _mezclar(m, p, "Base Color", sucio, (0.035, 0.028, 0.02, 1))
+    _mezclar(m, p, "Roughness", sucio, 0.9)
+    if tipo.startswith("pintura"):  # la pintura salta y asoma el metal
+        _mezclar(m, p, "Base Color", canto, color(TONOS["acero"]))
+        _mezclar(m, p, "Metallic", canto, 1.0)
+        _mezclar(m, p, "Roughness", canto, 0.35)
+        _mezclar(m, p, "Coat Weight", canto, 0.0)
+    elif p.inputs["Metallic"].default_value == 1:  # el roce pule el metal
+        _mezclar(m, p, "Roughness", canto, p.inputs["Roughness"].default_value * 0.5)
+    else:
+        _mezclar(m, p, "Base Color", canto, (*[min(1, c * 1.6 + 0.04) for c in p.inputs["Base Color"].default_value[:3]], 1))
+        _mezclar(m, p, "Roughness", canto, 0.7)
 
 
 # ---------- modelado ----------
@@ -182,6 +316,16 @@ def unir(o, otro):
     return _booleana(o, otro, "UNION")
 
 
+def biselar(o, ancho=0.002, segmentos=3):
+    """Redondea los cantos DESPUÉS de cortar: `restar` y `unir` dejan filos vivos, que en la realidad no existen.
+    Toda pared o ranura debe medir más del doble de `ancho`; si no, el bisel se encoge en toda la pieza."""
+    b = o.modifiers.new("cantos", "BEVEL")
+    b.width, b.segments, b.limit_method, b.angle_limit = ancho, segmentos, "ANGLE", math.radians(30)
+    b.harden_normals, b.miter_outer = True, "MITER_ARC"
+    o.modifiers.new("normales", "WEIGHTED_NORMAL").keep_sharp = True
+    return o
+
+
 def esculpir(o, fuerza=0.1, tamano=0.5, niveles=4):
     """Deforma con ruido: rocas, terreno, formas orgánicas. shortcut: no es escultura a mano,
     para personajes detallados partir de una malla hecha en ZBrush/Blender e importarla."""
@@ -227,21 +371,34 @@ def _mirar(o, objetivo):
     o.rotation_euler = (Vector(objetivo) - o.location).to_track_quat("-Z", "Y").to_euler()
 
 
-def estudio(fondo="#d9d9dc", intensidad=1.0, ambiente=0.35, contraluz="#ffffff"):
-    """Fondo infinito + luz principal, relleno y contraluz, a la escala de lo que haya en escena."""
+TEMAS = {  # vatios de principal, relleno y contraluz; tamaño de las luces; tono de la principal
+    "producto": (170, 50, 150, 1.0, "#fff4e6"),
+    "metal": (150, 30, 170, 1.8, "#fff8ef"),   # paneles grandes: el metal solo enseña lo que refleja
+    "vidrio": (150, 60, 70, 1.8, "#ffffff"),   # contraluz fuerte lava el color del vidrio
+    "madera": (190, 45, 80, 1.0, "#ffe6c4"),
+    "tela": (150, 55, 40, 1.3, "#fff6ea"),
+    "piel": (180, 45, 60, 1.6, "#ffeeda"),
+}
+
+
+def estudio(fondo="#d9d9dc", intensidad=1.0, ambiente=0.35, contraluz="#ffffff", tema="producto"):
+    """Fondo infinito + luz principal, relleno y contraluz, a la escala de lo que haya en escena.
+    `tema` ajusta las luces al material dominante: ver TEMAS."""
+    v1, v2, v3, grande, calido = TEMAS[tema]
     a, b = limites()
     centro, r = (a + b) / 2, (b - a).length / 2
     # suelo que sube en curva por detrás (+Y)
     perfil = [(-40 * r, 0), (8 * r, 0)]
     perfil += [(8 * r + 4 * r * math.sin(t), 4 * r * (1 - math.cos(t)))
                for t in (math.pi / 2 * i / 16 for i in range(1, 17))] + [(12 * r, 40 * r)]
-    v = [(centro.x + x * 60 * r, centro.y + y, a.z + z) for y, z in perfil for x in (-1, 1)]
+    suelo = a.z - r * 5e-4  # apoyado justo encima: si coincidieran, el vidrio saldría negro
+    v = [(centro.x + x * 60 * r, centro.y + y, suelo + z) for y, z in perfil for x in (-1, 1)]
     malla("Fondo", v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(perfil) - 1)],
           material("mate", fondo), suave=True)
     for nombre, pos, tam, watts, tono in (
-            ("Principal", (-2.5, -2.5, 3.5), 2.0, 170, "#fff4e6"),
-            ("Relleno", (3.5, -2.0, 1.5), 3.0, 50, "#e6f0ff"),
-            ("Contraluz", (1.5, 3.0, 3.5), 1.5, 150, contraluz)):
+            ("Principal", (-2.5, -2.5, 3.5), 2.0 * grande, v1, calido),
+            ("Relleno", (3.5, -2.0, 1.5), 3.0, v2, "#e6f0ff"),
+            ("Contraluz", (1.5, 3.0, 3.5), 1.5 * grande, v3, contraluz)):
         d = bpy.data.lights.new(nombre, "AREA")
         d.size, d.color = tam * r, color(tono)[:3]
         d.energy = watts * intensidad * r * r  # la luz cae con el cuadrado de la distancia
@@ -289,6 +446,28 @@ def cielo(cenit="#2b6cb0", horizonte="#f6d7b0", fuerza=1.0):
     rampa.color_ramp.elements[0].color, rampa.color_ramp.elements[1].color = color(horizonte), color(cenit)
     rampa.color_ramp.elements[1].position = 0.5
     arbol.links.new(rampa.outputs[0], arbol.nodes["Background"].inputs["Color"])
+    arbol.nodes["Background"].inputs["Strength"].default_value = fuerza
+
+
+def cielo_real(altura=20, giro=-40, fuerza=0.12, polvo=1.0):
+    """Cielo físico con su sol incluido: no añadir `sol()`. Mismos ángulos que `sol`; `polvo` alto = calima."""
+    arbol = bpy.context.scene.world.node_tree
+    n = arbol.nodes.new("ShaderNodeTexSky")
+    n.sky_type, n.aerosol_density = "MULTIPLE_SCATTERING", polvo
+    n.sun_elevation, n.sun_rotation = math.radians(altura), math.radians(180 - giro)
+    arbol.links.new(n.outputs[0], arbol.nodes["Background"].inputs["Color"])
+    arbol.nodes["Background"].inputs["Strength"].default_value = fuerza
+
+
+def hdri(ruta, giro=0, fuerza=1.0):
+    """Ilumina con una foto de 360° (.hdr/.exr): la forma más rápida de tener reflejos creíbles."""
+    arbol = bpy.context.scene.world.node_tree
+    coord, mapa, img = (arbol.nodes.new(f"ShaderNode{n}") for n in ("TexCoord", "Mapping", "TexEnvironment"))
+    img.image = bpy.data.images.load(str(Path(ruta).resolve()))
+    mapa.inputs["Rotation"].default_value = (0, 0, math.radians(giro))
+    arbol.links.new(coord.outputs["Generated"], mapa.inputs["Vector"])
+    arbol.links.new(mapa.outputs[0], img.inputs["Vector"])
+    arbol.links.new(img.outputs[0], arbol.nodes["Background"].inputs["Color"])
     arbol.nodes["Background"].inputs["Strength"].default_value = fuerza
 
 
@@ -365,20 +544,74 @@ def _motor(muestras):
     esc = bpy.context.scene
     esc.render.engine = "CYCLES"
     esc.cycles.device, esc.cycles.samples, esc.cycles.use_denoising = "CPU", muestras, True
+    esc.cycles.max_bounces = esc.cycles.transmission_bounces = 24  # con menos, el vidrio grueso sale negro
     esc.render.use_persistent_data = True
     esc.render.image_settings.file_format = "PNG"
     esc.view_settings.view_transform = "AgX"
     esc.view_settings.look = "AgX - Medium High Contrast"
 
 
-def render(ruta, muestras=96):
-    """PNG con trazado de rayos. 24 muestras para borrador, 96 normal, 512 final."""
+def render(ruta, muestras=96, arcilla=False):
+    """PNG con trazado de rayos. 24 muestras para borrador, 96 normal, 512 final.
+    `arcilla`: todo en gris mate, para juzgar forma y luz antes de gastar tiempo en materiales."""
     ruta = Path(ruta).resolve()
     ruta.parent.mkdir(parents=True, exist_ok=True)
     _motor(muestras)
     bpy.context.scene.render.filepath = str(ruta)
-    bpy.ops.render.render(write_still=True)
+    capa = bpy.context.view_layer
+    capa.material_override = material("mate", "#b0b0b0") if arcilla else None
+    try:
+        bpy.ops.render.render(write_still=True)
+    finally:
+        capa.material_override = None
     return ruta
+
+
+def revisar(ruta):
+    """Mide un render y devuelve los defectos que encuentra ([] = nada que objetar). No sustituye a mirarlo."""
+    img = bpy.data.images.load(str(Path(ruta).resolve()))
+    px = np.empty(len(img.pixels), np.float32)
+    img.pixels.foreach_get(px)
+    luz = px.reshape(-1, img.channels)[:, :3] @ np.float32([0.2126, 0.7152, 0.0722])
+    bpy.data.images.remove(img)
+    quemado, negro = 100 * np.mean(luz > 0.985), 100 * np.mean(luz < 0.015)
+    rango = float(np.subtract(*np.percentile(luz, (98, 2))))
+    fallos = []
+    if quemado > 0.5:
+        fallos.append(f"quemado {quemado:.1f} %: bajar intensidad")
+    if negro > 25:
+        fallos.append(f"negro puro {negro:.0f} %: subir relleno o ambiente")
+    if rango < 0.3:
+        fallos.append(f"plano, contraste {rango:.2f}: bajar relleno o ambiente, o cambiar el fondo")
+    return fallos
+
+
+def superpuestas(objetos=None, margen=1e-4):
+    """Parejas de objetos con caras en el mismo plano y mirando igual: son las que dan manchas negras."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    objetos = objetos or [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name not in ("Fondo", "Niebla")]
+    datos = []
+    for o in objetos:
+        ev = o.evaluated_get(dg)
+        d = ev.to_mesh()
+        v = [o.matrix_world @ x.co for x in d.vertices]
+        caras = [tuple(c.vertices) for c in d.polygons if c.area > 1e-10]
+        ev.to_mesh_clear()
+        if caras:
+            datos.append((o.name, BVHTree.FromPolygons(v, caras), [sum((v[i] for i in c), Vector()) / len(c) for c in caras],
+                          [normal([v[i] for i in c]) for c in caras], Vector(map(min, zip(*v))), Vector(map(max, zip(*v)))))
+    malas = set()
+    for a, _, centros, normales, a1, a2 in datos:
+        for b, arbol, _, _, b1, b2 in datos:
+            if a == b or tuple(sorted((a, b))) in malas or any(
+                    a1[k] > b2[k] + margen or b1[k] > a2[k] + margen for k in range(3)):
+                continue
+            for c, n in zip(centros, normales):
+                _, n2, _, _ = arbol.find_nearest(c, margen)
+                if n2 and n.dot(n2) > 0.999:
+                    malas.add(tuple(sorted((a, b))))
+                    break
+    return sorted(malas)
 
 
 def video(ruta, cuadros=96, fps=24, muestras=24):
