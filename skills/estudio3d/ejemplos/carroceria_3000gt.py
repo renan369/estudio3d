@@ -371,7 +371,9 @@ def comprobar(nuevas):
 
 
 # lo que va soldado o engatillado entre sí viaja junto: 3D Builds admite 512 archivos por diseño y cada pieza ocupa dos
-JUNTAS = {"Unión de la torre delantera der.": ["Unión de la torre delantera izq."], "Tirante lateral del frente der.": ["Tirante lateral del frente izq."], "Falda de la torre delantera der.": ["Falda de la torre delantera izq."], "Parche de la torre delantera der.": ["Parche de la torre delantera izq."], "Sellador del vano der.": ["Sellador del vano izq."], "Aleta delantera": ["Aleta delantera, labio del paso de rueda"], "Soporte de la aleta": ["Soporte de la aleta, delante", "Soporte de la aleta, abajo"],
+JUNTAS = {"Unión de la torre delantera der.": ["Unión de la torre delantera izq."], "Tirante lateral del frente der.": ["Tirante lateral del frente izq."], "Falda de la torre delantera der.": ["Falda de la torre delantera izq."], "Parche de la torre delantera der.": ["Parche de la torre delantera izq."], "Sellador del vano der.": ["Sellador del vano izq."], "Sellador: piso": ["Sellador: "],
+          "Repisa del piloto trasero der.": ["Repisa del piloto trasero izq."], "Escuadra del pilar trasero der.": ["Escuadra del pilar trasero izq."], "Ménsula de la repisa trasera der.": ["Ménsula de la repisa trasera izq."], "Refuerzo de la torre trasera der.": ["Refuerzo de la torre trasera izq."],
+          "Aleta delantera": ["Aleta delantera, labio del paso de rueda"], "Soporte de la aleta": ["Soporte de la aleta, delante", "Soporte de la aleta, abajo"],
           "Puerta exterior": ["Puerta, dobladillo", "Puerta, borde del hueco de la manija"], "Puerta, refuerzos": ["Puerta, refuerzo", "Puerta, soporte"],
           "Bisagra superior de la puerta": ["Bisagra superior, "], "Bisagra inferior de la puerta": ["Bisagra inferior, "],
           "Capó exterior": ["Capó, dobladillo"], "Capó, refuerzos": ["Capó, placa", "Capó, apoyo"], "Capó, gancho": ["Capó, gancho "], "Bisagra del capó": ["Bisagra del capó, "],
