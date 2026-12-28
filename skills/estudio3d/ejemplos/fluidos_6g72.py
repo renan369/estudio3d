@@ -19,7 +19,7 @@ import motor_6g72_fundido as b
 from motor_6g72_fundido import cil, hacia_x
 from tren_6g72 import barra, une
 
-NIVEL = -81.5                                          # superficie del aceite: 4,3 l entre cárter y conductos (catálogo), justo debajo de los contrapesos
+NIVEL = -85.7                                          # superficie del aceite: los 4,0 l del cárter; los otros 0,3 van en el filtro (manual)
 RESERVA = (-430, -355, -485, -405, -60, 90)            # caja del depósito de reserva
 
 

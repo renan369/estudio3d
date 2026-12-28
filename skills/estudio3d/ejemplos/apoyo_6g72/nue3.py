@@ -1,6 +1,7 @@
 import sys; modo=sys.argv[1]; sys.argv_real=sys.argv[-1]; sys.argv=['x','exterior','nada']
 W='/tmp/claude-0/s/708635598212/scratchpad'
 src=open(W+'/nuevo_stl.py').read(); exec(src[:src.index("if sys.argv[1]=='exterior'")]); S=S.parent/'stl4'
+import math; from pathlib import Path
 import trimesh, electrico_6g72 as el, fluidos_6g72 as fl
 if modo=='inferior': P=x.multiple_inferior()[0]; sale('multiple_inferior',P['multiple_inferior'][0],80000)
 if modo=='pleno':
@@ -16,12 +17,19 @@ elif modo=='cabeza':
     k=c.montar(c.culata(1.3)[0],1).as_original(); print('trozos',[round(q.volume()) for q in k.decompose()]); sale('culata',k,230000)
 elif modo=='tapas':
     import cubiertas_6g72 as cb; P=cb.piezas(); [sale(n,P[n][0],33000) for n in('tapa_valvulas','tapa_valvulas_2','junta_tapa','junta_tapa_2','letras_tapa','emblema_tapa','tapon_aceite')]; sale('tornillos_cubiertas',P['tornillos_cubiertas'][0],16000)
+elif modo=='levas':      # añade a cada leva ya hecha la rosca de su tornillo
+    import poleas_6g72 as q; T=q.piezas()['tornillos_polea'][0].decompose()
+    for l,l2,yc,zc in q.arboles():
+        n='leva_'+{(1,1):'escape_der',(1,-1):'admision_der',(-1,-1):'admision_izq',(-1,1):'escape_izq'}[l,l2]
+        o=next(p for d in ('stla','stl4','stl3') for p in [Path(W)/d/f'{n}.stl'] if p.exists()); g=trimesh.load(o); g.merge_vertices(); g=mf.Manifold(mf.Mesh(g.vertices.astype(np.float32),g.faces.astype(np.uint32)))
+        t=min(T,key=lambda k:math.hypot((k.bounding_box()[1]+k.bounding_box()[4])/2-yc,(k.bounding_box()[2]+k.bounding_box()[5])/2-zc)).translate((0,-yc,-zc))
+        print(o,g.status(),round(g.volume()),round(t.volume()),[round(v,1) for v in t.bounding_box()]); r=g+t; print('gana',round(r.volume()-g.volume()),len(g.decompose()),len(r.decompose())); sale(n,r,60000)
 elif modo=='roscas':
     q=sys.argv_real; import importlib
     M=importlib.import_module({'fr':'frente_6g72','cb':'cubiertas_6g72','co':'cola_6g72','x':'exterior_6g72'}[q]); P=M.piezas()
     for n,t in {'fr':[('tapon_alivio',2500),('filtro_aceite',4500),('tornillo_ciguenal',4000),('tornillos_frente',24000)],'cb':[('tapon_carter',2000),('tornillos_cubiertas',36000)],'co':[('tornillos_reten',8000),('tornillos_volante',12000)],'x':[('tornillos_mariposa',4000),('tapon_agua',2000),('tornillos_exterior',60000)]+[(k,None) for k in P if k.startswith('sonda')]}[q]: sale(n,P[n][0] if isinstance(P[n],tuple) else P[n],t or 9000)
 elif modo=='polea':
-    import frente_6g72 as fr; P=fr.polea_exterior(); sale('tornillo_ciguenal',P['tornillo_ciguenal'][0],20000)
+    import frente_6g72 as fr; P=fr.polea_exterior(); [sale(n,P[n][0],24000) for n in P]
 elif modo=='bombas':
     P=f.bomba_agua()[0]; P={n:(v[0] if isinstance(v,tuple) else v) for n,v in P.items()}; [sale(n,P[n],24000) for n in P]
     Q=f.piezas(); sale('caja_bomba_aceite',Q['caja_bomba_aceite'][0],24000); [sale(n,Q[n][0],14000) for n in('rotor_interior','rotor_exterior')]

@@ -203,6 +203,12 @@ Corregido:
 - La culata no cambia. La copia de `stl3/` que usa el modo `frente` estaba vieja; ya es la buena.
 
 Queda:
-- La polea exterior del cigüeñal va unos 5 mm más atrás que en el dibujo; moverla obliga a mover alternador, compresor y dirección.
 - El cárter del dibujo ya sale desde el labio; el modelo sale más abajo para librar el sensor (sitio del sensor, estimado).
-- Los tornillos de las poleas de leva (`tornillos_polea`) no se han regenerado con rosca.
+
+## Decimonovena tanda: polea del cigüeñal y fondo del cárter
+
+- Polea exterior rehecha con 11E-6 (lámina del DOHC sin turbo): 25 mm de ancho, centro de la correa en x = -286,9 (`PLANO_AC`, 4,4 más adelante) y un segundo anillo con goma por dentro, con hueco de 25 de radio, que también se ve en la foto del motor. Correa, rodillos, tensora y poleas del alternador y del compresor, al mismo plano.
+- La garganta de la dirección no se mueve. El corte dibuja la de correa en V de 1991; desde 1992 es acanalada (3SX).
+- Tornillos de las poleas de leva, con rosca (`nue3.py levas`).
+- Fondo del cárter: no hay cota publicada. Del borde al fondo por fuera: 190 en 11E-6 y 183 en 11E-7. Se queda 190 (z = -200): con los 4,0 l del manual el aceite queda en z = -83 a -87, y el pie de biela barre hasta -82; con 183 lo tocaría. Error de unos 5 mm. Cuenta en `nivel_aceite.py`.
+- Nivel del aceite: de 4,3 a 4,0 l, porque los otros 0,3 van en el filtro.

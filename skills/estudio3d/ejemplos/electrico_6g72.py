@@ -105,9 +105,9 @@ def alternador():
         c -= barra(5.2, -300, -100, *o, 40)
     c += caja(-158, -146, y + 16, y + 50, z - 16, z + 16) + barra(4, -146.1, -134, y + 33, z, 32)      # regulador, conector y borne B+
     # rotor con la polea en forma de copa y la tuerca dentro
-    rot = acanalada(R_ALT, y, z, -293.5, -271.5, 6, 5) - barra(24.5, -300, -277, y, z) + barra(8.5, -290, -158, y, z, 48) + barra(14, -271.6, -262.1, y, z, 48) + en_x(disco(y, z, 13, 6), -288, -276.9) + barra(16, -279, -276.9, y, z, 64)
+    rot = acanalada(R_ALT, y, z, -297.9, -275.9, 6, 5) - barra(24.5, -305, -281.4, y, z) + barra(8.5, -294.4, -158, y, z, 48) + barra(14, -276, -262.1, y, z, 48) + en_x(disco(y, z, 13, 6), -292.4, -281.3) + barra(16, -283.4, -281.3, y, z, 64)
     rot += barra(48, -232, -190, y, z) + barra(46, -241, -239, y, z) + une([mf.Manifold.cube((6, 3, 18), True).translate((-243.5, 0, 36)).rotate((a, 0, 0)).translate((0, y, z)) for a in range(0, 360, 36)])
-    correa = cinta([(0, 0, R_CIG, 1), (*TENSORA, -1), (*COMPRESOR, 1), (*ALT, R_ALT, 1), (*LOCA, -1)], -293.2, -271.8)
+    correa = cinta([(0, 0, R_CIG, 1), (*TENSORA, -1), (*COMPRESOR, 1), (*ALT, R_ALT, 1), (*LOCA, -1)], -297.6, -276.2)
     # compresor: cuerpo con costillas, cabeza, cuatro patas y sus dos tomas de gas
     yc, zc, rc = COMPRESOR
     comp = barra(55, -236, -120, yc, zc) + barra(57.5, -120, -96, yc, zc) + barra(57.5, -246, -236, yc, zc) + barra(24, -268, -246, yc, zc) + une([barra(57, x, x + 3, yc, zc) for x in range(-226, -124, 14)])
@@ -119,9 +119,10 @@ def alternador():
     comp += barra(63, -268, -244, yc, zc) - barra(59.5, -269, -247, yc, zc) - une([cil(3.5, 12, n=24).translate((-256, 0, 55)).rotate((a, 0, 0)).translate((0, yc, zc)) for a in range(0, 360, 30)]) + barra(24, -268, -246, yc, zc)      # campana del embrague magnético
     comp -= barra(8.6, -300, -230, yc, zc, 48) + une([cil(4.3, 60, n=32).rotate((-90, 0, 0)).translate((x, 140, zp)) + cil(9, 40, n=40).rotate((-90, 0, 0)).translate((x, 183.05, zp)) for x, zp in patas])
     # polea: copa honda, con el plato del embrague magnético al fondo, tres remaches y la tuerca
-    pc = acanalada(rc, yc, zc, -293.5, -271.5, 6, 5) - barra(rc - 6.5, -300, -276.5, yc, zc) + barra(8.5, -285, -232, yc, zc, 48)
+    pc = acanalada(rc, yc, zc, -293.5, -271.5, 6, 5) - barra(rc - 6.5, -300, -276.5, yc, zc) + barra(8.5, -285, -227.6, yc, zc, 48)
     pc += barra(46, -281.5, -278, yc, zc) - barra(39, -282, -279.5, yc, zc) + barra(16, -284, -276, yc, zc, 64) + en_x(disco(yc, zc, 9.8, 6), -289, -283.9)
     pc += une([en_x(mf.CrossSection.batch_hull([disco(yc + 12 * math.cos(a), zc + 12 * math.sin(a), 7), disco(yc + 34 * math.cos(a), zc + 34 * math.sin(a), 6)]), -282, -279) + barra(4, -284, -276, yc + 34 * math.cos(a), zc + 34 * math.sin(a), 24) for a in np.radians((90, 210, 330))])
+    pc = pc.translate((-4.4, 0, 0))                                            # al plano de la correa
     # soporte: placa a los dos machones del costado, brazo al frente y hoja con el rodillo y las dos orejas del alternador
     P1, P2 = (-168, 16, 125.1), (-121, 24, 123.1)
     sop = [caja(x - 11, x + 11, cara, 137, z0 - 11, z0 + 11, 6) for x, z0, cara in (P1, P2)] + [caja(-187, -108, 131, 137, -66, 56, 6)] + [cil(10, 12, n=48).rotate((-90, 0, 0)).translate((x, 131, zp)) for x, zp in patas]
@@ -129,22 +130,22 @@ def alternador():
     sop.append(barra(10, -187, -175, 190, 86))
     # hoja de delante: brazo por encima del alternador hasta su oreja de arriba, rodillo y oreja de abajo
     hoja = [(arriba, (278, 212)), ((278, 212), (232, 172)), ((232, 172), (171, 162)), ((171, 162), (158, 121)), ((158, 121), LOCA[:2]), (LOCA[:2], (190, 86)), ((190, 86), (225, 72)), ((225, 72), abajo)]
-    sop += [en_x(mf.CrossSection.batch_hull([disco(*a, 12), disco(*k, 12)]), -269, -257.05) for a, k in hoja] + [barra(12, -270.5, -257.05, *LOCA[:2]), barra(10, -257.1, -186.9, 190, 86)]
+    sop += [en_x(mf.CrossSection.batch_hull([disco(*a, 12), disco(*k, 12)]), -269, -257.05) for a, k in hoja] + [barra(12, -274.9, -257.05, *LOCA[:2]), barra(10, -257.1, -186.9, 190, 86)]
     sop = une(sop) - barra(5.2, -300, -230, *abajo, 40) - barra(5.2, -300, -230, *arriba, 40) - barra(5, -300, -240, *LOCA[:2], 40) - barra(5.05, -300, -240, 171, 162, 40) - barra(5.05, -300, -240, 158, 121, 40)
     sop -= une([caja(x - 11, x + 11, 143.02, 200, zp - 14, zp + 14, 1) for x, zp in patas])
     sop -= une([cil(5.2, 60, n=40).rotate((-90, 0, 0)).translate((x, 100, z0)) + cil(11, 25, n=48).rotate((-90, 0, 0)).translate((x, 136.99, z0)) for x, z0, _ in (P1, P2)] + [cil(4, 40, n=32).rotate((-90, 0, 0)).translate((x, 120, zp)) for x, zp in patas])
     # soporte de la tensora: placa sobre el soporte del filtro, con su ranura de ajuste
     yt, zt, _ = TENSORA
-    st = en_x(mf.CrossSection.batch_hull([disco(yt, zt - 8, 14), disco(yt, zt + 10, 14)]) + mf.CrossSection.batch_hull([disco(yt, zt + 10, 14), disco(126, 40, 10), disco(156, 40, 10)]), -271.5, -267.5)
-    st += barra(9, -267.55, -243.5, 126, 40, 48) + barra(9, -267.55, -243.5, 156, 40, 48)
-    st -= en_x(mf.CrossSection.batch_hull([disco(yt, zt - 6, 5.1), disco(yt, zt + 6, 5.1)]), -280, -260) + barra(4.1, -280, -230, 126, 40, 32) + barra(4.1, -280, -230, 156, 40, 32)
+    st = en_x(mf.CrossSection.batch_hull([disco(yt, zt - 8, 14), disco(yt, zt + 10, 14)]) + mf.CrossSection.batch_hull([disco(yt, zt + 10, 14), disco(126, 40, 10), disco(156, 40, 10)]), -275.9, -271.9)
+    st += barra(9, -271.95, -243.5, 126, 40, 48) + barra(9, -271.95, -243.5, 156, 40, 48)
+    st -= en_x(mf.CrossSection.batch_hull([disco(yt, zt - 6, 5.1), disco(yt, zt + 6, 5.1)]), -285, -260) + barra(4.1, -285, -230, 126, 40, 32) + barra(4.1, -285, -230, 156, 40, 32)
     st -= frente.filtro()[0]["soporte_filtro"][0]
     t = [tornillo_lateral(1, x, z0, cara, 137 - cara) for x, z0, cara in (P1, P2)] + [largo_perno(x, zp, 131, 183.1) for x, zp in patas]
-    t += [barra(4.9, -302, -245 if q_ is LOCA else -267.6, *q_[:2], 40) + en_x(disco(*q_[:2], 9.8, 6), -301.5, -294.5) + barra(12, -294.5, -292.55, *q_[:2]) for q_ in (LOCA, TENSORA)]
-    t += [barra(3.9, -275, -246.3, a, 40, 32) + en_x(disco(a, 40, 7.4, 6), -277, -271.55) for a in (126, 156)]
+    t += [barra(4.9, -306.4, -245 if q_ is LOCA else -272, *q_[:2], 40) + en_x(disco(*q_[:2], 9.8, 6), -305.9, -298.9) + barra(12, -298.9, -296.95, *q_[:2]) for q_ in (LOCA, TENSORA)]
+    t += [barra(3.9, -279.4, -246.3, a, 40, 32) + en_x(disco(a, 40, 7.4, 6), -281.4, -275.95) for a in (126, 156)]
     t += [barra(5, -277, -230, *o, 40) + en_x(disco(*o, 9.8, 6), -277, -269.05) + en_x(disco(*o, 9.8, 6) - disco(*o, 5.05), -239.9, -232) for o in (abajo, arriba)]
     return {"alternador": c, "rotor_alternador": rot, "correa_alternador": correa, "soporte_alternador": sop, "compresor_aire": comp, "polea_compresor": pc,
-            "polea_loca": lisa(LOCA[2], *LOCA[:2], -293.5, -271.5), "polea_tensora": lisa(TENSORA[2], *TENSORA[:2], -293.5, -271.55), "soporte_tensora": st}, t
+            "polea_loca": lisa(LOCA[2], *LOCA[:2], -297.9, -275.9), "polea_tensora": lisa(TENSORA[2], *TENSORA[:2], -297.9, -275.95), "soporte_tensora": st}, t
 
 
 def soporte_delantero():

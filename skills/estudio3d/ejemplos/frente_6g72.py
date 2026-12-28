@@ -392,22 +392,26 @@ def filtro():
 
 # ---------- polea exterior ----------
 
+PLANO_AC = -286.9                              # x del centro de la correa del alternador y el compresor (11E-6)
+
+
 def polea_exterior():
-    """Polea de acanaladuras con anillo de goma entre el cubo y la llanta (11E-6)."""
-    x0 = -257.03
-    v = [(66, -269), (78.2, -269), (78.2, -270.6), (75, -270.7)]      # 156,4 en las pestañas y 150 en la pista
+    """Polea con dos anillos de goma: el de la llanta y el de un segundo amortiguador por dentro (11E-6, DOHC sin turbo; el hueco de 25 se ve en la foto).
+    La garganta de la dirección, acanalada como desde 1992; el corte dibuja la de correa en V de 1991."""
+    v = [(61.5, -274.3), (78.2, -274.3), (78.2, -275.6), (75, -275.7)]      # 156,4 en las pestañas y 150 en la pista
     for i in range(6):
-        c = -272.6 - 3.56 * i
-        v += [(75, c + 1.4), (72, c), (75, c - 1.4)]
-    v += [(75, -293.5), (78.2, -293.6), (78.2, -296.6), (66, -296.6)]
-    w = [(44, -268.95), (50.2, -268.95)] + [k for i in range(4) for c in (-266.0 + 3.56 * i,) for k in ((50, c - 1.4), (47, c), (50, c + 1.4))] + [(50.2, -253.6), (44, -253.6)]      # garganta de la correa de la dirección
+        c = PLANO_AC + 8.9 - 3.56 * i
+        v += [(75, c + 1.4), (71.6, c), (75, c - 1.4)]
+    v += [(75, -298.1), (78.2, -298.2), (78.2, -299.5), (61.5, -299.5)]
+    w = [(44, -268.95), (50.2, -268.95)] + [k for i in range(4) for c in (-266.0 + 3.56 * i,) for k in ((50, c - 1.4), (47, c), (50, c + 1.4))] + [(50.2, -253.6), (44, -253.6)]
     gira = lambda p: hacia_x(seccion([(r, x + 300) for r, x in p]).revolve(192), 1).translate((-300, 0, 0))
-    llanta, goma = gira(v) + gira(w) + gira([(44, -269.05), (66.5, -269.05), (66.5, -268.9), (44, -268.9)]), gira([(62, -270), (66, -270), (66, -295.6), (62, -295.6)])
-    cubo = gira([(0, x0), (26, x0), (30, -262), (44, -264), (47, -269), (62, -269), (62, -296), (57, -296), (56, -274), (31, -271.5), (0, -271.5)])
-    cubo -= barra(7.4, -300, 0) + une([barra(4.2, -300, 0, 42 * math.cos(a), 42 * math.sin(a), 32) for a in np.radians([45, 135, 225, 315])])
+    cubo = gira([(7.4, -257.03), (45, -257.03), (45, -262), (38, -263), (34.5, -265.5), (34.5, -268), (38, -269.5), (44, -272), (50, -274.6), (57.5, -275), (57.5, -299.4), (51.5, -299.4), (51.5, -282),
+                 (48, -280.5), (42, -278), (35, -275), (30, -272.5), (28, -271.5), (25.5, -269), (25.5, -266.5), (7.4, -266.5)]) + gira(w)
+    acero = cubo + gira(v) + gira([(25, -282.5), (45.5, -282.5), (45.5, -299.4), (25, -299.4)])
+    goma = gira([(57.55, -275.2), (61.45, -275.2), (61.45, -299), (57.55, -299)]) + gira([(45.55, -283), (51.45, -283), (51.45, -299), (45.55, -299)])
+    tornillo_ = tornillo(14, 0, 0, -279.5, 34, -F - 67.5) + barra(20, -275, -266.55, n=64) + barra(13.5, -279.8, -274.8, n=64) + hexagono(22, -297, -289, 0, 0)      # con su arandela gruesa
     giro = lambda m: m.rotate((cu.GIRO, 0, 0))
-    tornillo_ = tornillo(14, 0, 0, -278.5, 34, -F - 67.5) + barra(16, -278.5, -271.55)     # arandela gruesa (11E-6)
-    return {"polea_exterior": (giro(cubo + llanta), set()), "goma_polea": (goma - giro(cubo + llanta), set()), "tornillo_ciguenal": (giro(tornillo_), set())}
+    return {"polea_exterior": (giro(acero), set()), "goma_polea": (giro(goma), set()), "tornillo_ciguenal": (giro(tornillo_), set())}
 
 
 def piezas():
