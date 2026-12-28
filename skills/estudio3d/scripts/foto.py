@@ -214,6 +214,74 @@ def _sombra(lab, papel, dif, mascara):
                             np.ones((n, n), np.uint8))  # sin el filo del borde
 
 
+def _sombra_gris(lab, papel, mascara):
+    """(sombra o None, agujeros, huecos dudosos) de una pieza sin color propio. Sombra: se aparta del tono de la cara, que es
+    parejo, y se funde con la hoja; un canto o bisel corta en seco y se queda. Los agujeros, en la cara de arriba, son
+    todo lo que no es cara, con su sombra y su pared. None si la cara no es pareja (reflejos, óxido)."""
+    nucleo = cv2.erode(mascara, np.ones((25, 25), np.uint8), borderValue=0) > 0
+    if np.count_nonzero(nucleo) < 1000:
+        return None
+    alto, ancho = mascara.shape
+    y, x = np.mgrid[0:alto, 0:ancho].astype(np.float32) / max(alto, ancho)
+    base = np.stack([np.ones_like(x), x, y, x * x, x * y, y * y], -1)  # la luz varía suave sobre la cara
+    luz = lab[:, :, 0]
+    puntos, valores = base[nucleo], luz[nucleo]
+    for _ in range(3):  # sin los puntos que se salen: agujeros con sombra, marcas
+        coef = np.linalg.lstsq(puntos, valores, rcond=None)[0]
+        resto = valores - puntos @ coef
+        ruido = 1.4826 * np.median(np.abs(resto - np.median(resto)))
+        bien = np.abs(resto) < max(3, 4 * ruido)
+        puntos, valores = puntos[bien], valores[bien]
+    contraste = abs(papel[0] - np.median(valores))
+    if ruido > 1.5 or len(valores) < 0.8 * np.count_nonzero(nucleo) or contraste < 10:
+        return None
+    lejos = (mascara > 0) & (np.abs(luz - base @ coef) > max(3, 5 * ruido))
+    salto = np.hypot(cv2.Sobel(luz, cv2.CV_32F, 1, 0, scale=1 / 8), cv2.Sobel(luz, cv2.CV_32F, 0, 1, scale=1 / 8)) / contraste
+    salto = cv2.dilate(salto, np.ones((7, 7), np.uint8))
+    _, zonas = cv2.distanceTransformWithLabels(mascara, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    fuera = mascara == 0
+    por_zona = np.zeros(zonas.max() + 1, np.float32)
+    por_zona[zonas[fuera]] = salto[fuera]  # lo brusco que es el paso a la hoja en el punto más cercano
+    voto = cv2.boxFilter(np.float32(lejos & (por_zona[zonas] < 0.1)), -1, (161, 161), normalize=False)
+    blanda = lejos & (voto > 0.5 * cv2.boxFilter(np.float32(lejos), -1, (161, 161), normalize=False))
+    # lo que queda suelto entre sombra y sombra también es sombra
+    cara = _mayor(cv2.morphologyEx(mascara & ~(np.uint8(blanda) * 255), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)))
+    sombra = mascara & ~cv2.dilate(cara, np.ones((3, 3), np.uint8))
+    otro = cv2.morphologyEx(np.uint8(lejos | fuera) * 255, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    # del lado del papel: la hoja o su sombra, no un fondo de metal
+    papel_visto = fuera | (lejos & ((luz - base @ coef) * (papel[0] - np.median(valores)) > 0))
+    agujeros, dudosos, vistos = [], [], np.zeros(mascara.shape, bool)
+    for n in (41, 25, 9):  # la sombra puede partir un agujero en anillos: primero, juntarlos
+        junto = cv2.morphologyEx(otro, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n)))
+        contornos, orden = cv2.findContours(junto, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+        for h, (*_, madre) in zip(contornos, orden[0]):
+            h = h if n == 9 else cv2.convexHull(h)
+            _, _, w, z = cv2.boundingRect(h)
+            if madre >= 0 or min(w, z) < 20 or w > ancho / 2:
+                continue
+            area, r = cv2.contourArea(h), cv2.minEnclosingCircle(h)[1]
+            dentro = cv2.drawContours(np.zeros_like(mascara), [h], -1, 255, -1) > 0
+            if area < (0.86 if n == 9 else 0.93) * math.pi * r * r or (dentro & vistos).any():
+                continue
+            vistos |= dentro
+            limpio = np.count_nonzero(dentro & fuera)
+            if limpio > 0.85 * area and (v := cv2.findContours(np.uint8(dentro & fuera), cv2.RETR_EXTERNAL,
+                                                               cv2.CHAIN_APPROX_NONE)[0]):
+                v = max(v, key=cv2.contourArea)
+                if cv2.contourArea(v) > 0.93 * math.pi * cv2.minEnclosingCircle(v)[1] ** 2:
+                    continue  # ya se ve entero: su borde en la máscara es más exacto
+            # si no se ve la hoja en el fondo, puede ser una marca o un hueco ciego
+            (agujeros if np.count_nonzero(dentro & papel_visto) > 0.2 * area else dudosos).append(h)
+    cv2.drawContours(sombra, dudosos, -1, 0, -1)  # siguen siendo pieza
+    # si junto al borde hay franjas que se van y franjas que se quedan, hay bisel: recortar dejaría escalones
+    entera = cv2.drawContours(np.zeros_like(mascara), cv2.findContours(
+        mascara, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], -1, 255, -1)
+    orilla = entera & ~cv2.erode(entera, np.ones((61, 61), np.uint8))
+    franja = cv2.morphologyEx(np.uint8(lejos) * 255 & orilla, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8)) > 0
+    clara = np.count_nonzero(franja & (sombra == 0)) <= 0.15 * np.count_nonzero(franja)
+    return sombra if clara else None, agujeros, dudosos
+
+
 def _recortar(img, zona):
     """Máscara de la pieza que hay en el recuadro `zona`, para fondos con más cosas."""
     m = np.zeros(img.shape[:2], np.uint8)
@@ -231,7 +299,8 @@ def _mayor(m):
 
 
 def _silueta(img):
-    """(máscara con sombra, la sombra o None, si la hoja y la pieza tienen distinto color): lo que se aparta del borde."""
+    """(máscara con sombra, la sombra o None, si la hoja y la pieza tienen distinto color, agujeros y huecos dudosos de
+    `_sombra_gris` o None): lo que se aparta del borde."""
     lab = cv2.cvtColor(cv2.GaussianBlur(img, (5, 5), 0), cv2.COLOR_BGR2LAB).astype(np.float32)
     n = max(4, min(img.shape[:2]) // 50)
     marco = np.concatenate([x.reshape(-1, 3) for x in (lab[:n], lab[-n:], lab[:, :n], lab[:, -n:])])
@@ -242,10 +311,12 @@ def _silueta(img):
     if umbral < 6:
         raise ValueError("La pieza no se distingue del fondo: usar un fondo liso de otro color")
     m = _mayor(m)
+    distinto = np.median(np.linalg.norm(lab[:, :, 1:] - papel[1:], axis=2)[m > 0]) >= 7
+    if not distinto and (gris := _sombra_gris(lab, papel, m)):
+        return m, gris[0], False, gris[1:]
     sombra = _sombra(lab, papel, dif, m)
     parte = np.count_nonzero(sombra) / np.count_nonzero(m)
-    distinto = np.median(np.linalg.norm(lab[:, :, 1:] - papel[1:], axis=2)[m > 0]) >= 7
-    return m, sombra if 0.003 < parte < 0.4 else None, distinto  # si es casi todo, es la pieza
+    return m, sombra if 0.003 < parte < 0.4 else None, distinto, None  # si es casi todo, es la pieza
 
 
 def _circulo(c):
@@ -316,14 +387,26 @@ def medir(imagen, mm_px=None, paralaje=None, ancho=None, referencia=None, zona=N
     img = imagen if isinstance(imagen, np.ndarray) else _abrir(imagen)
     if sum(x is not None for x in (mm_px, ancho, referencia)) != 1:
         raise ValueError("Dar una escala, y solo una: mm_px, ancho o referencia")
-    avisos, zoom = [], 3
-    mascara, sombra, distinto = (_mayor(_recortar(img, zona)), None, True) if zona else _silueta(img)
+    avisos, dudosos, zoom = [], [], 3
+    mascara, sombra, distinto, redondos = (_mayor(_recortar(img, zona)), None, True, None) if zona else _silueta(img)
     limpia = mascara if sombra is None else _mayor(mascara & ~sombra)
-    if not distinto and "acero" in _material(img, limpia)["candidatos"]:
-        avisos.append("Pieza gris en hoja sin color: puede colarse sombra y medir 2-5 % de más; repetir sobre una hoja de color")
-    if sombra is not None:
-        avisos.append("Se descontó una sombra: mirar la revisión; con luz difusa se mide mejor")
-    mascara = _sin_costados(limpia, paralaje) if paralaje else limpia
+    if redondos is not None:
+        avisos.append("Hoja y pieza sin color: " + (
+            "sombra separada por el tono, puede medir 1-2 % de más" if sombra is not None else
+            "borde dudoso (bisel o sombra), puede medir 2-5 % de más") + "; mejor una hoja de color. Los agujeros se miden "
+            "en la cara de arriba, con su bisel si lo tienen")
+        mascara = _sin_costados(mascara, paralaje) if paralaje else mascara
+        mascara = mascara if sombra is None else _mayor(mascara & ~sombra)
+        redondos, dudosos = redondos
+        cv2.drawContours(mascara, redondos, -1, 255, 25)  # borra el hueco mal visto y pone el entero
+        cv2.drawContours(mascara, redondos, -1, 0, -1)
+        cv2.drawContours(mascara, redondos, -1, 255, 1)  # el tono cambia un píxel antes del canto
+    else:
+        if not distinto and "acero" in _material(img, limpia)["candidatos"]:
+            avisos.append("Pieza gris en hoja sin color: puede colarse sombra y medir 2-5 % de más; repetir sobre una hoja de color")
+        if sombra is not None:
+            avisos.append("Se descontó una sombra: mirar la revisión; con luz difusa se mide mejor")
+        mascara = _sin_costados(limpia, paralaje) if paralaje else limpia
     grande = cv2.resize(mascara, None, fx=zoom, fy=zoom, interpolation=cv2.INTER_CUBIC)  # borde por debajo del píxel
     contornos, orden = cv2.findContours(np.uint8(grande > 127), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
     i = max((k for k in range(len(contornos)) if orden[0][k][3] < 0), key=lambda k: cv2.contourArea(contornos[k]))
@@ -336,6 +419,9 @@ def medir(imagen, mm_px=None, paralaje=None, ancho=None, referencia=None, zona=N
     mm = (ancho / w) if ancho is not None else mm_px / zoom
     if not mm > 0:
         raise ValueError("La escala debe ser positiva")
+    for hueco in dudosos:
+        d = 2 * math.sqrt(cv2.contourArea(hueco) / math.pi) * mm * zoom
+        avisos.append(f"Hueco redondo de unos {d:.1f} mm sin contar: no se ve si pasa de lado a lado; preguntarlo")
     redondo = _circulo(fuera)
     engranaje = _dientes(fuera, mm, avisos)
     m = cv2.moments(fuera)

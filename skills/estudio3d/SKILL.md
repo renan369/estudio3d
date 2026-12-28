@@ -64,7 +64,7 @@ Comprobar tras cambiar el módulo: `~/.venv3d/bin/python scripts/prueba_3d.py`. 
       ~/.venv3d/bin/python scripts/foto.py pieza.jpg --ancho 44 --torno   # de lado, pieza torneada
 
   Da medidas en JSON, `_revision.png` y, con `--espesor` o `--torno`, STEP y STL.
-- Pedir la foto así: pieza plana sobre una hoja A4 **de color** (amarilla o azul si es metal), las 4 esquinas visibles, desde arriba y con luz difusa. En hoja blanca el metal gris se confunde con su sombra y mide 2-5 % de más.
+- Pedir la foto así: pieza plana sobre una hoja A4 **de color** (amarilla o azul si es metal), las 4 esquinas visibles, desde arriba y con luz difusa. En hoja blanca, el metal gris liso mide 1-2 % de más; con bisel, óxido o reflejos se confunde con su sombra y llega al 5 %.
 - Dar `--espesor` medido con calibre: además del sólido, corrige lo que agranda la perspectiva.
 - **Mirar `_revision.png` antes de usar las medidas** y contarle a la persona los `avisos`. Si el contorno no sigue la pieza, no entregar.
 - Fondo con más cosas: `foto.medir(ruta, ancho=..., zona=(x, y, ancho, alto))`. Si no encuentra la hoja, leer sus esquinas con `cuadricula` y pasarlas en `esquinas`.

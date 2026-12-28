@@ -1,6 +1,6 @@
 ---
 name: optimizar
-description: Busca, mide y aplica optimizaciones de velocidad en estudio3d sin perder calidad. This skill should be used when the user asks to "optimizar", "que vaya más rápido", "menos tiempo", "acelerar el render", "está lento", "tarda mucho", "busca optimizaciones", "no repitas errores", "revisión programada" o "cheque todo", y también, sin que lo pidan, después de añadir o cambiar funciones en los scripts de estudio3d, o cuando un modelado, una lectura o un render tarde más de lo esperable.
+description: Busca, mide y aplica optimizaciones de velocidad en estudio3d sin perder calidad. This skill should be used when the user asks to "optimizar", "que vaya más rápido", "menos tiempo", "acelerar el render", "está lento", "tarda mucho", "busca optimizaciones", "no repitas errores", "revisión programada" o "cheque todo". También, siempre, antes de subir a main y, sin que lo pidan, después de añadir o cambiar funciones en los scripts de estudio3d, o cuando un modelado, una lectura o un render tarde más de lo esperable.
 ---
 
 # Optimizar estudio3d
@@ -32,6 +32,21 @@ Para un encargo lento concreto, cronometrar ese guion y no el banco general.
 6. Anotar una fila en el registro, también si se descartó. Si se queda, fijar la mejora con `--guardar`.
 7. Si el cambio rompió algo, o apareció un fallo, anotarlo en `errores.md` con una prueba que falle sin el arreglo.
 8. Repetir desde 2 hasta cumplir la meta pedida, o hasta que dos ideas seguidas no ganen nada.
+
+## Antes de subir a main
+
+Revisar y mejorar lo nuevo, siempre, aunque el cambio parezca pequeño:
+
+1. **Pruebas**, todas a la vez. Si una falla, arreglar la causa; no aflojar la prueba.
+
+       cd skills/estudio3d/scripts && for t in prueba_*.py; do (~/.venv3d/bin/python $t >/tmp/$t.log 2>&1; echo "$t $?") & done; wait
+
+2. **Buscar fallos en `git diff origin/main`**: entradas raras, casos parecidos al arreglado, y lo que falla en silencio. Probar el cambio con un caso real, no solo con su prueba, y mirar las imágenes.
+3. **Comparar** los mismos casos antes y después (`git show origin/main:RUTA`): que ninguno empeore.
+4. **Velocidad**: `tiempos.py`, sin nada más corriendo. `EMPEORÓ` se arregla antes de subir.
+5. **Mejorar** lo que salga, repetir desde 1 y anotar los errores en `errores.md` con su prueba.
+6. **Guía y versión**: `SKILL.md`, `README.md` y `plugin.json` al día. Sin claves ni datos personales en lo que se sube.
+7. Al subir, decir qué se revisó, qué se corrigió y qué no se pudo comprobar.
 
 ## Revisión programada
 
