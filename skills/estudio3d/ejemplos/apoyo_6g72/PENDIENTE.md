@@ -200,7 +200,7 @@ Corregido:
 - Colador: tubo según el dibujo; la campana, 14 mm más adelante y ladeada 4,5 grados.
 - Tornillo del cigüeñal: arandela gruesa.
 - `perno()`: recibía los límites al revés en varios archivos y la rosca salía vacía. Ahora acepta cualquier orden y los tornillos llevan rosca.
-- Culata regenerada: el agujero de un tornillo de la tapa seguía en el sitio viejo.
+- La culata no cambia. La copia de `stl3/` que usa el modo `frente` estaba vieja; ya es la buena.
 
 Queda:
 - La polea exterior del cigüeñal va unos 5 mm más atrás que en el dibujo; moverla obliga a mover alternador, compresor y dirección.
