@@ -402,7 +402,7 @@ def distribucion(salida=-1):
         pon = lambda m, s: a_lo_largo(m, a + d * s, d)
         margen = 1.0 if l < 0 else 1.5
         rv = 3.28 if l < 0 else 3.27
-        hueco = cil(9, 1.6, n=48).translate((0, 0, -1)) if l < 0 else mf.Manifold.sphere(24, 96).translate((0, 0, -21.6))  # admisión: rebaje plano; escape: copa
+        hueco = cil(9, 1.6, n=48).translate((0, 0, -1)) if l < 0 else mf.Manifold.sphere(14, 96).translate((0, 0, -10.7))  # admisión: rebaje plano; escape: copa
         p["valvulas"].append(pon(cil(rc, margen) + cil(rc, 3.2, rc - 3.2).translate((0, 0, margen)) + cil(rc - 3.2, 9, rv).translate((0, 0, margen + 3.2)) + cil(rv, lv) - hueco, 0))
         p["asientos"].append(pon(cil(rs, 5) - cil(rp, 20).translate((0, 0, -5)) - cil(rc + 1.05, 4.25, rc - 3.2).translate((0, 0, margen - 1)) - cil(rc + 1.05, 6).translate((0, 0, margen - 6.9)), 1))
         p["guias"].append(pon(cil(6.04, lg) - cil(3.31, lg + 2).translate((0, 0, -1)), 71 - lg))
@@ -445,7 +445,7 @@ def distribucion(salida=-1):
             alto = 23.5 if fin else 19.5
             perfil = mf.CrossSection([[(-26.5, 0), (26.5, 0), (26.5, 11), (11.5, 11), (9.5, alto), (-9.5, alto), (-11.5, 11), (-26.5, 11)]])
             t = mf.Manifold.extrude(perfil, 2 * w).transform(np.array([[0, 0, 1, -w], [1, 0, 0, 0], [0, 1, 0, 0]], float))
-            t -= cil(5, 2, n=3).rotate((0, 0, 90 - 90 * salida)).translate((0, 0, alto - 0.7))  # la flecha que apunta a las poleas
+            t -= cil(5, 2, n=3).rotate((0, 0, 90 - 90 * salida)).translate((0, 0, alto - 1.2))  # la flecha que apunta a las poleas
             if fin:
                 t += hacia_x(cil(alto, 17), np.sign(x0)).translate((np.sign(x0) * 10, 0, 0))
             t = t.trim_by_plane((0, 0, 1), 0.05) - hacia_x(cil(13.03, 60), 1).translate((-30, 0, 0))
