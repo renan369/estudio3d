@@ -4,7 +4,7 @@ Uso: python tren_6g72.py [carpeta] [muestras] [paso_mm] [vistas...]   vistas: tr
 Ejes, los del motor: x hacia la caja de cambios, z arriba, origen en el centro del cigüeñal.
 Del manual: carrera 76, biela de 141, bulón de 22, apoyos de 60, muñequillas de 50 y casquillos axiales en el apoyo n.º 3.
 Medido en los cortes 11E-6 y 11E-7: brazos, contrapesos (radio y grosor), falda del pistón, tornillos de biela y largo de la punta.
-De las fotos: brida trasera, planos de la bomba de aceite, taladros de equilibrado, forma y bisel de los brazos y radios de los apoyos. Cabeza del pistón: foto de uno sin turbo. Estimado: taladros de aceite.
+De las fotos: brida trasera, planos de la bomba de aceite, taladros de equilibrado, forma y bisel de los brazos y radios de los apoyos. Cabeza del pistón: foto de uno sin turbo. Largo del bulón, 64: repuestos NPR (64,0) y Wiseco (63,5), según el usuario. Estimado: taladros de aceite.
 """
 import math
 import sys
@@ -213,7 +213,7 @@ def piston():
         seg.append((aro - mf.Manifold.cube((12, 0.4, 6), True).translate((45, 0, CORONA - z))).rotate((0, 0, 40 + 120 * i)))
     s = sorted(s.decompose(), key=lambda k: -k.volume())
     assert sum(k.volume() for k in s[1:]) < 1, "el pistón no es una sola pieza"
-    return {"pistones": (s[0], set()), "segmentos": (une(seg), set()), "bulones": (barra(BULON - 0.02, -28.575, 28.575) - barra(6.5, -40, 40), set())}
+    return {"pistones": (s[0], set()), "segmentos": (une(seg), set()), "bulones": (barra(BULON - 0.02, -32, 32) - barra(6.5, -40, 40), set())}
 
 
 def compresion():

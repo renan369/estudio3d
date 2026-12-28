@@ -84,3 +84,12 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Polea del compresor en copa con el embrague al fondo, rodillos de cara escalonada, polea del alternador más honda, interruptor de presión en la bomba de dirección, enchufes y cable de las bobinas.
 - La página y el visor llevan más triángulos en lo que se ve por fuera (12 y 15 MB).
 - Falta de las fotos: protector de calor en codo con su chapa pequeña y enchufe gris del sensor del cigüeñal (va en la tapa, que el usuario quitó).
+
+## Sexta tanda: datos de dentro (28-12-2026)
+
+- Levas: alzada 8,94 (0,352") y curva ajustada para 208° a 0,050" en admisión, de https://www.stealth316.com/2-headinfo.htm. Da 207,8. Se toma como medido en la válvula; la página no lo dice. En escape sale 201 porque el reglaje sin turbo es más corto.
+- El reglaje de escape 50/17 que pasó el usuario es el del turbo. El manual (11E-13) da 48/15 sin turbo, que es lo que lleva el modelo. Ese mismo cuadro de Stealth316 es solo del DOHC turbo; la alzada y la altura de leva (34,91) coinciden con el manual.
+- Bulón de 64 de largo (NPR 64,0 y Wiseco 63,5, según el usuario; sin abrir) en vez de 57,15, que es de JE.
+- Tornillos de culata: M12 confirmado (Stealth316, MD065959, 12x102). El modelo ya medía 101,95 bajo la cabeza.
+- Junta de culata: sin dato de fábrica; hay repuestos de 1,02 y 1,30. Se queda en 1,2 porque da 9,98:1 (manual, 10,0).
+- Sin dato publicado, según el usuario: arandelas axiales, conductos de aceite, rotores, rodete de la bomba de agua, grosor del volante. El usuario habla de volante de 7 tornillos; el modelo lleva 8, sin aclarar.

@@ -28,7 +28,7 @@ TOPE.update(polea_admision_der=9000, polea_admision_izq=9000, polea_escape_der=9
 TOPE.update(tornillos_banco=12400, tornillos_frente=7500, tornillos_exterior=16000, tornillos_cubiertas=9000, tornillos=10000, polea_exterior=9000, polea_compresor=8400, alternador=7600, rotor_alternador=7300,
             compresor_aire=8000, polea_tensora=5000, polea_loca=5000, polea_direccion=5000, polea_tensora_direccion=4000, bobina=6100, capuchones=7000, cables_bujia=6000, manguera_alta=5000, manguera_baja=5000,
             soporte_alternador=4400, soporte_direccion=4400, bomba_direccion=6000, tirante_pleno=3700, cuello_agua=5000, tapa_termostato=5000, protector=5000, protector_2=5000, rieles=6000, inyectores=6000,
-            brazo_tensor=5000, lineas_gasolina=4500, cable_positivo=4000)
+            leva_admision_der=6000, leva_admision_izq=6000, leva_escape_der=6000, leva_escape_izq=6000, segmentos_piston=4000, brazo_tensor=5000, lineas_gasolina=4500, cable_positivo=4000)
 VALVULAS = ("valvula", "muelle", "balancin", "taque")
 
 

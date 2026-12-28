@@ -434,7 +434,7 @@ MARCA_LEVA = {-1: ("J", "I"), 1: ("K", "E")}   # sin turbo desde 1993: letra del
 
 # reglaje de fábrica sin turbo (manual, 11E-13): grados de cigüeñal desde el PMS de encendido en que abre y cierra cada válvula
 REGLAJE = {-1: (360 - 16, 540 + 55), 1: (180 - 48, 360 + 15)}
-ALZADA = {-1: 8.89, 1: 8.89}               # alzada de válvula (perfil de serie según Brian Crower); el balancín multiplica la de la leva
+ALZADA = {-1: 8.94, 1: 8.94}               # alzada de válvula: 0,352" desde 1992 (Stealth316, 2-headinfo); el balancín multiplica la de la leva
 ALTO_LEVA, RODILLO = 34.91, 7.95           # altura de leva desde 1993 (manual) y radio del rodillo
 GIRO = 40.0                                # posición del cigüeñal, en grados desde el PMS del cilindro 1
 
@@ -443,7 +443,9 @@ def alzada(l, a):
     """Milímetros que abre la válvula del lado `l` a `a` grados de cigüeñal tras el PMS de encendido de su cilindro."""
     abre, cierra = REGLAJE[l]
     t = ((a - abre) % 720) / (cierra - abre)
-    return ALZADA[l] * math.sin(math.pi * t) ** 2 if t < 1 else 0.0       # shortcut: ley seno², cambiar si aparece la curva de fábrica
+    # shortcut: polinomio 2-22-26-30 que da 208° a 0,050" (Stealth316); cambiar si aparece la curva grado a grado
+    s = abs(2 * t - 1)
+    return max(0.0, ALZADA[l] * (1 - 1.2767857 * s ** 2 + 2.4375 * s ** 22 - 3.4375 * s ** 26 + 1.2767857 * s ** 30) if t < 1 else 0.0)
 
 
 def balancin(l, s, base):
@@ -545,7 +547,7 @@ def distribucion(salida=-1, giro=None):
             leva = plana.rotate(math.degrees(punta) - salida * (tras_pms[c] - sum(REGLAJE[l]) / 2) / 2)
             for sx in (-1, 1):
                 # el plano xy del perfil pasa a ser el yz del motor
-                canto = mf.Manifold.batch_hull([mf.Manifold.extrude(leva.offset(-0.6, mf.JoinType.Round), 13), mf.Manifold.extrude(leva, 11.8).translate((0, 0, 0.6))])
+                canto = mf.Manifold.batch_boolean([mf.Manifold.extrude(leva.offset(-k, mf.JoinType.Round).simplify(0.01), 11.8 + 2 * k).translate((0, 0, 0.6 - k)) for k in (0.6, 0.3, 0)], mf.OpType.Add)      # sin envolvente convexa: el flanco es hueco
                 arbol += canto.transform(np.array([[0, 0, 1, c + sx * VALVULA_X - 6.5], [1, 0, 0, 0], [0, 1, 0, 0]], float))
         arbol -= hacia_x(rosca(12, 1.25, 24), salida).translate((salida * fin, 0, 0)) + hacia_x(cil(9, 6), salida).translate((salida * (fin - 4), 0, 0))
         arbol += hacia_x(cil(2, 9.8), salida).translate((salida * (fin - 5.8), 0, 11.5)).rotate((-PASADOR[salida, l] - salida * giro / 2, 0, 0))
