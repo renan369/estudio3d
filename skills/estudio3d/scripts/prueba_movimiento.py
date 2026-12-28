@@ -155,6 +155,14 @@ def mecanismos(t):
         assert cerca(map(min, malla), Vector(caja.min) / 1000, 6e-4) and cerca(map(max, malla), Vector(caja.max) / 1000, 6e-4), n
     ir(37)
     assert cerca(donde(objetos["piston1"]), donde(objetos["bulon1"]), .03)
+    e.nueva()  # y lo mismo en V
+    medidas = dict(cilindros=6, diametro=80, carrera=80, v=60)
+    objetos = {n: e.pieza(n, s, tolerancia=.2) for n, s in mecanica.tren(**medidas).items()}
+    v.arrancar(objetos, **medidas, cuadros=36, vueltas=1)
+    ir(12)
+    for n, s in mecanica.tren(**medidas, angulo=110).items():
+        caja, malla = s.bounding_box(), list(zip(*puntos(objetos[n])))
+        assert cerca(map(min, malla), Vector(caja.min) / 1000, 6e-4) and cerca(map(max, malla), Vector(caja.max) / 1000, 6e-4), n
 
     # cilindro inclinado de un motor en V: la cabeza de la biela sigue a la muñequilla y el pistón no sale de su camisa
     e.nueva()

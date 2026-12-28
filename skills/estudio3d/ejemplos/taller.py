@@ -1,4 +1,4 @@
-"""Engranajes, tornillería y motores por medidas: python taller.py [engranajes] [tornilleria] [motor] [motor_v]"""
+"""Engranajes, tornillería y motores por medidas: python taller.py [engranajes] [tornilleria] [motor] [motor_v] [motor_completo]"""
 import sys
 from pathlib import Path
 
@@ -6,7 +6,9 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "scripts"))
 import estudio3d as e
 import mecanica as m
+import movimiento
 import normalizadas as n
+import transmision
 
 OUT = Path.cwd() / "salida"
 
@@ -53,6 +55,20 @@ def motor_v():
     avisos = m.comprobar(piezas, {"piston1": {"diametro": (91.1, "manual 6G72")}, "biela1": {"entre_ejes": (141, "manual 6G72")}})
     print("\n".join(avisos) or "medidas y choques: bien")
     motor("motor_v", (-.9, -.8, .3), piezas)
+
+
+def motor_completo():
+    """V6 en marcha, con levas, válvulas y correa. Mismas medidas y misma salvedad que `motor_v`."""
+    e.nueva()
+    piezas, marcha = transmision.motor(6, 91.1, 76, v=60, largo_biela=141, paso=108)
+    tipos = {"biela": "aluminio", "bulon": "cromo", "piston": "aluminio", "admision": "cromo", "escape": "cobre", "correa": "goma"}
+    objetos = {k: e.pieza(k, s, e.material(tipos.get(k.rstrip("0123456789"), "acero"))) for k, s in piezas.items()}
+    movimiento.arrancar(objetos, marcha=marcha, cuadros=192)
+    print(movimiento.choques(cuadros=range(1, 193, 32)) or "sin choques en movimiento")
+    e.estudio("#39424e", tema="metal")
+    e.camara((-1, -.8, .35), tam=(1280, 720))
+    e.video(OUT / "motor_completo.mp4", 192, borrador=True)  # sin borrador, casi una hora sin tarjeta gráfica
+    print(e.revisar(OUT / "motor_completo.mp4"))
 
 
 for nombre in sys.argv[1:] or ["engranajes", "tornilleria", "motor", "motor_v"]:

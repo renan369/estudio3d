@@ -4,6 +4,8 @@ Unidades: metros en la escena, milímetros en el CAD (`pieza` convierte). Z es a
 """
 import json
 import math
+import re
+import shutil
 import subprocess
 import tempfile
 from contextlib import contextmanager
@@ -41,8 +43,14 @@ MATERIALES = {  # valores del nodo Principled BSDF
     "terciopelo": {"Roughness": 0.9, "Sheen Weight": 0.8, "Sheen Roughness": 0.35},
 }
 TONOS = {  # color propio si no se da `tono`; en metales es la reflectancia medida
+    "goma": "#17181a",
     "acero": "#c5c6c8", "aluminio": "#f4f5f5", "cromo": "#c4c5c4", "oro": "#ffe29d", "cobre": "#fad1c0",
     "laton": "#f4e4ad", "madera": "#9a6a3f", "hormigon": "#8f8d88", "ceramica": "#f0ede6",
+}
+DENSIDADES = {  # kg/m3, valores típicos: la aleación o la especie concreta cambian un poco
+    "acero": 7850, "metal": 7850, "metal_cepillado": 7850, "cromo": 7190, "aluminio": 2700, "fundicion": 7200, "oro": 19300,
+    "cobre": 8960, "laton": 8500, "titanio": 4430, "plastico": 1050, "goma": 1100, "madera": 700, "hormigon": 2400,
+    "vidrio": 2500, "ceramica": 2400, "agua": 1000, "hielo": 917,
 }
 
 
@@ -68,7 +76,7 @@ def material(tipo="plastico", tono=None, relieve=0.0, grano=40.0, textura=None, 
     superar al bisel. En "pintura" y "pintura_auto" asoma el metal. `variacion` (0-1): brillo desigual, como huellas.
     `densidad` (solo "vidrio"): tiñe por espesor, 15 pálido, 80 botella; exige malla cerrada.
     `ajustes` pisa cualquier entrada del Principled: material("metal", **{"Roughness": 0.5}).
-    Relieve, desgaste, variación, veta y densidad solo se ven en render; no viajan al exportar GLB.
+    La veta de la madera sigue el lado más largo de cada pieza. `densidad` solo se ve en render; lo demás se exporta como imágenes.
     """
     if densidad and tipo != "vidrio":
         raise ValueError("densidad solo vale para vidrio")
@@ -155,14 +163,17 @@ def _mezclar(m, p, entrada, mascara, valor):
 
 def _veta(m, p, rgba):
     nodos, enlaces = m.node_tree.nodes, m.node_tree.links
-    coord, estirar, ruido, onda, rampa = (nodos.new(f"ShaderNode{n}") for n in (
-        "TexCoord", "Mapping", "TexNoise", "TexWave", "ValToRGB"))
-    estirar.inputs["Scale"].default_value = (4, 45, 45)  # veta de unos 8 mm a lo largo de X
+    coord, largo, orientar, estirar, ruido, onda, rampa = (nodos.new(f"ShaderNode{n}") for n in (
+        "TexCoord", "Attribute", "Mapping", "Mapping", "TexNoise", "TexWave", "ValToRGB"))
+    largo.attribute_type, largo.attribute_name = "OBJECT", "veta"  # la pone `_vetas`: como en un tablón, a lo largo
+    enlaces.new(largo.outputs["Vector"], orientar.inputs["Rotation"])
+    enlaces.new(coord.outputs["Object"], orientar.inputs["Vector"])
+    estirar.inputs["Scale"].default_value = (4, 45, 45)  # veta de unos 8 mm
     ruido.inputs["Scale"].default_value, ruido.inputs["Detail"].default_value = 3, 5
     onda.bands_direction = "Y"
     for k, v in (("Scale", 0.8), ("Distortion", 7), ("Detail", 4), ("Detail Scale", 1.5)):
         onda.inputs[k].default_value = v
-    enlaces.new(coord.outputs["Object"], estirar.inputs["Vector"])
+    enlaces.new(orientar.outputs[0], estirar.inputs["Vector"])
     for n in (ruido, onda):
         enlaces.new(estirar.outputs[0], n.inputs["Vector"])
     mezcla = _cuenta(m, "ADD", _cuenta(m, "MULTIPLY", onda.outputs["Factor"], 0.45),
@@ -171,6 +182,16 @@ def _veta(m, p, rgba):
     for e, pos, k in zip(rampa.color_ramp.elements, (0.2, 0.75), (0.45, 1.25)):
         e.position, e.color = pos, (*[min(1, c * k) for c in rgba[:3]], 1)
     enlaces.new(rampa.outputs[0], p.inputs["Base Color"])
+
+
+def _vetas():
+    """Orienta la madera de cada objeto por su lado más largo. Para otra dirección, dar antes o["veta"] = giro en radianes."""
+    for o in bpy.context.scene.objects:
+        if o.type == "MESH" and "veta" not in o and any(
+                n.type == "ATTRIBUTE" and n.attribute_name == "veta" for m in o.data.materials if m for n in m.node_tree.nodes):
+            x, y, z = o.dimensions
+            c = math.pi / 2
+            o["veta"] = (0.0, 0.0, 0.0) if x >= 0.99 * max(y, z) else (0.0, 0.0, -c) if y >= z else (0.0, c, 0.0)
 
 
 def _desgastar(m, p, tipo, nivel, borde):
@@ -473,7 +494,7 @@ def estudio(fondo="#d9d9dc", intensidad=1.0, ambiente=0.35, contraluz="#ffffff",
     suelo = a.z - r * 5e-4  # apoyado justo encima: si coincidieran, el vidrio saldría negro
     v = [(centro.x + x * 60 * r, centro.y + y, suelo + z) for y, z in perfil for x in (-1, 1)]
     malla("Fondo", v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(perfil) - 1)],
-          material("mate", fondo), suave=True)
+          material("mate", fondo, **({"Specular IOR Level": 0.0} if tema == "metal" else {})), suave=True)  # sin brillo no refleja los paneles
     for nombre, pos, tam, watts, tono in (
             ("Principal", (-2.5, -2.5, 3.5), 2.0 * grande, v1, calido),
             ("Relleno", (3.5, -2.0, 1.5), 3.0, v2, "#e6f0ff"),
@@ -485,6 +506,18 @@ def estudio(fondo="#d9d9dc", intensidad=1.0, ambiente=0.35, contraluz="#ffffff",
         bpy.context.collection.objects.link(o)
         o.location = centro + Vector(pos) * r
         _mirar(o, centro)
+    if tema == "metal":  # paneles que solo se ven reflejados: sin algo claro que reflejar, el metal sale negro
+        for nombre, pos, ancho, alto, brillo in (
+                ("Panel frente", (0.6, -2.8, 0.5), 5, 3.4, 0.45), ("Panel techo", (0, 0.5, 6), 7, 3.5, 1.1),
+                ("Panel izquierdo", (-3, 0.3, 0.5), 5, 3.4, 0.6), ("Panel derecho", (3, 0.3, 0.5), 5, 3.4, 0.3)):
+            d = bpy.data.lights.new(nombre, "AREA")
+            d.shape, d.size, d.size_y = "RECTANGLE", ancho * r, alto * r
+            d.energy = brillo * intensidad * math.pi * ancho * alto * r * r
+            o = bpy.data.objects.new(nombre, d)
+            bpy.context.collection.objects.link(o)
+            o.location = centro + Vector(pos) * r
+            o.visible_diffuse = o.visible_camera = o.visible_transmission = o.visible_volume_scatter = False
+            _mirar(o, centro)
     fondo_mundo = bpy.context.scene.world.node_tree.nodes["Background"]
     fondo_mundo.inputs["Color"].default_value = (1, 1, 1, 1)
     fondo_mundo.inputs["Strength"].default_value = ambiente
@@ -587,7 +620,7 @@ def cine(niebla=0.05, brillo=0.6):
 # ---------- animación ----------
 
 def animar(o, propiedad, claves, curva="BEZIER"):
-    """animar(o, "location", {1: (0,0,0), 48: (2,0,0)}). Rotación en grados. curva: BEZIER o LINEAR."""
+    """animar(o, "location", {1: (0,0,0), 48: (2,0,0)}). Rotación en grados. curva: BEZIER, LINEAR o CONSTANT."""
     for cuadro, valor in claves.items():
         if propiedad == "rotation_euler":
             valor = [math.radians(x) for x in valor]
@@ -668,6 +701,7 @@ def _muchas_luces():
 
 def _motor(muestras):
     esc = bpy.context.scene
+    _vetas()
     esc.render.engine = "CYCLES"
     esc.cycles.device, esc.cycles.samples, esc.cycles.use_denoising = _dispositivo(), muestras, True
     # por debajo de 256 muestras, dejar antes las zonas ya limpias: 2-3 veces más rápido y casi el mismo error
@@ -714,13 +748,7 @@ def render(ruta, muestras=96, arcilla=False, transparente=False):
     return ruta
 
 
-def revisar(ruta):
-    """Mide un render y devuelve los defectos que encuentra ([] = nada que objetar). No sustituye a mirarlo."""
-    img = bpy.data.images.load(str(Path(ruta).resolve()))
-    px = np.empty(len(img.pixels), np.float32)
-    img.pixels.foreach_get(px)
-    luz = px.reshape(-1, img.channels)[:, :3] @ np.float32([0.2126, 0.7152, 0.0722])
-    bpy.data.images.remove(img)
+def _defectos(luz):
     quemado, negro = 100 * np.mean(luz > 0.985), 100 * np.mean(luz < 0.015)
     rango = float(np.subtract(*np.percentile(luz, (98, 2))))
     fallos = []
@@ -730,6 +758,53 @@ def revisar(ruta):
         fallos.append(f"negro puro {negro:.0f} %: subir relleno o ambiente")
     if rango < 0.3:
         fallos.append(f"plano, contraste {rango:.2f}: bajar relleno o ambiente, o cambiar el fondo")
+    return fallos
+
+
+def revisar(ruta):
+    """Mide un render o un video y devuelve los defectos que encuentra ([] = nada que objetar). No sustituye a mirarlo:
+    de un video deja además `<nombre>_lamina.png`, con 12 cuadros repartidos."""
+    ruta = Path(ruta).resolve()
+    if ruta.suffix.lower() in (".mp4", ".mov", ".webm"):
+        return _revisar_video(ruta)
+    img = bpy.data.images.load(str(ruta))
+    px = np.empty(len(img.pixels), np.float32)
+    img.pixels.foreach_get(px)
+    luz = px.reshape(-1, img.channels)[:, :3] @ np.float32([0.2126, 0.7152, 0.0722])
+    bpy.data.images.remove(img)
+    return _defectos(luz)
+
+
+def _revisar_video(ruta):
+    import cv2  # solo hace falta aquí
+    import foto
+    with tempfile.TemporaryDirectory() as tmp:
+        _, lamina = foto.cuadros(ruta, tmp, 12)
+        shutil.copy(lamina, ruta.with_name(f"{ruta.stem}_lamina.png"))
+    v, luces, saltos, antes, defectos = cv2.VideoCapture(str(ruta)), [], [0.0], None, {}
+    fps = v.get(cv2.CAP_PROP_FPS)
+    while (leido := v.read())[0]:
+        img = cv2.resize(leido[1], (160, 90), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+        luz = img @ np.float32([0.0722, 0.7152, 0.2126])
+        for d in _defectos(luz):
+            defectos.setdefault(d.split(",")[0].split(" ")[0], []).append((len(luces) / fps, d))
+        if antes is not None:
+            saltos.append(float(np.abs(luz - antes).max()))
+        antes = luz
+        luces.append(float(luz.mean()))
+    v.release()
+    fallos = [f"desde {d[0][0]:.1f} s, en {100 * len(d) / len(luces):.0f} % del video: {d[0][1]}" for d in defectos.values()]
+    corridas, inicio = [], None  # tramos en los que no se mueve nada
+    for i, s in enumerate([*saltos[1:], 1.0], 1):
+        if s < 0.02:  # menos es ruido de la compresión
+            inicio = i if inicio is None else inicio
+        elif inicio is not None:
+            corridas.append((inicio - 1, i - 1))
+            inicio = None
+    fallos += [f"quieto de {a / fps:.1f} a {b / fps:.1f} s" for a, b in corridas if b - a >= fps / 2]
+    for i in range(1, len(luces) - 1):  # un corte de toma cambia y se queda; un destello vuelve
+        if abs(luces[i] - luces[i - 1]) > 0.03 and abs(luces[i + 1] - luces[i - 1]) < 0.01:
+            fallos.append(f"parpadeo en {i / fps:.1f} s")
     return fallos
 
 
@@ -795,6 +870,8 @@ def video(ruta, cuadros=96, fps=24, muestras=24, borrador=False, reanudar=False,
     codec = CODECS.get((ruta.suffix.lower(), transparente))
     if not codec:
         raise ValueError("usar .mp4 o .mov; con fondo transparente, .mov o .webm")
+    if not shutil.which("ffmpeg"):  # antes de calcular nada, no al final
+        raise RuntimeError("Falta el programa ffmpeg: instalarlo (apt, brew o winget install ffmpeg) y repetir")
     if sonido and not Path(sonido).is_file():
         raise ValueError(f"No existe el sonido {sonido}")
     ruta.parent.mkdir(parents=True, exist_ok=True)
@@ -832,6 +909,24 @@ def video(ruta, cuadros=96, fps=24, muestras=24, borrador=False, reanudar=False,
     return ruta
 
 
+def masa(piezas, tipo=None):
+    """Peso en kg de un sólido de build123d, de un objeto cerrado de la escena o de una lista. `tipo`: uno de DENSIDADES, o la
+    densidad en kg/m3; en los objetos, si falta, el de su material. Supone la pieza maciza, tal como está modelada."""
+    if isinstance(piezas, (list, tuple)):
+        return sum(masa(p, tipo) for p in piezas)
+    if isinstance(piezas, bpy.types.Object):
+        volumen, abierta = _volumen(piezas)
+        if abierta:
+            raise ValueError(f"{piezas.name}: malla abierta, no tiene volumen")
+        m = piezas.active_material
+        tipo = tipo or (m.name.split(".")[0] if m else None)
+    else:
+        volumen = piezas.volume * 1e-9
+    if not isinstance(tipo, (int, float)) and tipo not in DENSIDADES:
+        raise ValueError(f"Falta el material ({tipo}): dar tipo= uno de {', '.join(DENSIDADES)}, o la densidad en kg/m3")
+    return volumen * DENSIDADES.get(tipo, tipo)
+
+
 def triangulos(objetos):
     dg = bpy.context.evaluated_depsgraph_get()
     total = 0
@@ -842,11 +937,197 @@ def triangulos(objetos):
     return total
 
 
-def exportar_juego(ruta, objetos, max_triangulos=10_000):
-    """GLB para Unity/Unreal/Godot/web, reducido al presupuesto. Devuelve los triángulos finales."""
+def _procedural(m):
+    """Los programas de fuera solo entienden colores lisos e imágenes con UV: lo demás hay que hornearlo."""
+    return bool(m and m.node_tree and "Principled BSDF" in m.node_tree.nodes and any(
+        n.type in ("TEX_NOISE", "TEX_COORD", "NEW_GEOMETRY", "BUMP", "ATTRIBUTE") for n in m.node_tree.nodes))
+
+
+@contextmanager
+def _horneados(objetos, lado, carpeta, unidos):
+    """Mientras dura, los materiales procedurales de `objetos` son imágenes con sus UV, en un atlas común de `lado` píxeles.
+    `unidos`: brillo y metal en una sola imagen, como los quiere glTF. Al salir, todo vuelve a ser como era."""
+    objetos = [o for o in objetos if o.type == "MESH" and any(_procedural(m) for m in o.data.materials)]
+    if not objetos or not lado:
+        yield
+        return
+    esc, capa = bpy.context.scene, bpy.context.view_layer
+    antes = [(o, o.data) for o in objetos]
+    motor = esc.render.engine, esc.cycles.samples, esc.cycles.device
+    nuevos, imagenes, escondidos = {}, {}, [o for o in objetos if o.hide_render]
+    _vetas()
+    try:
+        for o, d in antes:
+            o.hide_render = False  # Blender se niega a hornear lo que no se ve
+            o.data = d.copy()
+            uv = o.data.uv_layers.new(name="Horneado")
+            if uv is None:
+                raise ValueError(f"{o.name}: tiene demasiadas capas UV")
+            o.data.uv_layers.active = uv  # la de dibujar sigue siendo la suya: la usan las texturas que ya traía
+            if not o.data.materials or None in o.data.materials[:]:
+                for i in [i for i, m in enumerate(o.data.materials) if m is None]:
+                    o.data.materials[i] = material()
+            for i, m in enumerate(o.data.materials):
+                if m not in nuevos:
+                    nuevos[m], nombre = m.copy(), m.name
+                    m.name += ".original"  # fuera debe llegar con su nombre
+                    nuevos[m].name = nombre
+                o.data.materials[i] = nuevos[m]
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objetos:
+            o.select_set(True)
+        capa.objects.active = objetos[0]
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.reveal()
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project()  # reparte cada objeto por su cuenta, unos encima de otros
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.uv.pack_islands(margin_method="FRACTION", margin=10 / lado, shape_method="AABB")
+        bpy.ops.object.mode_set(mode="OBJECT")
+        esc.render.engine, esc.cycles.samples, esc.cycles.device = "CYCLES", 1, _dispositivo()
+        promedian = [o for o in objetos if any(n.type in ("AMBIENT_OCCLUSION", "BEVEL") for m in o.data.materials for n in m.node_tree.nodes)]
+        grupos = [(g, n) for g, n in ((promedian, 16), ([o for o in objetos if o not in promedian], 1)) if g]
+        cambia = {e.name for m in nuevos.values() if (p := m.node_tree.nodes.get("Principled BSDF")) for e in p.inputs if e.links}
+        if unidos and cambia & {"Roughness", "Metallic"}:
+            cambia |= {"Roughness", "Metallic"}
+        salidas = {}
+        for m in nuevos.values():
+            a = m.node_tree
+            destino, luz = a.nodes.new("ShaderNodeTexImage"), a.nodes.new("ShaderNodeEmission")
+            a.nodes.active = destino
+            fin = next(n for n in a.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output)
+            salidas[m] = destino, luz, fin.inputs["Surface"], fin.inputs["Surface"].links[0].from_socket
+        for canal in ("Base Color", "Roughness", "Metallic", "Normal"):
+            if canal not in cambia and canal != "Base Color":
+                continue
+            img = imagenes[canal] = bpy.data.images.new(f"horneado_{canal.split(' ')[0].lower()}", lado, lado)
+            if canal != "Base Color":
+                img.colorspace_settings.name = "Non-Color"
+            for m, (destino, luz, superficie, original) in salidas.items():
+                a, p = m.node_tree, m.node_tree.nodes.get("Principled BSDF")
+                destino.image = img
+                if canal == "Normal" or not p:
+                    a.links.new(original, superficie)
+                    continue
+                e = p.inputs[canal]
+                if e.links:
+                    a.links.new(e.links[0].from_socket, luz.inputs["Color"])
+                else:
+                    for x in luz.inputs["Color"].links:
+                        a.links.remove(x)
+                    v = e.default_value
+                    luz.inputs["Color"].default_value = (v, v, v, 1) if isinstance(v, float) else v
+                a.links.new(luz.outputs[0], superficie)
+            for grupo, esc.cycles.samples in grupos:
+                bpy.ops.object.select_all(action="DESELECT")
+                for o in grupo:
+                    o.select_set(True)
+                capa.objects.active = grupo[0]
+                bpy.ops.object.bake(type="NORMAL" if canal == "Normal" else "EMIT", margin=4, use_clear=False)
+        if unidos and "Metallic" in imagenes:
+            px = {}
+            for canal in ("Roughness", "Metallic"):
+                px[canal] = np.empty(4 * lado * lado, np.float32)
+                imagenes[canal].pixels.foreach_get(px[canal])
+            junta = np.ones(4 * lado * lado, np.float32)
+            junta[1::4], junta[2::4] = px["Roughness"][::4], px["Metallic"][::4]
+            imagenes["Roughness"].pixels.foreach_set(junta)
+        for canal, img in imagenes.items():
+            img.filepath_raw, img.file_format = str(Path(carpeta) / f"{img.name}.png"), "PNG"
+            img.save()
+        for m, (destino, luz, superficie, original) in salidas.items():
+            a, p = m.node_tree, m.node_tree.nodes.get("Principled BSDF")
+            if not p:
+                continue
+            for e in p.inputs:
+                if e.links and (e.name in imagenes or e.name == "Coat Weight"):
+                    a.links.remove(e.links[0])
+            for n in [n for n in a.nodes if n not in (p, superficie.node) and n.type != "VOLUME_ABSORPTION"]:
+                a.nodes.remove(n)
+            a.links.new(p.outputs[0], superficie)
+            fotos = {}
+            for canal, img in imagenes.items():
+                if unidos and canal == "Metallic":
+                    continue
+                fotos[canal] = a.nodes.new("ShaderNodeTexImage")
+                fotos[canal].image = img
+            a.links.new(fotos["Base Color"].outputs[0], p.inputs["Base Color"])
+            if unidos and "Metallic" in imagenes:
+                partes = a.nodes.new("ShaderNodeSeparateColor")
+                a.links.new(fotos["Roughness"].outputs[0], partes.inputs[0])
+                a.links.new(partes.outputs[1], p.inputs["Roughness"])
+                a.links.new(partes.outputs[2], p.inputs["Metallic"])
+            else:
+                for canal in {"Roughness", "Metallic"} & set(fotos):
+                    a.links.new(fotos[canal].outputs[0], p.inputs[canal])
+            if "Normal" in fotos:
+                n = a.nodes.new("ShaderNodeNormalMap")
+                a.links.new(fotos["Normal"].outputs[0], n.inputs["Color"])
+                a.links.new(n.outputs[0], p.inputs["Normal"])
+        for o in objetos:
+            for nombre in [u.name for u in o.data.uv_layers if u.name != "Horneado"]:
+                o.data.uv_layers.remove(o.data.uv_layers[nombre])
+            o.data.update_tag()  # quitar una capa no avisa a Blender: seguiría exportando la vieja
+        capa.update()
+        yield
+    finally:
+        if bpy.context.object and bpy.context.object.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        esc.render.engine, esc.cycles.samples, esc.cycles.device = motor
+        for o, d in antes:
+            copia, o.data = o.data, d
+            if copia != d:
+                bpy.data.meshes.remove(copia)
+        for m, copia in nuevos.items():
+            nombre = copia.name
+            bpy.data.materials.remove(copia)
+            m.name = nombre
+        for o in escondidos:
+            o.hide_render = True
+        for img in imagenes.values():
+            bpy.data.images.remove(img)
+
+
+def _con_ejes(objetos):
+    """`objetos` y lo que los mueve: ejes de giro, esqueletos y padres. Sin eso, fuera llegan quietos."""
+    todos, faltan = {}, list(objetos)
+    while faltan:
+        o = faltan.pop()
+        if o not in todos:
+            todos[o] = True
+            faltan += [x for x in (o.parent, *(m.object for m in o.modifiers if m.type == "ARMATURE")) if x]
+    return list(todos)
+
+
+@contextmanager
+def _seleccion(objetos):
+    """Selecciona `objetos` con lo que los mueve y ajusta la duración de la escena a su animación; da True si la hay."""
+    esc, todos = bpy.context.scene, _con_ejes(objetos)
+    antes = esc.frame_start, esc.frame_end
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in todos:
+        o.select_set(True)
+    datos = [*todos, *(o.data.shape_keys for o in todos if o.type == "MESH" and o.data.shape_keys)]
+    tramos = [d.animation_data.action.frame_range for d in datos if d.animation_data and d.animation_data.action]
+    if tramos:
+        esc.frame_start, esc.frame_end = int(min(a for a, _ in tramos)), math.ceil(max(b for _, b in tramos))
+    try:
+        yield bool(tramos)
+    finally:
+        esc.frame_start, esc.frame_end = antes
+
+
+def exportar_juego(ruta, objetos, max_triangulos=10_000, texturas=1024):
+    """GLB para Unity/Unreal/Godot/web, reducido al presupuesto. Devuelve los triángulos finales. Lleva la animación, los
+    esqueletos y los gestos en un solo clip. Veta, desgaste y relieve viajan como imágenes de `texturas` píxeles de lado,
+    compartidas por todos los objetos; 0 = solo colores lisos. Una pieza con gestos no se puede reducir ni conserva su bisel."""
     ruta = Path(ruta).resolve()
     ruta.parent.mkdir(parents=True, exist_ok=True)
     antes, reductores = triangulos(objetos), []
+    gestos = any(o.type == "MESH" and o.data.shape_keys for o in objetos)
+    if gestos and antes > max_triangulos:
+        raise ValueError(f"{antes} triángulos y tiene gestos: reducir la malla antes de crearlos, o subir max_triangulos")
     try:
         if antes > max_triangulos:
             for o in objetos:
@@ -855,10 +1136,9 @@ def exportar_juego(ruta, objetos, max_triangulos=10_000):
                 reductores.append((o, d))
             bpy.context.view_layer.update()
         final = triangulos(objetos)
-        bpy.ops.object.select_all(action="DESELECT")
-        for o in objetos:
-            o.select_set(True)
-        bpy.ops.export_scene.gltf(filepath=str(ruta), export_format="GLB", use_selection=True, export_apply=True)
+        with tempfile.TemporaryDirectory() as tmp, _horneados(objetos, texturas, tmp, True), _seleccion(objetos) as animada:
+            bpy.ops.export_scene.gltf(filepath=str(ruta), export_format="GLB", use_selection=True, export_apply=not gestos,
+                                      export_animations=animada, export_animation_mode="SCENE", export_anim_scene_split_object=False)
     finally:
         for o, d in reductores:
             o.modifiers.remove(d)
@@ -873,8 +1153,9 @@ PROGRAMAS = {
 }
 
 
-def exportar_para(programa, carpeta, nombre, objetos=None, solido=None):
-    """Archivo listo para abrir en `programa`. Los de CAD necesitan `solido` (build123d); el resto, `objetos`."""
+def exportar_para(programa, carpeta, nombre, objetos=None, solido=None, texturas=2048):
+    """Archivo listo para abrir en `programa`. Los de CAD necesitan `solido` (build123d); el resto, `objetos`.
+    `texturas`: como en `exportar_juego`. ZBrush (OBJ) recibe la forma y el color, sin animación."""
     ext = PROGRAMAS[programa.lower()]
     ruta = Path(carpeta).resolve() / f"{nombre}.{ext}"
     ruta.parent.mkdir(parents=True, exist_ok=True)
@@ -889,34 +1170,59 @@ def exportar_para(programa, carpeta, nombre, objetos=None, solido=None):
         return ruta
     if not objetos:
         raise ValueError(f"{programa} necesita objetos=")
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in objetos:
-        o.select_set(True)
-    if ext == "fbx":
-        bpy.ops.export_scene.fbx(filepath=str(ruta), use_selection=True, path_mode="COPY", embed_textures=True)
-    elif ext == "obj":
-        bpy.ops.wm.obj_export(filepath=str(ruta), export_selected_objects=True)
-    else:
-        bpy.ops.wm.usd_export(filepath=str(ruta), selected_objects_only=True, export_animation=True)
+    with tempfile.TemporaryDirectory() as tmp, _horneados(objetos, texturas, tmp, ext == "usdc"), _seleccion(objetos) as animada:
+        if ext == "fbx":
+            bpy.ops.export_scene.fbx(filepath=str(ruta), use_selection=True, path_mode="COPY", embed_textures=True,
+                                     bake_anim=animada, bake_anim_use_all_actions=False, bake_anim_use_nla_strips=False)
+        elif ext == "obj":
+            bpy.ops.wm.obj_export(filepath=str(ruta), export_selected_objects=True, path_mode="COPY")
+        else:
+            bpy.ops.wm.usd_export(filepath=str(ruta), selected_objects_only=True, export_animation=animada)
     return ruta
 
 
-def importar(ruta):
-    """Trae a la escena un modelo de otro programa. Devuelve los objetos nuevos."""
+UNIDADES = {"mm": 0.001, "cm": 0.01, "m": 1.0, "pulgada": 0.0254}
+
+
+def _hojas(forma, sitio=None, tono=None):
+    """[(pieza en su sitio, nombre, color)]: en un STEP, cada una guarda su posición respecto a su subconjunto."""
+    tono = forma.color or tono
+    if not forma.children:
+        return [(sitio * forma if sitio else forma, forma.label, tono)]
+    sitio = sitio * forma.location if sitio else forma.location
+    return [h for hija in forma.children for h in _hojas(hija, sitio, tono)]
+
+
+def importar(ruta, unidad="mm"):
+    """Trae a la escena un modelo de otro programa. Devuelve los objetos nuevos; un STEP con varias piezas, una a una y con
+    su nombre y color. `unidad` de los STL, que no la guardan: mm (lo habitual), cm, m o pulgada."""
     ruta, antes = Path(ruta).resolve(), set(bpy.data.objects)
     ext = ruta.suffix.lower()
+    if unidad not in UNIDADES:
+        raise ValueError(f"unidad debe ser una de {', '.join(UNIDADES)}")
     if ext in (".step", ".stp"):
-        return [pieza(ruta.stem, cad.import_step(str(ruta)))]
+        nuevos = []
+        for h, nombre, tono in _hojas(cad.import_step(str(ruta))):
+            if h.volume <= 0:  # ejes y croquis sueltos
+                continue
+            m = material("plastico" if tono else "metal")
+            if tono:
+                m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*tuple(tono)[:3], 1)
+            nuevos.append(pieza(re.sub(r"[/\\]", "_", nombre) or ruta.stem, h, m))
+        if not nuevos:
+            raise ValueError(f"{ruta.name} no tiene ningún sólido")
+        return nuevos
     leer = {".fbx": bpy.ops.import_scene.fbx, ".glb": bpy.ops.import_scene.gltf, ".gltf": bpy.ops.import_scene.gltf,
             ".obj": bpy.ops.wm.obj_import, ".stl": bpy.ops.wm.stl_import, ".ply": bpy.ops.wm.ply_import,
             ".abc": bpy.ops.wm.alembic_import, ".usd": bpy.ops.wm.usd_import, ".usdc": bpy.ops.wm.usd_import,
             ".usda": bpy.ops.wm.usd_import, ".usdz": bpy.ops.wm.usd_import}
     if ext not in leer:
         raise ValueError(f"Formato no soportado: {ext}")
-    leer[ext](filepath=str(ruta))
+    leer[ext](filepath=str(ruta), **({"global_scale": UNIDADES[unidad]} if ext == ".stl" else {}))
     return [o for o in bpy.data.objects if o not in antes]
 
 
 def guardar(ruta):
     """Guarda .blend para seguir editando a mano en Blender."""
+    _vetas()
     bpy.ops.wm.save_as_mainfile(filepath=str(Path(ruta).resolve()))

@@ -34,3 +34,13 @@ Leer antes de cambiar los scripts o de medir una foto. Al arreglar un error, añ
 | Un blando firme se hundía si su malla era fina | los muelles son por arista | Mover una jaula de 64 puntos, no la malla |
 | Los rayos X tapaban lo de dentro en un bloque de motor real | se sumaban decenas de paredes | Solo cuentan las dos primeras |
 | El bloque de 3D Builds no se podía leer | los STL grandes van en `indexed-stl`, no en base64 simple | `_stl` lee los dos; probar con archivos reales, no solo propios |
+| Un STL de 60 mm entraba midiendo 60 m | el STL no guarda la unidad y Blender supone metros | `importar` supone mm y admite `unidad` |
+| Un conjunto STEP entraba como una sola pieza gris; al separarlo, las de un subconjunto caían fuera de sitio | cada pieza guarda su posición respecto a su subconjunto | `_hojas` acumula las posiciones |
+| El personaje llegaba a Unity sin esqueleto y las ruedas quietas | solo se exportaba la malla, no lo que la mueve | `_con_ejes` añade ejes, padres y esqueletos |
+| La madera llegaba blanca a los videojuegos | fuera de Blender no existen los materiales procedurales | `_horneados` los convierte en imágenes mientras se exporta |
+| La veta cruzaba las patas de la mesa | iba siempre a lo largo de X | `_vetas` la pone a lo largo de cada pieza |
+| Faltaba ffmpeg y se sabía al final, con todo calculado | se llamaba al terminar | Comprobar los programas de fuera antes de empezar |
+| El metal salía casi negro en fondo oscuro | refleja lo que tiene delante, y delante había suelo oscuro | Paneles que solo se ven reflejados, cerca y hasta el suelo |
+| La correa saltaba hacia atrás una vez por diente | se mezclaba el final del paso con el comienzo, no con el siguiente | La última posición es un paso entero; lo encontró `choques` |
+| Una correa tardaba 35 s en hacerse | restar dos contornos de cientos de puntos, y `extrude` buscando caras que unir | Cara con el hueco puesto y `Solid.extrude` |
+| En la silla exportada, unas piezas llevaban la imagen de otras, aunque las medidas daban bien | al borrar una capa UV, Blender sigue usando la vieja | `update_tag()` después; probar con varias piezas y **mirar** el archivo ya importado |

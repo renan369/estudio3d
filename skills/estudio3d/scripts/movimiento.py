@@ -11,6 +11,7 @@ import bpy
 import fluidos
 import mecanica
 import numpy as np
+import transmision
 from estudio3d import (_activar, _listo, _maciza, animar, caja, color, esfera, limites, material,
                        movil, texto, tubo)
 from mathutils import Matrix, Vector
@@ -183,16 +184,72 @@ def engranes(cadena, cuadros=96, vueltas=1.0, eje=(0, 0, 1), inicio=1):
         rotar(o, eje, {inicio: 0, inicio + cuadros: (-1) ** i * 360 * vueltas * z1 / dientes})
 
 
-def arrancar(piezas, cilindros=4, diametro=86.0, carrera=86.0, angulo=0.0, largo_biela=None, cuadros=96, vueltas=2.0,
-             inicio=1):
-    """Pone en marcha un motor de `mecanica.tren`. `piezas` = {nombre: objeto} con los nombres de `tren` y sin mover de su
-    sitio; las medidas (mm) y `angulo`, los mismos que se le dieron. Más de media vuelta cada 8 cuadros se ve a saltos."""
-    l = largo_biela or mecanica.largo_biela_habitual(diametro, carrera)
-    rotar(piezas["ciguenal"], (1, 0, 0), {inicio: 0, inicio + cuadros: -360 * vueltas}, punto=(0, 0, 0))
+def planetario(piezas, sol=18, planeta=18, cuadros=96, vueltas=1.0, inicio=1):
+    """Mueve un tren de `transmision.planetario` ({nombre: objeto}, sin mover de su sitio) con la corona fija; `vueltas`, las
+    del sol; los demás números, sus dientes. Eje en Z."""
+    centro, porta = _centro(piezas["sol"]), vueltas * sol / (2 * (sol + planeta))
+    giro = lambda v: {inicio: 0, inicio + cuadros: 360 * v}
+    rotar(piezas["sol"], (0, 0, 1), giro(vueltas))
+    satelites = [o for n, o in piezas.items() if n.startswith("planeta")]
+    for o in satelites:  # sobre su eje, y todos juntos alrededor del sol
+        rotar(o, (0, 0, 1), giro(-(vueltas - porta) * sol / planeta))
+    rotar([*satelites, piezas["portasatelites"]], (0, 0, 1), giro(porta), punto=centro)
 
-    for i, f in enumerate(mecanica.FASES[cilindros], 1):
-        mover_cilindro(piezas[f"biela{i}"], [piezas[f"piston{i}"], piezas[f"bulon{i}"]], f + angulo, carrera, l,
-                       cuadros=cuadros, vueltas=vueltas, inicio=inicio)
+
+def mover_correa(o, poleas, avance, paso=8.0, cuadros=96, inicio=1, de_cadena=False):
+    """Hace circular una correa o una cadena por `poleas` ((y, z, diámetro) en mm; ver `transmision.trazado`), también si viene de otro
+    programa y está en su sitio. `avance`: mm en total; con signo menos, en el sentido del reloj (Y a la derecha, Z arriba). Avanza un
+    diente y vuelve a empezar, que se ve igual, así que vale para cualquier duración."""
+    _, en, donde = transmision.trazado(poleas, paso if de_cadena else 0.0)
+    if de_cadena:
+        paso *= 2  # los eslabones se repiten de dos en dos
+    m, n = o.matrix_world.copy(), len(o.data.vertices)
+    m = np.array(m)
+    local = np.empty(3 * n, np.float32)
+    o.data.vertices.foreach_get("co", local)
+    mundo = local.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+    s, fuera = donde(1000 * mundo[:, 1:])
+    if abs(fuera).max() > 3 * paso:
+        raise ValueError(f"{o.name} no va por esas poleas: hay puntos a {abs(fuera).max():.0f} mm del recorrido")
+    if not o.data.shape_keys:
+        o.shape_key_add(name="Base")
+    # shortcut: 8 posiciones por paso y en línea recta entre ellas; en poleas de menos de 10 dientes se notaría
+    partes = 8
+    for k in range(1, partes + 1):
+        nuevo = mundo.copy()
+        nuevo[:, 1:] = en(s + paso * k / partes, fuera) / 1000
+        clave = o.shape_key_add(name=f"Avance{k}", from_mix=False)
+        clave.data.foreach_set("co", ((nuevo - m[:3, 3]) @ np.linalg.inv(m[:3, :3]).T).astype(np.float32).ravel())
+        ahora = lambda c: (avance * c / cuadros / paso) % 1 * partes
+        animar(clave, "value", {inicio + c: max(0.0, 1 - abs(ahora(c) - k))
+                                for c in range(cuadros + 1)}, "CONSTANT")  # sin mezclar el final de un paso con el comienzo
+
+
+def arrancar(piezas, cilindros=4, diametro=86.0, carrera=86.0, angulo=0.0, largo_biela=None, cuadros=96, vueltas=2.0,
+             inicio=1, v=None, marcha=None):
+    """Pone en marcha un motor de `mecanica.tren` o de `transmision.motor`. `piezas` = {nombre: objeto} con sus nombres y sin
+    mover de su sitio; las medidas (mm), `angulo` y `v`, los mismos que se le dieron. Con `marcha`, la que devuelve
+    `transmision.motor`, no hace falta ninguna medida y se mueven también levas, válvulas y correa; dos vueltas son un ciclo.
+    Más de media vuelta cada 8 cuadros se ve a saltos, y la correa necesita bastante menos."""
+    if marcha is None:
+        marcha = {"carrera": carrera, "largo_biela": largo_biela or mecanica.largo_biela_habitual(diametro, carrera),
+                  "cilindros": [(i, f + angulo - b, b) for i, (f, b) in enumerate(mecanica.codos(cilindros, v), 1)]}
+    giro = lambda parte: {inicio: 0, inicio + cuadros: -360 * vueltas * parte}
+    rotar([piezas[n] for n in ("ciguenal", "polea_ciguenal") if n in piezas], (1, 0, 0), giro(1), punto=(0, 0, 0))
+    for i, fase, bancada in marcha["cilindros"]:
+        mover_cilindro(piezas[f"biela{i}"], [piezas[f"piston{i}"], piezas[f"bulon{i}"]], fase, marcha["carrera"],
+                       marcha["largo_biela"], bancada, cuadros, vueltas, inicio)
+    for nombre, y, z in marcha.get("arboles", ()):
+        rotar(piezas[nombre], (1, 0, 0), giro(1 / 2), punto=(0, y / 1000, z / 1000))
+    for nombre, centro, fuera, base, alzada in marcha.get("valvulas", ()):
+        o, a = piezas[nombre], math.radians(fuera)
+        p, eje = o.location.copy(), Vector((0, -math.sin(a), -math.cos(a)))
+        abre = lambda grados: mecanica.alzada_leva((grados - centro) / 2, base, alzada) / 1000
+        animar(o, "location", {inicio + c: p + eje * (abre(360 * vueltas * c / cuadros) - abre(0)) for c in range(cuadros + 1)},
+               "LINEAR")
+    if "correa" in marcha:
+        c = marcha["correa"]
+        mover_correa(piezas["correa"], c["poleas"], -vueltas * c["dientes"] * c["paso"], c["paso"], cuadros, inicio)
 
 
 def mover_cilindro(biela, suben, fase, carrera, largo_biela, bancada=0.0, cuadros=96, vueltas=2.0, inicio=1):
@@ -226,6 +283,70 @@ def separar(o):
     _activar(o)
     bpy.ops.mesh.separate(type="LOOSE")
     return sorted(bpy.context.selected_objects, key=lambda x: _centro(x).x)
+
+
+def choques(objetos=None, cuadros=None, margen=2e-4):
+    """Piezas que se atraviesan mientras se mueven: [(a, b, [cuadros])], y [] si ninguna. `cuadros`: cuáles mirar; por defecto, 24
+    repartidos por la animación. `margen` en metros: lo que se tolera, porque las que van ajustadas se rozan al hacerse malla.
+    No ve un choque que ocurra solo entre dos de los cuadros mirados."""
+    esc = bpy.context.scene
+    objetos = objetos or [o for o in esc.objects if o.type == "MESH" and not o.hide_render and o.name not in ("Fondo", "Niebla")]
+    if cuadros is None:
+        cuadros = sorted({round(c) for c in np.linspace(esc.frame_start, esc.frame_end, 24)})
+    antes, choca, vistos, locales = esc.frame_current, {}, {}, {}
+    try:
+        for c in cuadros:
+            ir_a(c)
+            dg, datos = bpy.context.evaluated_depsgraph_get(), []
+            for o in objetos:
+                deforma = o.data.shape_keys or any(m.type in ("ARMATURE", "CLOTH", "SOFT_BODY") for m in o.modifiers)
+                if deforma or o not in locales:
+                    ev = o.evaluated_get(dg)
+                    d = ev.to_mesh()
+                    d.calc_loop_triangles()
+                    co, no, tri = np.empty(3 * len(d.vertices)), np.empty(3 * len(d.vertices)), np.empty(3 * len(d.loop_triangles), int)
+                    d.vertices.foreach_get("co", co)
+                    d.vertices.foreach_get("normal", no)
+                    d.loop_triangles.foreach_get("vertices", tri)
+                    ev.to_mesh_clear()
+                    locales[o] = co.reshape(-1, 3), no.reshape(-1, 3), tri.reshape(-1, 3)
+                co, no, tri = locales[o]
+                m = np.array(o.matrix_world)
+                no = no @ np.linalg.inv(m[:3, :3])
+                no /= np.maximum(np.linalg.norm(no, axis=1), 1e-12)[:, None]
+                puntos = co @ m[:3, :3].T + m[:3, 3] - no * margen / 2  # cada una se encoge la mitad del margen
+                datos.append((o, puntos, tri, puntos.min(0), puntos.max(0), None if deforma else m))
+            arboles = {}
+
+            def arbol(o, puntos, tri):
+                if o not in arboles:
+                    arboles[o] = BVHTree.FromPolygons(puntos.tolist(), tri.tolist())
+                return arboles[o]
+
+            for (a, pa, ta, a1, a2, ma), (b, pb, tb, b1, b2, mb) in itertools.combinations(datos, 2):
+                if (a1 > b2).any() or (b1 > a2).any():
+                    continue
+                junto = None if ma is None or mb is None else np.linalg.inv(ma) @ mb
+                previo = vistos.get((a, b))
+                if junto is not None and previo and np.abs(previo[0] - junto).max() < 1e-6:
+                    toca = previo[1]  # van juntas: no hace falta volver a mirar
+                else:
+                    x, y = arbol(a, pa, ta), arbol(b, pb, tb)
+                    toca = bool(x.overlap(y)) or _dentro_de(pa[0], y) or _dentro_de(pb[0], x)
+                    vistos[a, b] = None if junto is None else (junto, toca)
+                if toca:
+                    choca.setdefault((a.name, b.name), []).append(c)
+    finally:
+        ir_a(antes)
+    return [(a, b, c) for (a, b), c in choca.items()]
+
+
+def _dentro_de(punto, arbol):
+    """Una pieza entera dentro de otra no cruza ninguna cara: se cuenta cuántas atraviesa un rayo."""
+    rayo, desde, veces = Vector((0.5377, 0.8339, 0.1236)).normalized(), Vector(punto), 0
+    while (dado := arbol.ray_cast(desde, rayo))[0] is not None:
+        desde, veces = dado[0] + rayo * 1e-6, veces + 1
+    return veces % 2 == 1
 
 
 def abrir_valvula(o, alzada, centro, duracion=240.0, cuadros=96, vueltas=2.0, eje=(0, 0, -1), inicio=1):

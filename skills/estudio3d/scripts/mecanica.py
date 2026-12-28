@@ -12,6 +12,12 @@ FASES = {1: (0,), 2: (0, 180), 3: (0, 120, 240), 4: (0, 180, 180, 0), 5: (0, 144
 FASES_V = {6: (0, 120, 240), 8: (0, 90, 270, 180), 10: FASES[5], 12: FASES[6]}  # una por pareja de cilindros enfrentados
 
 
+def alzada_leva(grados, base, alzada):
+    """mm que levanta una leva de `arbol_levas` un taqué plano, con la nariz a `grados` de él (0 = apuntándole)."""
+    nariz = 0.45 * base / 2
+    return max(0.0, (base / 2 + alzada - nariz) * math.cos(math.radians(grados)) + nariz - base / 2)
+
+
 def _positivos(**medidas):
     for nombre, v in medidas.items():
         if v <= 0:
@@ -35,6 +41,36 @@ def _union(r1, r2, largo):
 
 # ---------- engranajes ----------
 
+def _perfil(dientes, modulo, alfa, rp, juego=None, cabeza=1.0, pie=1.25, virtuales=None, lleva=lambda r: r):
+    """Cara plana de un engranaje de evolvente con un diente centrado en +X. `cabeza` y `pie`, en módulos. `virtuales` y
+    `lleva` sirven a los cónicos: dientes del engranaje recto equivalente, y dónde cae cada radio suyo en el plano real."""
+    z = virtuales or dientes
+    base, punta, raiz = rp * math.cos(alfa), rp + cabeza * modulo, rp - pie * modulo
+    juego = 0.04 * modulo if juego is None else juego
+    medio = math.pi / 2 / z + math.tan(alfa) - alfa - juego / (4 * rp)
+
+    def flanco(r):  # ángulo del flanco respecto al centro del diente
+        a = math.acos(min(1, base / r))
+        return (medio - (math.tan(a) - a)) * z / dientes
+
+    if flanco(punta) <= 0:
+        raise ValueError("los dientes acaban en filo: usar más dientes o menos ángulo de presión")
+    polar, inicio = lambda r, a: (lleva(r) * math.cos(a), lleva(r) * math.sin(a)), max(base, raiz)
+    radios = [inicio + (punta - inicio) * (i / 8) ** 2 for i in range(9)]  # más puntos donde más curva
+    if base > raiz:  # bajo el círculo base no hay evolvente: baja radial
+        n = math.ceil((base - raiz) / (0.2 * modulo))
+        radios = [raiz + (base - raiz) * i / n for i in range(n)] + radios
+    lados, borde = [], flanco(raiz)
+    for k in range(int(dientes)):
+        c = math.tau * k / dientes
+        sube = [polar(r, c - flanco(r)) for r in radios]
+        baja = [polar(r, c + flanco(r)) for r in reversed(radios)]
+        sigue = c + math.tau / dientes
+        lados += [cad.Spline(*sube), cad.ThreePointArc(sube[-1], polar(punta, c), baja[0]), cad.Spline(*baja),
+                  cad.ThreePointArc(baja[-1], polar(raiz, (c + sigue) / 2), polar(raiz, sigue - borde))]
+    return cad.make_face(cad.Wire(lados)), lleva(raiz)
+
+
 def engranaje(dientes, modulo=2.0, ancho=10.0, eje=0.0, helice=0.0, presion=20.0, juego=None):
     """Engranaje exterior de evolvente; eje en Z y un diente centrado en +X. Diámetro primitivo = modulo * dientes / cos(helice).
 
@@ -50,32 +86,9 @@ def engranaje(dientes, modulo=2.0, ancho=10.0, eje=0.0, helice=0.0, presion=20.0
     beta = math.radians(helice)
     alfa = math.atan(math.tan(math.radians(presion)) / math.cos(beta))
     rp = modulo * dientes / math.cos(beta) / 2
-    base, punta, raiz = rp * math.cos(alfa), rp + modulo, rp - 1.25 * modulo
-    if not 0 <= eje < 2 * (raiz - modulo):
-        raise ValueError(f"eje debe ser menor de {2 * (raiz - modulo):.1f} mm")
-    juego = 0.04 * modulo if juego is None else juego
-    medio = math.pi / 2 / dientes + math.tan(alfa) - alfa - juego / (4 * rp)
-
-    def flanco(r):  # ángulo del flanco respecto al centro del diente
-        a = math.acos(min(1, base / r))
-        return medio - (math.tan(a) - a)
-
-    if flanco(punta) <= 0:
-        raise ValueError("los dientes acaban en filo: usar más dientes o menos ángulo de presión")
-    polar, inicio = lambda r, a: (r * math.cos(a), r * math.sin(a)), max(base, raiz)
-    radios = [inicio + (punta - inicio) * (i / 8) ** 2 for i in range(9)]  # más puntos donde más curva
-    if base > raiz:  # bajo el círculo base no hay evolvente: baja radial
-        n = math.ceil((base - raiz) / (0.2 * modulo))
-        radios = [raiz + (base - raiz) * i / n for i in range(n)] + radios
-    lados, borde = [], flanco(raiz)
-    for k in range(int(dientes)):
-        c = math.tau * k / dientes
-        sube = [polar(r, c - flanco(r)) for r in radios]
-        baja = [polar(r, c + flanco(r)) for r in reversed(radios)]
-        sigue = c + math.tau / dientes
-        lados += [cad.Spline(*sube), cad.ThreePointArc(sube[-1], polar(punta, c), baja[0]), cad.Spline(*baja),
-                  cad.ThreePointArc(baja[-1], polar(raiz, (c + sigue) / 2), polar(raiz, sigue - borde))]
-    cara = cad.make_face(cad.Wire(lados))
+    if not 0 <= eje < 2 * (rp - 2.25 * modulo):
+        raise ValueError(f"eje debe ser menor de {2 * (rp - 2.25 * modulo):.1f} mm")
+    cara, raiz = _perfil(dientes, modulo, alfa, rp, juego)
     raices = [v for v in cara.vertices() if v.center().length < raiz + 1e-4]
     cara = cad.fillet(raices, 0.25 * modulo)  # como lo deja la fresa: sin esto el diente rompe por la base
     if helice:
@@ -200,7 +213,7 @@ def arbol_levas(largo, eje, base, alzada, levas):
     _positivos(largo=largo, eje=eje, base=base, alzada=alzada)
     if eje >= base or not levas:
         raise ValueError("base debe superar a eje, y hace falta al menos una leva")
-    nariz = 0.45 * base / 2
+    nariz = 0.45 * base / 2  # la misma que en `alzada_leva`
     perfil = _union(base / 2, nariz, base / 2 + alzada - nariz)
     return _barra(eje / 2, largo, largo / 2).fuse(*(cad.Pos(x, 0, 0) * cad.Rot(-g, 0, 0) * _placa(perfil, a) for x, a, g in levas))
 

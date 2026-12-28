@@ -194,8 +194,8 @@ def _hexa(m):
                          for c in (min(1, max(0, c)) for c in rgb))
 
 
-FABRICAR = {"metal": ("Steel", 7850), "acero": ("Steel", 7850), "aluminio": ("Aluminum", 2700), "cobre": ("Copper", 8960),
-            "laton": ("Brass", 8500), "goma": ("Rubber", 1100), "madera": ("Wood", 700), "vidrio": ("Glass", 2500)}
+FABRICAR = {"metal": "Steel", "acero": "Steel", "aluminio": "Aluminum", "cobre": "Copper", "laton": "Brass", "goma": "Rubber",
+            "madera": "Wood", "vidrio": "Glass"}
 
 
 def llevar(carpeta, piezas, titulo, como="machine"):
@@ -232,7 +232,8 @@ def llevar(carpeta, piezas, titulo, como="machine"):
             origen = f"{n}.step"
             if not cad.export_step(solido, str(carpeta / f"{origen}.txt")):
                 raise RuntimeError(f"No se pudo escribir {origen}")
-        material, densidad = FABRICAR.get(re.sub(r"\.\d+$", "", m.name) if m else "", ("ABS", 1050))
+        tipo = re.sub(r"\.\d+$", "", m.name) if m else ""
+        material, densidad = (FABRICAR[tipo], e.DENSIDADES[tipo]) if tipo in FABRICAR else ("ABS", e.DENSIDADES["plastico"])
         (carpeta / f"{n}.part.txt").write_text(f'''partdown 3
 part "{limpio(rotulo)}" {{
   material "{material}" (density: {densidad} kg/m3)
