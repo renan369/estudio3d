@@ -15,23 +15,35 @@ import numpy as np
 from skimage.measure import marching_cubes
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from motor_6g72 import (BANCADAS, CILINDROS, COJINETE, CULATA, DESFASE, DIAMETRO, FALDON, LARGO, MUNON, PASO,
-                        TORNILLOS_BANCADA, TORNILLOS_CARTER, TY)
+from motor_6g72 import (BANCADAS, CILINDROS, COJINETE, CULATA, DESFASE, DIAMETRO, LARGO, MUNON, PASO,
+                        TORNILLOS_BANCADA, TY)
 
 F = LARGO / 2                              # plano del frente (-F) y de la trasera (+F)
+# medidas tomadas de las fotos del bloque desnudo, con la altura de 210,5 mm como escala
+FALDON = -7.0                              # plano del cárter: casi en el centro del cigüeñal
+TORNILLOS_CARTER = (-160, -75, 9, 93, 166)
+HUECOS_CARTER = [(-52, -82, 4.5), (52, -82, 4.5), (-57, 81, 4.5), (57, 81, 4.5), (-121, -114, 7), (143, -112, 7), (150, 114, 7)]  # x, y, radio
 C30, S30 = math.cos(math.radians(30)), 0.5
 DRENAJES, GAPS, EXTREMOS = (-66.0, 40.0, 150.0), BANCADAS[1:3], BANCADAS[::3]
 # resaltes laterales por lado: x, z, radio, hasta |y|, radio del agujero
-LATERAL = {1: [(-168, -30, 9, 126, 4.2), (-121, -22, 10, 124, 4.2), (-98, 6, 14, 124, 0), (-82, -28, 10, 125, 4.2),
-               (-48, -24, 9, 122, 4.2), (-20, 10, 9, 120, 4.2), (28, 2, 21, 127, 0), (76, -26, 10, 123, 4.2), (112, 8, 9, 122, 4.2)],
-           -1: [(-150, -20, 10, 122, 4.2), (-108, -14, 15, 130, 6.5), (-50, -26, 10, 124, 4.2), (-50, 8, 9, 121, 4.2),
-                (16, -26, 10, 125, 4.2), (47, -26, 10, 125, 4.2), (80, -26, 10, 125, 4.2), (80, 8, 9, 121, 4.2)]}
-BOMBA_AGUA = [(-112, 108), (-92, 84), (-58, 80), (-30, 96), (0, 108), (30, 96), (58, 80), (92, 84), (112, 108)]
-GALERIA, ENTRADA = 108, 80  # altura de la galería principal de aceite y de su entrada en el frente (estimada)
-BOMBA_ACEITE = [(-99, -44), (-99, -8), (-84, 30), (-50, 50), (0, 58), (50, 50), (84, 30), (99, -8), (99, -44)]
-PLACA_AGUA = [(-28, 172), (-28, 128), (24, 168), (26, 128)]  # en el marco de la bancada: y, z
-CAMPANA = [(-172, -44), (-174, 14), (-140, 96), (-62, 172), (62, 172), (140, 96), (174, 14), (172, -44)]
-
+LATERAL = {1: [(-168, 16, 9, 126, 4.2), (-121, 24, 10, 124, 4.2), (-98, 36, 14, 124, 0), (-82, 18, 10, 125, 4.2),
+               (-48, 22, 9, 122, 4.2), (-20, 40, 9, 120, 4.2), (28, 32, 21, 127, 0), (76, 20, 10, 123, 4.2), (112, 38, 9, 122, 4.2)],
+           -1: [(-150, 26, 10, 122, 4.2), (-108, 32, 15, 130, 6.5), (-50, 20, 10, 124, 4.2), (-52, 40, 9, 121, 4.2),
+                (16, 20, 10, 125, 4.2), (47, 20, 10, 125, 4.2), (80, 20, 10, 125, 4.2), (100, 40, 9, 121, 4.2)]}
+BOMBA_AGUA = [(96, 104), (60, 81), (27, 98), (0, 108), (-42, 113), (-70, 112)]  # tira que une las dos bocas de agua
+GALERIA, ENTRADA = 108, 60  # altura de la galería principal de aceite y de su entrada en el frente (estimada)
+PLACA = [(104, FALDON - 6), (106, 60), (98, 73), (30, 77), (-30, 77), (-90, 70), (-128, 54), (-126, 28), (-106, FALDON - 6)]  # cara de la bomba de aceite
+BOMBA_ACEITE = [(82, 59), (-31, 68), (39, 40), (-55, 35), (96, 4), (-92, 2), (-116, 41), (98, 41)]
+BOCA_U = 16                                # las bocas de agua quedan hacia el escape de cada bancada
+PLACA_AGUA = [(20, 30), (-9, -31)]         # tornillos de cada boca: hacia fuera y hacia arriba, desde su centro
+RESALTES = [(27, 98, 13), (-58, 90, 10)]    # y, z, radio: machones con rosca junto a la tira
+PATA = [(-122, 90), (-150, 80), (-151, 122), (-133, 136)]
+CAMPANA = [(-173, 9), (-141, 125), (-45, 203), (45, 203), (141, 125), (173, 9)]
+ARCO = [(-32, 172), (-16, 158), (16, 158), (32, 172)]
+RETEN = [(8, 70), (-50, 42), (50, 42), (-68, 18), (68, 18)]  # tornillos de la tapa del retén trasero
+TAPAS_TRAS = [(-73, 128), (73, 128)]       # tapones redondos de la trasera
+NERVIOS = [[(0, 113), (-50, 178)], [(0, 113), (50, 182)], [(0, 113), (-84, 62), (-104, -4)], [(0, 113), (84, 60), (102, -4)], [(-84, 62), (-122, 126)],
+           [(84, 60), (124, 130)], [(-84, 62), (-158, 18)], [(84, 60), (156, 14)], [(-110, 80), (-148, 80)], [(108, 80), (148, 80)]]
 
 class Molde:
     """Campo de distancias: `mas` funde material con el que ya hay y `menos` lo vacía, con radio de acuerdo `k`."""
@@ -167,7 +179,7 @@ def fundir_bancada(m, l):
 
 def fundir_centro(m):
     todo = ((-F, F), (-200, 200), (FALDON - 4, 226))
-    perfil = [(-107, FALDON - 6), (-107, 12), (-94, 37), (-60, 98), (-18, 119), (18, 119), (60, 98), (94, 37), (107, 12), (107, FALDON - 6)]
+    perfil = [(-107, FALDON - 6), (-107, 12), (-101, 60), (-60, 104), (-18, 119), (18, 119), (60, 104), (101, 60), (107, 12), (107, FALDON - 6)]
     m.mas(todo, lambda x, y, z: dprisma(dpoligono(y, z, perfil), x, -F + 7, F - 5, 3), 9)
     for x0, alto in ((-112, 158), (-64, 156), (-25, 154), (36, 154), (80, 158), (139, 164)):  # costillas del valle
         m.mas(((x0 - 5, x0 + 5), (-62, 62), (100, 180)), lambda x, y, z: np.maximum(
@@ -179,70 +191,111 @@ def fundir_centro(m):
         for y0 in ((-36, 36) if x0 < 0 else (-43, 43)):
             m.mas(((x0 - 14, x0 + 14), (y0 - 14, y0 + 14), (z0, z1)),
                   lambda x, y, z: dcaja((x, y, z), (x0, y0, (z0 + z1) / 2), (9, 7.5, (z1 - z0) / 2), 1.5), 5)
-    # campana: placa, reborde, orejas y arco doble en U
-    u = [(-46, 164), (-34, 146), (-16, 134), (16, 134), (34, 146), (46, 164)]
-    borde = [(-172, FALDON)] + CAMPANA[:4] + u + CAMPANA[4:] + [(172, FALDON)]
-    placa = borde + [(100, FALDON), (-100, FALDON)]
-    zc = ((F - 30, F), (-200, 200), (FALDON - 4, 210))
-    m.mas(zc, lambda x, y, z: dprisma(dpoligono(y, z, placa), x, F - 10, F + 4, 2), 6)
-    m.mas(zc, lambda x, y, z: dprisma(dtrazo(y, z, borde, 7), x, F - 18, F + 4, 2), 5)
+    # campana: placa y orejas; los rebajes y nervios se vacían en `trasera`
+    borde = [(-168, FALDON - 6)] + CAMPANA[:3] + ARCO + CAMPANA[3:] + [(168, FALDON - 6)]
+    zc = ((F - 34, F), (-200, 200), (FALDON - 4, 222))
+    m.mas(zc, lambda x, y, z: dprisma(dpoligono(y, z, borde), x, F - 26, F + 4, 2), 6)
+    m.mas(zc, lambda x, y, z: dprisma(dtrazo(y, z, borde[1:-1], 7), x, F - 26, F + 4, 2), 5)
     for y0, z0 in CAMPANA:
         m.mas(((F - 34, F), (y0 - 20, y0 + 20), (z0 - 20, z0 + 20)),
-              lambda x, y, z: dprisma(np.hypot(y - y0, z - z0) - 13, x, F - 26, F + 4, 2), 6)
+              lambda x, y, z: dprisma(np.hypot(y - y0, z - z0) - 13, x, F - 24, F + 4, 2), 6)
     for a, b, r in ((F - 14, F + 4, 48), (F - 46, F - 38, 52)):
         m.mas(((a - 4, b + 4), (-70, 70), (90, 200)), lambda x, y, z: np.maximum(
             dcaja((x, y, z), ((a + b) / 2, 0, 140), ((b - a) / 2, 56, 46), 2), r - 12 - np.hypot(y, z - 176)), 7)
     for y in (-62, 62):  # nervios de la campana al faldón
         s = 1 if y > 0 else -1
-        for z0, z1 in ((-40, 0), (30, 60)):
+        for z0, z1 in ((2, 22), (50, 76)):
             m.mas(((F - 90, F), (s * 135 - 45, s * 135 + 45), (z0 - 10, z1 + 10)), lambda x, y, z: np.maximum(
                 dcaja((x, y, z), (F - 40, s * 130, (z0 + z1) / 2), (38, 42, 3.5), 2), ((s * y - 100) - (x - F + 80) * 0.95) * 0.72), 6)
     for y in (-1, 1):  # riel del cárter con resaltes, cordón y nervios
-        m.mas(((-F, F), (y * 100 - 14, y * 100 + 14), (FALDON - 4, -40)),
-              lambda x, yy, z: dcaja((x, yy, z), (0, y * 99, FALDON + 4), (F - 6, 11, 10), 3), 5)
+        m.mas(((-F, F), (y * 100 - 14, y * 100 + 14), (FALDON - 4, 20)),
+              lambda x, yy, z: dcaja((x, yy, z), (0, y * 103, FALDON + 4), (F - 4, 10, 10), 3), 5)
         for x0 in TORNILLOS_CARTER:
-            m.mas(((x0 - 14, x0 + 14), (y * 103 - 14, y * 103 + 14), (FALDON - 4, -20)),
-                  lambda x, yy, z: dprisma(np.hypot(x - x0, yy - y * 103) - 9.5, z, FALDON - 6, -30, 2), 6)
-        m.mas(((-F, F), (y * 106 - 10, y * 106 + 10), (5, 25)),
-              lambda x, yy, z: dcaja((x, yy, z), (0, y * 105, 13), (F - 10, 7, 3), 2), 5)
+            m.mas(((x0 - 14, x0 + 14), (y * 103 - 14, y * 103 + 14), (FALDON - 4, 30)),
+                  lambda x, yy, z: dprisma(np.hypot(x - x0, yy - y * 103) - 9.5, z, FALDON - 6, 18, 2), 6)
+        m.mas(((-F, F), (y * 106 - 10, y * 106 + 10), (34, 54)),
+              lambda x, yy, z: dcaja((x, yy, z), (0, y * 103, 44), (F - 10, 7, 3), 2), 5)
         for x0 in (-135, -66, 0, 62, 128):
-            m.mas(((x0 - 8, x0 + 8), (y * 106 - 14, y * 106 + 14), (-52, 40)),
-                  lambda x, yy, z: dcaja((x, yy, z), (x0, y * 104, -6), (3, 10, 40), 2), 6)
+            m.mas(((x0 - 8, x0 + 8), (y * 106 - 14, y * 106 + 14), (0, 74)),
+                  lambda x, yy, z: dcaja((x, yy, z), (x0, y * 102, 36), (3, 10, 32), 2), 6)
         for x0, z0, r, hasta, _ in LATERAL[y]:
             m.mas(((x0 - r - 4, x0 + r + 4), tuple(sorted((y * 88, y * hasta))), (z0 - r - 4, z0 + r + 4)),
                   lambda x, yy, z: dprisma(np.hypot(x - x0, z - z0) - r, yy * y, 90, hasta, 1.5), 7)
-    # frente: la bomba de agua y la de aceite apoyan en trazos y orejas, no en un plano
+    for x0, y0, r in HUECOS_CARTER:
+        m.mas(((x0 - 20, x0 + 20), (y0 - 20, y0 + 20), (FALDON - 4, 30)), lambda x, y, z: dprisma(np.hypot(x - x0, y - y0) - r - 6, z, FALDON - 6, 16, 2), 6)
+    # frente: la bomba de agua y la de aceite apoya en una tira y la de aceite en una cara plana y maciza
     zf = ((-F, -F + 20), (-200, 200), (FALDON - 4, 200))
-    for cadena, r in ((BOMBA_AGUA, 7), (BOMBA_ACEITE, 8)):
+    m.mas(zf, lambda x, y, z: dprisma(dpoligono(y, z, PLACA) - 1, x, -F - 4, -F + 18, 3), 5)
+    for cadena, r in ((BOMBA_AGUA, 7.5),):
         m.mas(zf, lambda x, y, z: dprisma(dtrazo(y, z, cadena, r), x, -F - 4, -F + 14, 2), 4)
         for y0, z0 in cadena:
             m.mas(zf, lambda x, y, z: dprisma(np.hypot(y - y0, z - z0) - 10.5, x, -F - 4, -F + 16, 2), 4)
     m.mas(zf, lambda x, y, z: dprisma(np.hypot(y, z - ENTRADA) - 10, x, -F - 4, -F + 16, 2), 4)
+    for y0, z0, r in RESALTES:
+        m.mas(zf, lambda x, y, z: dprisma(np.hypot(y - y0, z - z0) - r, x, -F - 4, -F + 16, 2), 4)
     for l in (1, -1):
         t = a_bancada(l)
         def almohadilla(x, y, z):
             _, u, v = t(x, y, z)
-            d = np.hypot(u, v - 150) - 24
-            for p in PLACA_AGUA:
-                d = suave(d, dtrazo(u, v, [(0, 150), p], 8), 5)
+            y0, z0 = boca_agua(l)
+            d = np.hypot(y - y0, z - z0) - 21
+            for a, h in PLACA_AGUA:
+                d = suave(d, dtrazo(y, z, [(y0, z0), (y0 + l * a, z0 + h)], 9), 8)
+            if l > 0:                         # esta bancada tiene toda la cara plana, con un cajeado hacia el valle
+                cara = np.maximum(dpoligono(u, v, [(-52, 128), (-52, 204), (58, 204), (64, 150), (40, 112), (0, 112)]),
+                                  -dpoligono(u, v, [(-42, 140), (-42, 184), (-14, 184), (-10, 140)]) + 2)
+                d = suave(d, cara, 4)
+            else:
+                d = suave(d, dtrazo(u, v, [(-40, 189), (58, 189)], 8), 6)
             return dprisma(d, x, -F - 4, -F + 14, 2)
         m.mas(zf, almohadilla, 4)
     # pata delantera: marco con alma fina
-    pata = [(-88, 76), (-172, 56), (-172, 40), (-100, 12)]
-    m.mas(((-F, -F + 34), (-190, -80), (0, 90)), lambda x, y, z: dprisma(dtrazo(y, z, pata, 9), x, -F - 4, -F + 28, 2.5), 6)
-    m.mas(((-F, -F + 34), (-190, -80), (0, 90)), lambda x, y, z: dprisma(dpoligono(y, z, pata), x, -F + 14, -F + 22, 2), 6)
+    zp = ((-F, -F + 34), (-190, -80), (60, 170))
+    m.mas(zp, lambda x, y, z: dprisma(dtrazo(y, z, PATA + PATA[:1], 7), x, -F - 4, -F + 28, 2.5), 6)
+    for y0, z0 in PATA[1:3]:
+        m.mas(zp, lambda x, y, z: dprisma(np.hypot(y - y0, z - z0) - 12, x, -F - 4, -F + 28, 2), 5)
+
+
+def boca_agua(l):
+    """Centro (y, z) de la boca de agua del frente."""
+    return l * (BOCA_U * C30 + 155 * S30), -BOCA_U * S30 + 155 * C30
+
+
+def trasera(m):
+    """Rebajes de la cara de la caja de cambios: quedan el marco, los nervios, el tapón central y los dos redondos."""
+    borde = [(-160, FALDON - 9)] + [(-164, 10), (-134, 120), (-47, 192)] + [(-34, 158), (-16, 147), (16, 147), (34, 158)] + [(47, 192), (134, 120), (164, 10), (160, FALDON - 9)]
+
+    def reten(y, z):
+        d = np.hypot(y, z) - 62
+        for y0, z0 in RETEN:
+            d = suave(d, np.hypot(y - y0, z - z0) - 9, 8)
+        return d
+
+    def macizo(y, z):
+        d = np.hypot(y, z - GALERIA) - 15
+        for t in NERVIOS:
+            d = np.minimum(d, dtrazo(y, z, t, 3))
+        for y0, z0 in TAPAS_TRAS:
+            d = np.minimum(d, np.hypot(y - y0, z - z0) - 22)
+        for y0, z0 in ((-110, 80), (108, 80)):
+            d = np.minimum(d, np.hypot(y - y0, z - z0) - 7)
+        for y0, z0 in CAMPANA:
+            d = np.minimum(d, np.hypot(y - y0, z - z0) - 13)
+        return np.minimum(d, reten(y, z))
+    zc = ((F - 20, F + 8), (-200, 200), (FALDON - 8, 215))
+    hueco = lambda y, z: np.maximum(dpoligono(y, z, borde), -macizo(y, z))
+    # del lado -y la camisa de agua llega más atrás: el rebaje es menos hondo donde pasa
+    m.menos(zc, lambda x, y, z: dprisma(hueco(y, z), x, F - 5.5, F + 12, 1.5), 3)
+    m.menos(zc, lambda x, y, z: dprisma(np.maximum(hueco(y, z), -y - 2), x, F - 13, F + 12, 1.5), 3)
+    # los nervios quedan algo más bajos que el marco
+    m.menos(zc, lambda x, y, z: dprisma(np.maximum(np.maximum(dpoligono(y, z, borde), 16 - np.hypot(y, z - GALERIA)), 1 - reten(y, z)), x, F - 2.5, F + 12, 1), 2)
 
 
 def vaciar_carter(m):
     for x0 in CILINDROS:
         m.menos(((x0 - 46, x0 + 46), (-92, 92), (FALDON - 8, 100)), lambda x, y, z: suave(
-            dcaja((x, y, z), (x0, 0, -40), (PASO / 2 - 11, 87, 52), 14),
+            dcaja((x, y, z), (x0, 0, -28), (PASO / 2 - 11, 92, 48), 12),
             dprisma(np.hypot(y, z) - 87, x, x0 - PASO / 2 + 11, x0 + PASO / 2 - 11, 14), 8), 6)
-    # paso de las tapas; los apoyos de los cojinetes se fresan después
-    for y0 in (-70, 70):
-        m.menos(((-F - 8, F + 8), (y0 - 20, y0 + 20), (-70, 14)),
-                lambda x, y, z: dcaja((x, y, z), (0, y0, -44), (F + 20, 18, 51), 8), 5)
-    m.menos(((-F - 8, F + 8), (-60, 60), (-70, 4)), lambda x, y, z: dcaja((x, y, z), (0, 0, -50), (F + 20, 66, 48), 3), 2)
 
 
 def marcas():
@@ -327,7 +380,7 @@ def cortes_bancada(l):
     agua += [sube(cil(4.5, 24), x, y, CULATA - 22) for x in GAPS for y in (-24, 24)]
     # entrada de la bomba: del frente a la camisa del primer cilindro, sin llegar a su pared
     fuera, dentro = DESFASE - l * (F + 2), -l * 160
-    agua.append(hacia_x(cil(15, abs(fuera - dentro)), 1).translate((min(fuera, dentro), 0, 150)))
+    agua.append(hacia_x(cil(14, abs(fuera - dentro)), 1).translate((min(fuera, dentro), BOCA_U, 155)))
     culata = rosca(12, 1.25, 55)
     c += [sube(culata, x, y) for x in GAPS + EXTREMOS for y in (-TY, TY)]
     c += [sube(cil(8.5, 12), x, -TY, CULATA - 10) for x in EXTREMOS]
@@ -350,8 +403,8 @@ def cortes_centro():
     c, planos = [], []
     caja = lambda a, b: mf.Manifold.cube(tuple(q - p for p, q in zip(a, b))).translate(a)
     planos += [caja((-F - 30, -250, -100), (-F, 250, 260)), caja((F, -250, -100), (F + 30, 250, 260)), caja((-250, -250, -100), (250, 250, FALDON))]
-    planos += [caja((x - 11.5, -51, -30), (x + 11.5, 51, 0)) for x in BANCADAS]  # asiento de cada tapa
-    planos += [caja((-F - 1, -51, -30), (BANCADAS[0], 51, 0)), caja((BANCADAS[3], -51, -30), (F + 1, 51, 0))]
+    planos += [caja((x - 11.5, -57, -30), (x + 11.5, 57, 0)) for x in BANCADAS]  # asiento de cada tapa
+    planos += [caja((-F - 1, -57, -30), (BANCADAS[0], 57, 0)), caja((BANCADAS[3], -57, -30), (F + 1, 57, 0))]
     planos.append(hacia_x(cil(COJINETE / 2, LARGO + 40), 1).translate((-F - 20, 0, 0)))
     planos.append(hacia_x(cil(46, 14), 1).translate((F - 12, 0, 0)))
     # galería principal con sus dos bocas roscadas, bajada a cada bancada y entrada desde la bomba
@@ -364,14 +417,16 @@ def cortes_centro():
     for x in BANCADAS:
         c += [rosca(10, 1.25, 42).rotate((180, 0, 0)).translate((x, y, 0)) for y in TORNILLOS_BANCADA]
     cart, tapa, apoyo, camp = rosca(6, 1, 16).rotate((180, 0, 0)), hacia_x(rosca(8, 1.25, 20), -1), rosca(10, 1.25, 20), hacia_x(rosca(12, 1.25, 10), 1)
-    c += [cart.translate((x, y, FALDON)) for x in TORNILLOS_CARTER for y in (-99, 99)]
+    c += [cart.translate((x, y, FALDON)) for x in TORNILLOS_CARTER for y in (-104, 104)]
+    c += [cil(r, 22 if r > 5 else 9).translate((x, y, FALDON - 2)) for x, y, r in HUECOS_CARTER]
     corta = hacia_x(rosca(8, 1.25, 12), -1)
-    c += [corta.translate((-F, y, z)) for y, z in BOMBA_AGUA if y] + [(tapa if y else corta).translate((-F, y, z)) for y, z in BOMBA_ACEITE]
+    c += [corta.translate((-F, y, z)) for y, z in BOMBA_AGUA[1:5] + [RESALTES[1][:2]] if y] + [corta.translate((-F, y, z)) for y, z in BOMBA_ACEITE]
     c += [camp.translate((F, y, z)) for y, z in CAMPANA]
+    c += [hacia_x(cil(17, 8), 1).translate((F - 7, y, z)) for y, z in TAPAS_TRAS] + [hacia_x(rosca(6, 1, 12), 1).translate((F, y, z)) for y, z in RETEN]
     for l in (1, -1):
-        g = lambda u, v: (l * (u * C30 + v * S30), -u * S30 + v * C30)
         placa = hacia_x(rosca(8, 1.25, 7 if l > 0 else 20), -1)  # en la bancada adelantada la camisa queda a 14 mm
-        c += [placa.translate((-F, *g(*p))) for p in PLACA_AGUA]
+        y0, z0 = boca_agua(l)
+        c += [placa.translate((-F, y0 + l * a, z0 + h)) for a, h in PLACA_AGUA]
         for x, z0, r, hasta, agujero in LATERAL[l]:
             boca = cil(r + 2, 8).rotate((-90 * l, 0, 0)).translate((x, l * (hasta - 1), z0))
             if agujero == 4.2:
@@ -380,7 +435,7 @@ def cortes_centro():
                 c += [boca, cil(agujero, 52).rotate((-90 * l, 0, 0)).translate((x, l * (hasta - 50), z0))]  # varilla del aceite: llega al cárter
             elif r > 20:
                 c.append(cil(16, 16).rotate((-90 * l, 0, 0)).translate((x, l * (hasta - 14), z0)))
-    c.append(hacia_x(cil(6.5, 60), 1).translate((-F - 5, -172, 48)))
+    c += [hacia_x(cil(5.2, 40), 1).translate((-F - 5, y, z)) for y, z in PATA[1:3]]
     return dict(planos=planos, seco=c, aceite=aceite, retorno=retorno)
 
 
@@ -411,6 +466,7 @@ def bloque(paso=1.3):
     for l in (1, -1):
         fundir_bancada(m, l)
     vaciar_carter(m)
+    trasera(m)
     cuerpo = (m.malla().simplify(0.06) + marcas()).as_original()
     q = cortes()
     comprobar_circuitos(q)
@@ -488,10 +544,17 @@ def guias():
                                       for l in (1, -1) for x in EXTREMOS], mf.OpType.Add)
 
 
+def tapones_galeria():
+    """Tapones Allen de los dos extremos de la galería de aceite (el del frente está señalado en la foto)."""
+    t = cil(10.5, 3.5) + perno(16, 1.5, 14, -10, 0.5) - mf.Manifold.extrude(mf.CrossSection.circle(4.6, 6), 8).translate((0, 0, -3))
+    return mf.Manifold.batch_boolean([hacia_x(t, s).translate((s * F, 0, GALERIA)) for s in (1, -1)], mf.OpType.Add)
+
+
 def tapones():
     copa = cil(17.4, 6) - cil(15.5, 6).translate((0, 0, 2))
     return mf.Manifold.batch_boolean([copa.rotate((-90, 0, 0)).translate((c, 62, 150)).transform(matriz(l))
-                                      for l in (1, -1) for c in CILINDROS], mf.OpType.Add)
+                                      for l in (1, -1) for c in CILINDROS] +
+                                     [hacia_x(cil(16.9, 4) - cil(15, 4).translate((0, 0, 1.5)), 1).translate((F - 6.9, y, z)) for y, z in TAPAS_TRAS], mf.OpType.Add)
 
 
 def _barra(r, x1, x2):
@@ -500,20 +563,19 @@ def _barra(r, x1, x2):
 
 def bancada_inferior(paso):
     """Cuatro sombreretes unidos por dos largueros en una sola pieza (manual, 11E-115, n.º 14)."""
-    todo = ((-F - 2, F + 2), (-80, 80), (-58, 6))
+    todo = ((-F - 6, F + 2), (-80, 80), (-58, 6))
     m = Molde(paso)
     m.origen, m.ejes = np.array([a for a, _ in todo], float), [np.arange(a, c, paso, np.float32) for a, c in todo]
     m.campo = np.full([len(e) for e in m.ejes], 60, np.float32)
-    medio = [(51, 4), (51, -20), (75, -40), (75, -50), (58, -50), (50, -36), (28, -36), (18, -48)]
-    perfil = medio + [(-y, z) for y, z in reversed(medio)]
-    tramos = [(x - 11, x + 11) for x in BANCADAS]
-    tramos[0], tramos[3] = (-F + 0.5, tramos[0][1]), (tramos[3][0], F - 13)   # los extremos cierran el hueco del bloque
+    tramos = [(x - 10.5, x + 10.5) for x in BANCADAS]
+    tramos[0], tramos[3] = (-F - 4, tramos[0][1]), (tramos[3][0], F - 13)   # los extremos cierran el hueco del bloque
+    sombrerete = lambda y, z: suave(dprisma(np.abs(y) - 57, z, -34, 6, 2), np.maximum(np.hypot(y, z) - 47, z), 6)
     for x1, x2 in tramos:
-        m.mas(todo, lambda x, y, z: dprisma(dpoligono(y, z, perfil) + 0.3, x, x1, x2, 2), 4)
+        m.mas(todo, lambda x, y, z: dprisma(sombrerete(y, z), x, x1, x2, 2), 4)
     for s in (-1, 1):
-        m.mas(todo, lambda x, y, z: dcaja((x, y, z), (0, s * 69, -46), (F - 14, 6, 5), 2), 8)
-    corte = [_barra(COJINETE / 2, -F - 9, F + 9), mf.Manifold.cube((500, 200, 20), True).translate((0, 0, 9.95))]
-    corte += [mf.Manifold.cube((500, 40, 60), True).translate((0, s * 70.95, 10)) for s in (-1, 1)]   # guías laterales, hasta z=-20
+        m.mas(todo, lambda x, y, z: dcaja((x, y, z), (0, s * 62, -31), (F - 13, 6, 18), 2), 5)
+    corte = [_barra(COJINETE / 2, -F - 9, F + 9), mf.Manifold.cube((40, 200, 200), True).translate((-F - 19.9, 0, 0)), mf.Manifold.cube((500, 200, 20), True).translate((0, 0, 9.95))]
+    corte += [mf.Manifold.cube((500, 40, 60), True).translate((0, s * 76.95, 22.4)) for s in (-1, 1)]   # guías laterales, hasta la cara del cárter
     corte += [cil(5.3, 80).translate((x, y, -60)) for x in BANCADAS for y in TORNILLOS_BANCADA]
     corte += [cil(11.5, 20).translate((x, y, -54)) for x in BANCADAS for y in TORNILLOS_BANCADA]
     cuerpo = m.malla().simplify(0.05).as_original()
@@ -528,10 +590,10 @@ def bancada_inferior(paso):
 def piezas(paso=1.3):
     """nombre -> (manifold, ids de fundición)."""
     p = {"bloque": bloque(paso), "soporte_sensor": soporte_sensor(), "tornillos_soporte": (tornillos_soporte(), set()),
-            "cojinetes": (casquillos(), set()), "casquillos_guia": (guias(), set()), "tapones_agua": (tapones(), set()), **bancada_inferior(min(paso, 1.3))}
+            "cojinetes": (casquillos(), set()), "casquillos_guia": (guias(), set()), "tapones_agua": (tapones(), set()), "tapones_galeria": (tapones_galeria(), set()), **bancada_inferior(min(paso, 1.3))}
     for n, (m, _) in p.items():
         assert m.status() == mf.Error.NoError and m.volume() > 0, n
-    for n in ("cojinetes", "casquillos_guia", "soporte_sensor", "bancada", "tornillos_bancada"):
+    for n in ("cojinetes", "casquillos_guia", "soporte_sensor", "bancada", "tornillos_bancada", "tapones_galeria"):
         choque = (p["bloque"][0] ^ p[n][0]).volume()
         assert choque < 60, f"{n} se mete {choque:.0f} mm3 en el bloque"
     return p
@@ -569,7 +631,7 @@ def escena(partes, tono="#3f3b38", mancha="#64391f", propio=None, relieve=0.55):
     acero = e.material("acero", "#c9c8c4", **{"Roughness": 0.25})
     negro = e.material("acero", "#5a5650", variacion=0.4, **{"Roughness": 0.45})
     laton = e.material("laton", "#a5946a", variacion=0.4, **{"Roughness": 0.45})
-    propio = {"tornillos_soporte": negro, "tornillos_bancada": negro, "cojinetes_bajos": acero, "cojinetes": acero, "casquillos_guia": acero, "tapones_agua": laton,
+    propio = {"tornillos_soporte": negro, "tapones_galeria": acero, "tornillos_bancada": negro, "cojinetes_bajos": acero, "cojinetes": acero, "casquillos_guia": acero, "tapones_agua": laton,
               **{n: e.material(t, c, **{"Roughness": r}) for n, (t, c, r) in (propio or {}).items()}}
     objetos = {}
     for n, (m, crudos) in partes.items():
