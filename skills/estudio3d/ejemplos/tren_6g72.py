@@ -1,0 +1,237 @@
+"""Tren alternativo del 6G72 DOHC: cigüeñal, bielas, pistones, segmentos y bulones, montados en el bloque.
+
+Uso: python tren_6g72.py [carpeta] [muestras] [paso_mm] [vistas...]   vistas: tren, abajo, abierto (motor sin una culata)
+Ejes, los del motor: x hacia la caja de cambios, z arriba, origen en el centro del cigüeñal.
+Del manual: carrera 76, biela de 141, bulón de 22, apoyos de 60, muñequillas de 50 y casquillos axiales en el apoyo n.º 3.
+Medido en los cortes 11E-6 y 11E-7: brazos, contrapesos, falda del pistón, tornillos de biela y largo de la punta.
+De las fotos: brida trasera, planos de la bomba de aceite y forma de los brazos. Estimado: cabeza del pistón y ancho de los contrapesos.
+"""
+import math
+import sys
+from pathlib import Path
+
+import manifold3d as mf
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import motor_6g72_fundido as b
+from culata_6g72 import LADOS, SA, VALVULA_X, a_lo_largo, eje, perno
+from motor_6g72_fundido import (BANCADAS, CENTRO, CILINDROS, DESFASE, DIAMETRO, F, MUNON, Molde,
+                                cil, dcaja, dpoligono, dprisma, dtrazo, hacia_x, matriz, rosca, suave)
+
+MANIVELA, BIELA, BULON, MUNEQUILLA = 38.0, 141.0, 11.0, 25.0
+CORONA = 31.2                              # del bulón a la cabeza: deja el pistón 0,3 mm por debajo del plano de junta
+GIRO = 40.0                                # posición del cigüeñal, en grados desde el PMS del cilindro 1
+MEDIA = 10.2                               # semiancho de la biela
+PERNOS = (-32.4, 32.4)                     # tornillos de biela a cada lado (11E-7)
+PESO = 80.0                                # radio de los contrapesos (11E-6)
+# cilindro n: los impares en la bancada +1, los pares en la -1; enciende 1-2-3-4-5-6 cada 120 grados
+CILINDRO = [(n, CILINDROS[(n - 1) // 2], 1 if n % 2 else -1) for n in range(1, 7)]
+
+
+def fase(n, l):
+    """Ángulo de la muñequilla del cilindro n, desde la vertical hacia +y."""
+    return math.radians(l * 30 + 120 * (n - 1) - GIRO)
+
+
+def codo(n, l):
+    return MANIVELA * math.sin(fase(n, l)), MANIVELA * math.cos(fase(n, l))
+
+
+def altura(n, l):
+    """Distancia del cigüeñal al bulón a lo largo del cilindro."""
+    d = fase(n, l) - math.radians(l * 30)
+    return MANIVELA * math.cos(d) + math.sqrt(BIELA ** 2 - (MANIVELA * math.sin(d)) ** 2)
+
+
+def molde(paso, *limites):
+    m = Molde.__new__(Molde)
+    m.paso, m.origen = paso, np.array([a for a, _ in limites], float)
+    m.ejes = [np.arange(a, c, paso, np.float32) for a, c in limites]
+    m.campo = np.full([len(e) for e in m.ejes], 60, np.float32)
+    return m
+
+
+def une(v):
+    return mf.Manifold.batch_boolean(v, mf.OpType.Add)
+
+
+def barra(r, x1, x2, y=0.0, z=0.0, n=96):
+    return hacia_x(cil(r, x2 - x1, n=n), 1).translate((x1, y, z))
+
+
+def ciguenal(paso):
+    todo = ((-F - 4, F + 4), (-86, 86), (-86, 86))
+    m = molde(paso, *todo)
+
+    def disco(plano, x1, x2, k=3.0, canto=2.5):
+        m.mas(((x1, x2), *todo[1:]), lambda x, y, z: dprisma(plano(y, z), x, x1, x2, canto), k)
+
+    def brazo(pies, r, contrapeso):
+        """Alma del apoyo a cada muñequilla de `pies`; el contrapeso va enfrente de ellas."""
+        uy, uz = np.sum(pies, 0) / np.hypot(*np.sum(pies, 0))
+
+        def f(y, z):
+            d = None
+            for p in pies:
+                e = dtrazo(y, z, [(0, 0), p], r)
+                d = e if d is None else suave(d, e, 6)
+            if contrapeso:
+                t, s = y * uy + z * uz, -y * uz + z * uy
+                d = suave(d, np.maximum(np.maximum(np.hypot(y, z) - PESO, t + 10), np.abs(s) - 66 + np.maximum(t + 34, 0) * 1.1), 10)
+            return d
+        return f
+    for x in BANCADAS:
+        disco(lambda y, z: np.hypot(y, z) - MUNON / 2 - 1.5, max(x - 14, -F + 4), min(x + 14, F - 4), canto=0.5)
+    corte, e = [], mf.Manifold.sphere(2.5, 20)
+    for i, c in enumerate(CILINDROS):
+        medio, p, q = CENTRO + c, codo(2 * i + 1, 1), codo(2 * i + 2, -1)
+        disco(brazo([p, q], 30, True), medio - 10, medio + 10)
+        for l, u in ((1, p), (-1, q)):        # la bancada +1 va adelantada: su muñequilla queda hacia -x
+            x0, extremo = medio - l * DESFASE, i == (0 if l > 0 else 2)
+            a, z_ = medio - l * 30, medio - l * (51.5 if extremo else 42.2)
+            disco(brazo([u], 33, extremo), *sorted((a, z_)))
+            disco(lambda y, z: np.hypot(y - u[0], z - u[1]) - MUNEQUILLA - 1.5, x0 - 12, x0 + 12, canto=0.5)
+            corte.append(barra(130, x0 - 10.3, x0 + 10.3, *u) - barra(MUNEQUILLA, x0 - 12, x0 + 12, *u))
+            # el aceite pasa del apoyo a la muñequilla por un taladro inclinado
+            apoyo, uy, uz = BANCADAS[i + (l < 0)], u[0] / MANIVELA, u[1] / MANIVELA
+            corte.append(mf.Manifold.batch_hull([e.translate((apoyo, -uy * 34, -uz * 34)), e.translate((x0, u[0] + uy * 28, u[1] + uz * 28))]))
+    corte += [barra(130, x - 12.05, x + 12.05) - barra(MUNON / 2 - 0.03, x - 13, x + 13) for x in BANCADAS]
+    crudo = m.malla().simplify(0.04).as_original()
+    s = crudo - une(corte).as_original()
+    # punta: tramo con dos planos para la bomba de aceite, y espiga con chaveta y rosca del tornillo de la polea
+    punta = barra(29.9, BANCADAS[0] - 13, BANCADAS[0] - 9) + barra(21, -F - 26, BANCADAS[0] - 9) + barra(16, -F - 59, -F) + hacia_x(cil(14.8, 1.2, 16), 1).translate((-F - 60.2, 0, 0))
+    punta -= une([mf.Manifold.cube((22, 60, 10), True).translate((-F - 15.1, 0, k * 22.5)) for k in (-1, 1)])
+    punta -= mf.Manifold.cube((26, 5, 6)).translate((-F - 57, -2.5, 12.5)) + hacia_x(rosca(14, 1.5, 34), -1).translate((-F - 60.2, 0, 0))
+    # cola: brida del volante con 8 tornillos, su pasador y el resalte de centrado
+    cola = barra(29.9, BANCADAS[3] + 9, F - 7) + barra(44.5, F - 7.4, F + 19) + barra(23, F + 18, F + 21) - barra(18, F + 9, F + 30)
+    cola -= une([hacia_x(rosca(10, 1.25, 16), 1).translate((F + 19, 37.5 * math.cos(a), 37.5 * math.sin(a))) for a in np.radians(np.arange(8) * 45 + 16)])
+    cola += hacia_x(cil(4, 9), 1).translate((F + 15, 37.5 * math.cos(math.radians(-6)), 37.5 * math.sin(math.radians(-6))))
+    t = sorted((s + (punta + cola).as_original()).decompose(), key=lambda k: -k.volume())
+    assert sum(k.volume() for k in t[1:]) < 5, f"material suelto en el cigüeñal: {[round(k.volume()) for k in t[1:]]}"
+    return t[0], {crudo.original_id()}
+
+
+def marca72():
+    """El "72" fundido en el alma de la biela."""
+    r = lambda pts: [mf.CrossSection.batch_hull([mf.CrossSection.circle(0.6, 10).translate(q) for q in par]) for par in zip(pts, pts[1:])]
+    t = mf.CrossSection.batch_boolean(r([(-3, 88), (3, 88), (-0.5, 78)]) + r([(-3, 71), (-1.5, 73), (1.5, 73), (3, 70.5), (-3, 63), (3, 63)]), mf.OpType.Add)
+    return hacia_x(mf.Manifold.extrude(t, 1.4).rotate((0, 0, 90)), 1).translate((2, 0, 0))
+
+
+def biela(paso):
+    """Biela y sombrerete por separado, con el centro de la cabeza en el origen y el pie en +z."""
+    todo = ((-14, 14), (-50, 50), (-46, BIELA + 24))
+    m = molde(paso, *todo)
+    mas = lambda f, k: m.mas(todo, f, k)
+    mas(lambda x, y, z: dprisma(np.hypot(y, z) - 32, x, -11, 11, 1.5), 4)
+    mas(lambda x, y, z: dprisma(np.hypot(y, z - BIELA) - 16, x, -11, 11, 1.5), 4)
+    mas(lambda x, y, z: dcaja((x, y, z), (0, 0, 0.5), (8.5, 40, 19.5), 3), 5)
+    fuste = [(-14, 22), (14, 22), (10, BIELA - 8), (-10, BIELA - 8)]
+    mas(lambda x, y, z: dprisma(dpoligono(y, z, fuste), x, -8, 8, 1.5), 9)
+    hondo = [(-8, 46), (8, 46), (5.5, BIELA - 25), (-5.5, BIELA - 25)]
+    for s in (-1, 1):                         # perfil en doble T
+        m.menos(todo, lambda x, y, z: dprisma(dpoligono(y, z, hondo) - 2, x, *sorted((s * 2.2, s * 14)), 1.5), 3)
+    corte = [barra(26.5, -20, 20), barra(BULON - 0.01, -20, 20, 0, BIELA)]   # el bulón entra a presión en el pie
+    corte += [mf.Manifold.cube((10, 120, 260), True).translate((s * (MEDIA + 5), 0, 60)) for s in (-1, 1)]
+    corte += [cil(4.6, 70).translate((0, y, -35)) for y in PERNOS] + [cil(8.4, 30).translate((0, y, z)) for y in PERNOS for z in (17, -46)]
+    corte += [mf.Manifold.cube((40, 120, 0.12), True)]
+    crudo = (m.malla().simplify(0.04) + marca72()).as_original()
+    s = sorted((crudo - une(corte).as_original()).decompose(), key=lambda t: -t.volume())
+    assert len(s) >= 2 and sum(t.volume() for t in s[2:]) < 5, "la biela no queda en cuerpo y sombrerete"
+    concha = barra(26.45, -8.5, 8.5) - barra(MUNEQUILLA + 0.03, -20, 20) - mf.Manifold.cube((40, 120, 0.12), True)
+    # tornillo con la cabeza en la biela y tuerca bajo el sombrerete
+    tuerca = mf.Manifold.extrude(mf.CrossSection.circle(7.6, 6), 8) + cil(4.4, 8)
+    uno = cil(4.4, 45).translate((0, 0, -24)) + cil(7.9, 4).translate((0, 0, 17.05)) + tuerca.translate((0, 0, -24.05)) + perno(9, 1.0, 8, 0, -7).translate((0, 0, -23.5))
+    return {"bielas": (s[0] + s[1], {crudo.original_id()}), "cojinetes_biela": (concha, set()),
+            "tornillos_biela": (une([uno.translate((0, y, 0)) for y in PERNOS]), set())}
+
+
+def piston():
+    """Pistón, segmentos y bulón, con el bulón en el origen y la cabeza en +z; la admisión mira a -y y la flecha a -x."""
+    r = DIAMETRO / 2 - 0.05
+    ranuras = ((7.0, 1.2), (12.2, 1.5), (17.6, 2.8))
+    caja = lambda a, c: mf.Manifold.cube(tuple(q - p for p, q in zip(a, c))).translate(a)
+    s = cil(r - 0.6, 0.6, r - 1.2, 144).translate((0, 0, CORONA - 0.6)) + cil(r - 0.3, 23, n=144).translate((0, 0, CORONA - 23.6))
+    s += cil(r, 48, n=144).translate((0, 0, -32)) ^ caja((-34, -60, -40), (34, 60, 30))    # falda: solo a los lados de empuje y junto al bulón
+    arco = mf.CrossSection([[(-60, -60), (60, -60), (60, -38), (45, -29.5), (30, -18.5), (24, -17.4), (-24, -17.4), (-30, -18.5), (-45, -29.5), (-60, -38)]])
+    s -= hacia_x(mf.Manifold.extrude(arco, 100).rotate((0, 0, 90)), 1).translate((-50, 0, 0))   # borde inferior en arco (11E-7)
+    dentro = cil(r - 4.5, 80, n=96).translate((0, 0, -56)) ^ caja((-28, -60, -60), (28, 60, 24.4))
+    s -= dentro - une([barra(15.5, *sorted((sx * 11, sx * 30))) + caja((min(sx * 11, sx * 30), -11, 0), (max(sx * 11, sx * 30), 11, 26)) for sx in (-1, 1)])
+    s += une([barra(11 + 3.4, *sorted((sx * 30, sx * 35.5))) for sx in (-1, 1)])             # cerco del bulón
+    s -= barra(BULON + 0.01, -60, 60)
+    s -= une([(cil(60, h, n=144) - cil(r - 4, h + 2, n=144).translate((0, 0, -1))).translate((0, 0, CORONA - z - h)) for z, h in ranuras])
+    s -= une([barra(1.0, 30, 60, 0, CORONA - 19).rotate((0, 0, a)) for g in (90, 270) for a in range(g - 24, g + 25, 8)])   # desagües del segmento de aceite
+    for l in (-1, 1):                         # rebajes de las cuatro válvulas
+        y, radio = l * LADOS[l][0], LADOS[l][1] + 1.6
+        for sx in (-1, 1):
+            s -= a_lo_largo(cil(radio, 40, n=72), (sx * VALVULA_X, y + l * 2, CORONA + radio * SA - 3.6), eje(l))
+    s -= mf.Manifold.extrude(mf.CrossSection([[(-41.5, 0), (-37, -3), (-37, 3)]]) + mf.CrossSection([[(-37.5, -1), (-32, -1), (-32, 1), (-37.5, 1)]]), 2).translate((0, 0, CORONA - 0.5))
+    seg = []
+    for i, (z, h) in enumerate(ranuras):
+        aro = (cil(DIAMETRO / 2 - 0.02, h - 0.1, n=144) - cil(r - 3.6, h + 2, n=144).translate((0, 0, -1))).translate((0, 0, CORONA - z - h + 0.05))
+        seg.append((aro - mf.Manifold.cube((12, 0.4, 6), True).translate((45, 0, CORONA - z))).rotate((0, 0, 40 + 120 * i)))
+    s = sorted(s.decompose(), key=lambda k: -k.volume())
+    assert sum(k.volume() for k in s[1:]) < 1, "el pistón no es una sola pieza"
+    return {"pistones": (s[0], set()), "segmentos": (une(seg), set()), "bulones": (barra(BULON - 0.02, -32, 32) - barra(6.5, -40, 40), set())}
+
+
+def piezas(paso=1.0):
+    p = {"ciguenal": ciguenal(paso)}
+    vb, vp = biela(paso * 0.8), piston()
+    for grupo in (vb, vp):
+        for nombre, (m, crudos) in grupo.items():
+            copias = []
+            for n, c, l in CILINDRO:
+                h = altura(n, l)
+                if grupo is vp:
+                    copias.append(m.translate((l * c, 0, h)).transform(matriz(l)))
+                else:
+                    y, z = codo(n, l)
+                    by, bz = h * l * 0.5, h * math.cos(math.radians(30))
+                    copias.append(m.rotate((-math.degrees(math.atan2(by - y, bz - z)), 0, 0)).translate((CENTRO + c - l * DESFASE, y, z)))
+            p[nombre] = (une(copias), crudos)
+    malos, n = [], list(p)
+    for i, a in enumerate(n):
+        assert p[a][0].status() == mf.Error.NoError and p[a][0].volume() > 0, a
+        malos += [(a, c, round((p[a][0] ^ p[c][0]).volume())) for c in n[i + 1:] if (p[a][0] ^ p[c][0]).volume() > 30]
+    assert not malos, f"piezas que se meten unas en otras (mm3): {malos}"
+    return p
+
+
+def comprobar(p, fijas):
+    """El tren no toca las piezas `fijas` (bloque, culatas...)."""
+    malos = [(a, c, round((m ^ q).volume()), [round(v) for v in (m ^ q).bounding_box()]) for a, (m, _) in p.items() for c, (q, _) in fijas.items() if (m ^ q).volume() > 40]
+    assert not malos, f"choques: {malos}"
+
+
+ACERO, NEGRO = ("acero", "#c4c2bc", 0.25), ("acero", "#3a3632", 0.45)
+MATERIAL = {"pistones": ("acero", "#b9b9b6", 0.38), "segmentos": ("acero", "#55524e", 0.35), "bulones": ACERO, "cojinetes_biela": ACERO, "tornillos_biela": NEGRO}
+
+
+def main(carpeta="salida/tren_6g72", muestras=64, paso=1.0, *vistas):
+    carpeta = Path(carpeta)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    partes = piezas(float(paso))
+    for n, (m, _) in partes.items():
+        print(n, m.num_tri(), "triángulos", round(m.volume() / 1000, 1), "cm3", flush=True)
+        k = m.to_mesh()
+        b.guardar_stl(carpeta / f"{n}.stl", k.vert_properties[:, :3], k.tri_verts)
+    b.VISTAS.update(tren=(-0.9, -0.8, 0.45), abierto=(-0.75, -1.0, 0.75))
+    for v in (vistas or ("tren", "abajo", "abierto")) if int(muestras) else ():
+        todas, propio = dict(partes), dict(MATERIAL)
+        if v != "tren":
+            fijas = b.piezas(1.3)
+            comprobar(partes, fijas)
+            todas.update(fijas)
+            propio["bloque"] = ("mate", "#4a4541", 0.6)
+        if v == "abierto":
+            import culata_6g72 as c
+            for n, (m, crudos) in c.piezas(1.4, -1).items():
+                todas[n] = (c.montar(m, 1), crudos)
+            propio.update(c.MATERIAL)
+        b.renderizar(b.escena(todas, tono="#8f8f8d", mancha="#7a7874", relieve=0.2, propio=propio), carpeta, int(muestras), [v])
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

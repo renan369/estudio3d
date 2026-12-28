@@ -556,7 +556,9 @@ def tornillos_soporte():
 
 
 def guias():
-    return mf.Manifold.batch_boolean([(cil(8.4, 17) - cil(6.6, 30).translate((0, 0, -5))).translate((x, -TY, CULATA - 9.8)).transform(matriz(l))
+    """Casquillos guía de las culatas y el restrictor de aceite de cada una (hay dos en el catálogo; el paso de 1,8 mm es del usuario)."""
+    restrictor = (cil(2.48, 10) - cil(0.9, 14).translate((0, 0, -2))).translate((-54, -60, CULATA - 11))
+    return mf.Manifold.batch_boolean([restrictor.transform(matriz(l)) for l in (1, -1)] + [(cil(8.4, 17) - cil(6.6, 30).translate((0, 0, -5))).translate((x, -TY, CULATA - 9.8)).transform(matriz(l))
                                       for l in (1, -1) for x in EXTREMOS], mf.OpType.Add)
 
 
@@ -594,7 +596,8 @@ def bancada_inferior(paso):
         m.mas(todo, lambda x, y, z: dcaja((x, y, z), (-6, s * 72, -59), (F - 8, 6, 13), 2.5), 5)
         for x0 in BANCADAS[1:3]:   # media luna por fuera de cada apoyo central
             m.menos(todo, lambda x, y, z: np.hypot(x - x0, y - s * 83) - 11, 3)
-    corte = [_barra(COJINETE / 2, -F - 9, F + 9), mf.Manifold.cube((40, 200, 200), True).translate((-F - 19.9, 0, 0)), mf.Manifold.cube((500, 200, 20), True).translate((0, 0, 9.95))]
+    paso_contrapesos = [_barra(82, a + 10.5, c - 10.5) for a, c in zip(BANCADAS, BANCADAS[1:])]   # los largueros no tocan los contrapesos
+    corte = paso_contrapesos + [_barra(COJINETE / 2, -F - 9, F + 9), mf.Manifold.cube((40, 200, 200), True).translate((-F - 19.9, 0, 0)), mf.Manifold.cube((500, 200, 20), True).translate((0, 0, 9.95))]
     corte += [mf.Manifold.cube((500, 40, 60), True).translate((0, s * (ASIENTO + 19.9), 20.3)) for s in (-1, 1)]   # guías laterales, hasta la cara del cárter
     corte += [cil(5.9, 90).translate((x, y, -80)) for x in BANCADAS for y in TORNILLOS_BANCADA]
     corte += [cil(11.5, 20).translate((x, y, -76)) for x in BANCADAS for y in TORNILLOS_BANCADA]
