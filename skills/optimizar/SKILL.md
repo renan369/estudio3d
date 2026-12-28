@@ -1,6 +1,6 @@
 ---
 name: optimizar
-description: Busca, mide y aplica optimizaciones de velocidad en estudio3d sin perder calidad. This skill should be used when the user asks to "optimizar", "que vaya más rápido", "menos tiempo", "acelerar el render", "está lento", "tarda mucho", "busca optimizaciones", "revisión programada" o "cheque todo", y también, sin que lo pidan, después de añadir o cambiar funciones en los scripts de estudio3d, o cuando un modelado, una lectura o un render tarde más de lo esperable.
+description: Busca, mide y aplica optimizaciones de velocidad en estudio3d sin perder calidad. This skill should be used when the user asks to "optimizar", "que vaya más rápido", "menos tiempo", "acelerar el render", "está lento", "tarda mucho", "busca optimizaciones", "no repitas errores", "revisión programada" o "cheque todo", y también, sin que lo pidan, después de añadir o cambiar funciones en los scripts de estudio3d, o cuando un modelado, una lectura o un render tarde más de lo esperable.
 ---
 
 # Optimizar estudio3d
@@ -21,7 +21,7 @@ Para un encargo lento concreto, cronometrar ese guion y no el banco general.
 
 ## Ciclo
 
-1. Leer [REGISTRO.md](REGISTRO.md). No repetir una idea descartada salvo que haya cambiado la versión de Blender, el equipo o la escena, y decirlo.
+1. Leer [REGISTRO.md](REGISTRO.md) y [los errores ya cometidos](../estudio3d/referencias/errores.md). No repetir una idea descartada salvo que haya cambiado la versión de Blender, el equipo o la escena, y decirlo.
 2. Medir y elegir **un** cuello de botella: el que más segundos quita al trabajo real. En una imagen, casi siempre el render.
 3. Cambiar una sola cosa.
 4. Comprobar que el resultado es el mismo:
@@ -30,14 +30,15 @@ Para un encargo lento concreto, cronometrar ese guion y no el banco general.
    - Pruebas: `prueba_*.py` de `skills/estudio3d/scripts/`. Nunca quitar ni aflojar una prueba para ganar tiempo.
 5. Volver a medir igual que antes. Si no gana al menos un 10 %, o pierde calidad visible, deshacerlo.
 6. Anotar una fila en el registro, también si se descartó. Si se queda, fijar la mejora con `--guardar`.
-7. Repetir desde 2 hasta cumplir la meta pedida, o hasta que dos ideas seguidas no ganen nada.
+7. Si el cambio rompió algo, o apareció un fallo, anotarlo en `errores.md` con una prueba que falle sin el arreglo.
+8. Repetir desde 2 hasta cumplir la meta pedida, o hasta que dos ideas seguidas no ganen nada.
 
 ## Revisión programada
 
 Aplica mejoras sin preguntar, pero solo en la rama `claude/optimizar-auto`: nunca en `main`, sin fusionar ni abrir pull request.
 
 1. **Preparar.** `uv pip install --python ~/.venv3d/bin/python -r skills/estudio3d/scripts/requirements.txt`. `git fetch origin`. Partir de `claude/optimizar-auto` si existe en el remoto, y fusionarle `origin/main`; si no existe, crearla desde la rama que indique el encargo. Si la fusión da conflicto, abortarla, avisar y terminar.
-2. **Chequear todo.** Correr todas las `prueba_*.py` de `skills/estudio3d/scripts/`. `prueba_biblioteca.py` usa la red: si la bloquea, decirlo y no contarlo como fallo. Si otra falla, arreglar la causa es el trabajo de esta vuelta y no se optimiza nada.
+2. **Chequear todo.** Correr todas las `prueba_*.py` de `skills/estudio3d/scripts/`. `prueba_biblioteca.py` usa la red: si la bloquea, decirlo y no contarlo como fallo. Si otra falla, arreglar la causa es el trabajo de esta vuelta, se anota en `errores.md` y no se optimiza nada.
 3. **Comparar en la misma máquina.** Los tiempos de otra sesión no sirven, porque el equipo cambia. Medir primero la versión anterior y después la actual, una tras otra:
 
        git worktree add /tmp/antes COMMIT_ANTERIOR

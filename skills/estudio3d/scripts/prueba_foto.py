@@ -1,5 +1,8 @@
 """Fotos sintéticas de piezas con medidas conocidas (perspectiva, luz desigual y ruido): python prueba_foto.py"""
+import functools
+import http.server
 import tempfile
+import threading
 from pathlib import Path
 
 import build123d as cad
@@ -77,6 +80,33 @@ with tempfile.TemporaryDirectory() as t:
     d = foto.medir(*foto.enderezar(t / "gruesa.png", espesor=e))
     cerca(d["ancho"], 80, .8), cerca(d["alto"], 60, .8), cerca(d["agujeros"][0]["diametro"], 20, .4)
     assert foto.medir(*foto.enderezar(t / "gruesa.png"))["ancho"] > 82  # sin el espesor sale agrandada
+
+    # video: un cuadro por tramo, el nítido y no el borroso
+    v = cv2.VideoWriter(str(t / "v.avi"), cv2.VideoWriter_fourcc(*"MJPG"), 10, (320, 240))
+    for i in range(40):
+        c = np.zeros((240, 320, 3), np.uint8)
+        cv2.rectangle(c, (20 + 5 * i, 80), (80 + 5 * i, 160), (0, 0, 255) if i < 20 else (0, 255, 0), -1)
+        v.write(cv2.GaussianBlur(c, (31, 31), 0) if i % 5 else c)
+    v.release()
+    hechos, lamina = foto.cuadros(t / "v.avi", t / "cuadros", 4)
+    assert [round(s * 10) % 5 for s, _ in hechos] == [0] * 4 and lamina.exists(), hechos
+    rojo, verde = (cv2.imread(str(hechos[k][1])).reshape(-1, 3).max(0) for k in (0, 3))
+    assert rojo[2] > 200 > rojo[1] and verde[1] > 200 > verde[2]
+
+    # enlaces: trae el archivo tal cual y rechaza páginas y rutas locales
+    (t / "p.html").write_text("<html></html>")
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(type(
+        "Callado", (http.server.SimpleHTTPRequestHandler,), {"log_message": lambda *a: None}), directory=str(t)))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    web = f"http://127.0.0.1:{s.server_port}/"
+    assert foto.bajar(web + "gruesa.png?x=1", t / "web").read_bytes() == (t / "gruesa.png").read_bytes()
+    for malo in (web + "p.html", (t / "gruesa.png").as_uri()):
+        try:
+            foto.bajar(malo, t / "web")
+        except ValueError:
+            continue
+        raise SystemExit(f"aceptó {malo}")
+    s.shutdown()
 
     # disco, con la escala dada por el ancho y no por la hoja
     img = np.full((900, 900, 3), 240, np.uint8)

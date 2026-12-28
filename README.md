@@ -21,3 +21,5 @@ Se descargan de [Poly Haven](https://polyhaven.com) (CC0). Hace falta red hacia 
 Pídele a Claude algo como «diseña una lámpara de vidrio», «hazme un engranaje de 24 dientes» o «pasa esta foto a 3D» (pieza sobre una hoja A4 de color). Los detalles están en `skills/estudio3d/SKILL.md`.
 
 La skill `optimizar` mide qué es lo más lento y lo acelera sin perder calidad: «busca optimizaciones».
+
+Los errores ya resueltos se guardan en `skills/estudio3d/referencias/errores.md` para no repetirlos.

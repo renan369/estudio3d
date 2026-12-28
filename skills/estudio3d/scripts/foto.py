@@ -2,6 +2,8 @@
 
     python foto.py pieza.jpg --a4 --espesor 10 --salida salida     # pieza sobre una hoja A4 (corrige la perspectiva)
     python foto.py pieza.jpg --ancho 44 --espesor 10               # se conoce el ancho real de la pieza
+    python foto.py https://sitio/foto.jpg                          # sin escala: solo la trae, para mirarla
+    python foto.py video.mp4 --cuadros 12                          # lámina con los cuadros más nítidos del video
 
 Mide siluetas planas: el espesor, los huecos ciegos y lo que no se ve hay que pedirlo o tomarlo de otra foto.
 Las cotas escritas en un plano o catálogo las lee Claude mirando la imagen; mandan sobre lo medido en píxeles.
@@ -9,7 +11,9 @@ Las cotas escritas en un plano o catálogo las lee Claude mirando la imagen; man
 import argparse
 import json
 import math
+import urllib.request
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import build123d as cad
 import cv2
@@ -35,6 +39,59 @@ def _guardar(ruta, img):
     ruta.parent.mkdir(parents=True, exist_ok=True)
     cv2.imencode(ruta.suffix, img)[1].tofile(ruta)
     return ruta
+
+
+def bajar(url, carpeta, tope_mb=200):
+    """Trae una imagen o un video de un enlace directo (http o https) y devuelve su ruta."""
+    if urlsplit(url).scheme not in ("http", "https"):
+        raise ValueError(f"Enlace no admitido: {url}")
+    carpeta = Path(carpeta)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    pedido = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; estudio3d)"})
+    with urllib.request.urlopen(pedido, timeout=30) as r:
+        tipo = r.headers.get_content_type()
+        if tipo.startswith("text/"):
+            raise ValueError("El enlace es una página, no un archivo: dar el enlace directo a la imagen o al video")
+        datos = r.read(tope_mb * 2**20 + 1)
+    if len(datos) > tope_mb * 2**20:
+        raise ValueError(f"El archivo pasa de {tope_mb} MB")
+    ruta = carpeta / (Path(unquote(urlsplit(url).path)).name or "descarga")
+    ruta.write_bytes(datos)
+    return ruta
+
+
+def cuadros(ruta, carpeta, cuantos=12):
+    """Parte el video en `cuantos` tramos y guarda el cuadro más nítido de cada uno. Devuelve [(segundo, ruta)] y la
+    ruta de una lámina con todos. No oye el sonido, y lo que pasa entre dos cuadros no se ve: subir `cuantos`."""
+    ruta, carpeta = Path(ruta), Path(carpeta)
+    v = cv2.VideoCapture(str(ruta))
+    total, fps = int(v.get(cv2.CAP_PROP_FRAME_COUNT)), v.get(cv2.CAP_PROP_FPS)
+    if not v.isOpened() or total < 1 or fps <= 0:
+        raise ValueError(f"No es una imagen ni un video legible: {ruta}")
+    cuantos, hechos, minis = min(cuantos, total), [], []
+    for i in range(cuantos):
+        a, b, mejor = i * total // cuantos, (i + 1) * total // cuantos, None
+        for n in range(a, b, max(1, (b - a) // 4)):
+            v.set(cv2.CAP_PROP_POS_FRAMES, n)
+            ok, img = v.read()
+            if ok:
+                nitidez = cv2.Laplacian(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var()
+                if mejor is None or nitidez > mejor[0]:
+                    mejor = nitidez, n / fps, img
+        if mejor is None:
+            continue
+        _, s, img = mejor
+        hechos.append((round(s, 2), _guardar(carpeta / f"{ruta.stem}_{len(hechos) + 1:02}.png", img)))
+        mini = cv2.resize(img, (480, round(480 * img.shape[0] / img.shape[1])), interpolation=cv2.INTER_AREA)
+        for color, grueso in (((0, 0, 0), 5), ((255, 255, 255), 2)):
+            cv2.putText(mini, f"{len(hechos)}: {s:.1f} s", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, .8, color, grueso, cv2.LINE_AA)
+        minis.append(mini)
+    v.release()
+    if not hechos:
+        raise ValueError(f"No se pudo leer ningún cuadro: {ruta}")
+    minis += [np.zeros_like(minis[0])] * (-len(minis) % 4)
+    lamina = np.vstack([np.hstack(minis[k:k + 4]) for k in range(0, len(minis), 4)])
+    return hechos, _guardar(carpeta / f"{ruta.stem}_lamina.png", lamina)
 
 
 def cuadricula(ruta, salida, paso=100):
@@ -354,16 +411,34 @@ def revolucion(datos, tolerancia=0.15):
 
 def main():
     a = argparse.ArgumentParser(description="Mide una pieza en una foto y, con --espesor o --torno, la modela")
-    a.add_argument("foto")
+    a.add_argument("foto", help="ruta o enlace directo a una imagen; un video, solo para sacar cuadros")
     a.add_argument("--a4", action="store_true", help="pieza sobre una hoja A4 entera a la vista")
     a.add_argument("--ancho", type=float, help="ancho real de la pieza, mm")
     a.add_argument("--espesor", type=float, help="mm; escribe STEP y STL, y corrige la perspectiva de --a4")
     a.add_argument("--torno", action="store_true", help="foto de lado de una pieza de revolución")
+    a.add_argument("--cuadros", type=int, default=12, help="cuántos sacar de un video")
     a.add_argument("--salida", default="salida")
     a = a.parse_args()
-    if a.a4 == (a.ancho is not None):
-        raise SystemExit("Indicar la escala: --a4 o --ancho MM")
-    destino, nombre = Path(a.salida), Path(a.foto).stem
+    escala = a.a4 + (a.ancho is not None)
+    if escala == 2 or (not escala and (a.espesor or a.torno)):
+        raise SystemExit("Indicar una escala: --a4 o --ancho MM")
+    if a.cuadros < 1:
+        raise SystemExit("--cuadros debe ser 1 o más")
+    destino = Path(a.salida)
+    if "://" in a.foto:
+        try:
+            a.foto = bajar(a.foto, destino)
+        except (OSError, ValueError) as x:  # URLError es un OSError
+            raise SystemExit(f"No se pudo traer {a.foto}: {x}")
+    if not escala:
+        try:
+            alto, ancho = _abrir(a.foto).shape[:2]
+            print(json.dumps({"imagen": str(a.foto), "ancho_px": ancho, "alto_px": alto}, ensure_ascii=False))
+        except ValueError:
+            hechos, lamina = cuadros(a.foto, destino, a.cuadros)
+            print(json.dumps({"lamina": str(lamina), "cuadros": [(s, str(r)) for s, r in hechos]}, ensure_ascii=False, indent=1))
+        return
+    nombre = Path(a.foto).stem
     vista = enderezar(a.foto, espesor=0 if a.torno else a.espesor or 0) if a.a4 else (a.foto,)
     d = medir(*vista, ancho=a.ancho, revision=destino / f"{nombre}_revision.png")
     if a.torno or a.espesor:
