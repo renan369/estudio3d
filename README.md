@@ -10,7 +10,7 @@ Plugin de Claude Code para diseñar en 3D realista por código (Blender y CAD) y
 Blender y el CAD ocupan unos 1,5 GB y necesitan Python 3.13:
 
     uv venv --python 3.13 ~/.venv3d
-    uv pip install --python ~/.venv3d/bin/python bpy==5.3.1 build123d==0.15.0 opencv-python-headless==5.1.0.95
+    uv pip install --python ~/.venv3d/bin/python bpy==5.3.1 build123d==0.15.0 opencv-python-headless==5.1.0.95 "yt-dlp[default]==2026.12.12"
 
 ## Texturas y modelos reales
 
@@ -18,7 +18,7 @@ Se descargan de [Poly Haven](https://polyhaven.com) (CC0). Hace falta red hacia 
 
 ## Usar
 
-Pídele a Claude algo como «diseña una lámpara de vidrio», «hazme un engranaje de 24 dientes» o «pasa esta foto a 3D» (pieza sobre una hoja A4 de color). Los detalles están en `skills/estudio3d/SKILL.md`.
+Pídele a Claude algo como «diseña una lámpara de vidrio», «hazme un engranaje de 24 dientes» o «pasa esta foto a 3D» (pieza sobre una hoja A4 de color), o dale un enlace de YouTube. Los detalles están en `skills/estudio3d/SKILL.md`.
 
 La skill `optimizar` mide qué es lo más lento y lo acelera sin perder calidad: «busca optimizaciones».
 

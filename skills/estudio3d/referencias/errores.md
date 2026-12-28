@@ -14,4 +14,6 @@ Leer antes de cambiar los scripts o de medir una foto. Al arreglar un error, añ
 | El engranaje fallaba con 40 dientes | redondeo de la raíz sobre tramos sueltos | Flanco y tramo radial en una sola curva |
 | Se culpó al lector de no ver la hoja | la foto de prueba la tenía cortada | Mirar la imagen antes de tocar el código |
 | Un arreglo arreglaba un caso y rompía otro | se probó solo con un ejemplo | Repetir todos los casos tras cada cambio, con otras fuentes, tamaños y colores |
+| Un error de `yt-dlp` se escapó | hay varias clases: `DownloadError` no cubre `ExtractorError` | Atrapar la clase base, `YoutubeDLError` |
+| YouTube pide «confirmar que no eres un robot» | rechaza conexiones de la nube | No saltárselo; usar la computadora de la persona o pedir el archivo |
 | Wikimedia responde 429 | demasiadas descargas seguidas | No insistir; usar otra fuente |

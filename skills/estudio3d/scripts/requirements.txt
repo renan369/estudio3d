@@ -1,3 +1,4 @@
 bpy==5.3.1
 build123d==0.15.0
 opencv-python-headless==5.1.0.95
+yt-dlp[default]==2026.12.12

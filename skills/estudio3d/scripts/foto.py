@@ -51,7 +51,7 @@ def bajar(url, carpeta, tope_mb=200):
     with urllib.request.urlopen(pedido, timeout=30) as r:
         tipo = r.headers.get_content_type()
         if tipo.startswith("text/"):
-            raise ValueError("El enlace es una página, no un archivo: dar el enlace directo a la imagen o al video")
+            raise ValueError("El enlace es una página, no un archivo: dar el enlace directo a la imagen o al video (los de YouTube, con youtube.py)")
         datos = r.read(tope_mb * 2**20 + 1)
     if len(datos) > tope_mb * 2**20:
         raise ValueError(f"El archivo pasa de {tope_mb} MB")
@@ -68,7 +68,7 @@ def cuadros(ruta, carpeta, cuantos=12):
     total, fps = int(v.get(cv2.CAP_PROP_FRAME_COUNT)), v.get(cv2.CAP_PROP_FPS)
     if not v.isOpened() or total < 1 or fps <= 0:
         raise ValueError(f"No es una imagen ni un video legible: {ruta}")
-    cuantos, hechos, minis = min(cuantos, total), [], []
+    cuantos, hechos, elegidos = min(cuantos, total), [], []
     for i in range(cuantos):
         a, b, mejor = i * total // cuantos, (i + 1) * total // cuantos, None
         for n in range(a, b, max(1, (b - a) // 4)):
@@ -82,16 +82,23 @@ def cuadros(ruta, carpeta, cuantos=12):
             continue
         _, s, img = mejor
         hechos.append((round(s, 2), _guardar(carpeta / f"{ruta.stem}_{len(hechos) + 1:02}.png", img)))
-        mini = cv2.resize(img, (480, round(480 * img.shape[0] / img.shape[1])), interpolation=cv2.INTER_AREA)
-        for color, grueso in (((0, 0, 0), 5), ((255, 255, 255), 2)):
-            cv2.putText(mini, f"{len(hechos)}: {s:.1f} s", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, .8, color, grueso, cv2.LINE_AA)
-        minis.append(mini)
+        elegidos.append((s, img))
     v.release()
     if not hechos:
         raise ValueError(f"No se pudo leer ningún cuadro: {ruta}")
+    return hechos, lamina(elegidos, carpeta / f"{ruta.stem}_lamina.png")
+
+
+def lamina(imagenes, ruta):
+    """Junta [(segundo, imagen)], todas del mismo tamaño, en una sola imagen de cuatro columnas."""
+    minis = []
+    for k, (s, img) in enumerate(imagenes, 1):
+        mini = cv2.resize(img, (480, round(480 * img.shape[0] / img.shape[1])), interpolation=cv2.INTER_AREA)
+        for color, grueso in (((0, 0, 0), 5), ((255, 255, 255), 2)):
+            cv2.putText(mini, f"{k}: {s:.1f} s", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, .8, color, grueso, cv2.LINE_AA)
+        minis.append(mini)
     minis += [np.zeros_like(minis[0])] * (-len(minis) % 4)
-    lamina = np.vstack([np.hstack(minis[k:k + 4]) for k in range(0, len(minis), 4)])
-    return hechos, _guardar(carpeta / f"{ruta.stem}_lamina.png", lamina)
+    return _guardar(ruta, np.vstack([np.hstack(minis[k:k + 4]) for k in range(0, len(minis), 4)]))
 
 
 def cuadricula(ruta, salida, paso=100):
