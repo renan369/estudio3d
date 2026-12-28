@@ -33,7 +33,15 @@ CONTORNO = [(x, y) for y, x in (  # visto por la cara de junta, en sentido de gi
     (66, -45), (75, -57), (75, -76), (67, -86), (66, -120), (63, -160), (52, -174), (-5, -175), (-50, -174), (-59, -164), (-61, -145),
     (-66, -115), (-65, -88), (-69, -63), (-60, -50), (-60, -38), (-66, -22), (-66, 22), (-60, 42), (-60, 65), (-66, 90), (-66, 115), (-62, 142), (-57, 162))]
 TAPA = [(s * 90, x) for s in (-1, 1) for x in (-148, -34, 61, 141)] + [(0, -178), (0, 178)]  # tornillos de la tapa: y, x
-ESPARRAGOS = [(x, 26, 5) for x in (155, 52, -55, -158)] + [(x, 60, 4) for x in (66, -25, -130)]
+ESPARRAGOS = [(x, 26, 5) for x in (155, 52, -55, -158)] + [(x, 60, 5) for x in (66, -25, -130)]  # 14 de M10 en el motor, según el catálogo
+
+# tornillos de las tapas de leva: M8x40 en los extremos y M6x38 en las centrales (catálogo y pares del manual)
+TORNILLO_TAPA = {True: (8, 1.25, 40), False: (6, 1.0, 38)}
+
+
+def perno(d, paso_, fondo, hasta, desde=-4):
+    """Vástago roscado que encaja en `rosca(d, paso_, fondo)`: misma hélice con 0,15 mm de holgura."""
+    return rosca(d - 0.3, paso_, fondo).trim_by_plane((0, 0, 1), hasta).trim_by_plane((0, 0, -1), -desde)
 
 
 def asiento(c, sx, l):
@@ -317,9 +325,12 @@ def cortes(paso):
     q["aceite"] += [tubo((-54, -60, -3), (CRUCE_X, -60, GALERIA_Z), 2), cil(2, 90).rotate((90, 0, 0)).translate((CRUCE_X, 28, GALERIA_Z))]
     for l in (-1, 1):
         q["aceite"].append(hacia_x(cil(3, 366), 1).translate((-183, l * TAQUE[0], GALERIA_Z)))
-        q["aceite"] += [tubo((x0 if abs(x0) < 150 else np.sign(x0) * 177.5, l * TAQUE[0], GALERIA_Z), (x0, l * LEVA_Y, ALTO - 12), 1.7) for x0 in APOYOS]
+        # sube al apoyo por debajo de la punta del tornillo de la tapa
+        q["aceite"] += [tubo((x0 if abs(x0) < 150 else np.sign(x0) * 177.5, l * TAQUE[0], GALERIA_Z), (x0, l * LEVA_Y, 97), 1.7) +
+                        cil(1.7, 24).translate((x0, l * LEVA_Y, 96)) for x0 in APOYOS]
         for x0 in APOYOS:
-            q["seco"] += [rosca(8, 1.25, 20).translate((x0, l * LEVA_Y + dy, ALTO)) for dy in (-20, 20)]
+            d, h, largo = TORNILLO_TAPA[abs(x0) > 150]
+            q["seco"] += [rosca(d, h, largo - 9).translate((x0, l * LEVA_Y + dy, ALTO)) for dy in (-20, 20)]
     q["retorno"] += [cil(r, 70).translate((x0, 63, -4)) for x0, r in zip(DRENAJES, (7, 7, 5.5))]
     # ventana de admisión: sube y entra en la chimenea; la de escape queda ciega (no se ve a dónde va)
     ventana = lambda y0, h: mf.Manifold.extrude(mf.CrossSection.square((8, 11), True).offset(3.5, mf.JoinType.Round, 2, 24), h + 3).translate((181, y0, -3))
@@ -433,23 +444,26 @@ def distribucion(salida=-1):
         for x0 in APOYOS:
             fin = abs(x0) > 150
             w = 12 if fin else 9.5
+            d, h, largo = TORNILLO_TAPA[fin]
             t = mf.Manifold.cube((2 * w, 53, 11), True).translate((0, 0, 5.5)) + hacia_x(cil(23.5 if fin else 19.5, 2 * w), 1).translate((-w, 0, 0))
             if fin:
                 t += hacia_x(cil(23.5, 27), np.sign(x0))
             t = t.trim_by_plane((0, 0, 1), 0.05) - hacia_x(cil(13.03, 60), 1).translate((-30, 0, 0))
             if fin:
                 t -= hacia_x(cil(19, 20), np.sign(x0)).translate((np.sign(x0) * 13, 0, 0))
-            t -= mf.Manifold.batch_boolean([cil(9.6, 30).translate((0, dy, 11)) for dy in (-20, 20)] + [cil(4.3, 60).translate((0, dy, -20)) for dy in (-20, 20)], mf.OpType.Add)
+            t -= mf.Manifold.batch_boolean([cil(9.6, 30).translate((0, dy, 11)) for dy in (-20, 20)] + [cil(d / 2 + 0.3, 60).translate((0, dy, -20)) for dy in (-20, 20)], mf.OpType.Add)
             p["tapas_leva"].append(t.translate((x0, l * LEVA_Y, ALTO)))
             for dy in (-20, 20):
-                k = mf.Manifold.extrude(mf.CrossSection.circle(7, 6), 6).translate((0, 0, 1.6)) + cil(8.8, 1.7) + cil(3.25, 26).translate((0, 0, -25.8))
+                k = mf.Manifold.extrude(mf.CrossSection.circle(7 if fin else 5.7, 6), 6).translate((0, 0, 1.6)) + cil(8.8 if fin else 7.2, 1.7) + \
+                    cil(d / 2 - 0.1 - 0.54 * h, 15.2).translate((0, 0, -15.1)) + perno(d, h, largo - 9, 11.05 - largo).translate((0, 0, -11.05))
                 p["tornillos"].append(k.translate((x0, l * LEVA_Y + dy, ALTO + 11.05)))
     hexa = mf.Manifold.extrude(mf.CrossSection.circle(5.8, 6), 20)
     for x0 in GAPS + EXTREMOS:
         for y0 in (-46, 46):
-            p["tornillos_culata"].append(((cil(9, 12) - hexa.translate((0, 0, 5))).translate((0, 0, 3)) + cil(10.7, 3) + cil(5.2, 102).translate((0, 0, -98))).translate((x0, y0, 59.05)))
+            p["tornillos_culata"].append(((cil(9, 12) - hexa.translate((0, 0, 5))).translate((0, 0, 3)) + cil(10.7, 3) + cil(5.1, 65).translate((0, 0, -64)) + perno(12, 1.25, 55, 59.05 - 98.95).translate((0, 0, -59.05))).translate((x0, y0, 59.05)))
     for x0, z0, r in ESPARRAGOS:
-        p["esparragos"].append(cil(r - 0.75, 41).rotate((-90, 0, 0)).translate((x0, 77, z0)) + mf.Manifold.batch_boolean([cil(r, 0.45, r - 0.7).rotate((-90, 0, 0)).translate((x0, 96 + i * 1.25, z0)) for i in range(17)], mf.OpType.Add))
+        p["esparragos"].append(cil(r - 0.75, 41).rotate((-90, 0, 0)).translate((x0, 77, z0)) +
+                               perno(2 * r + 0.3, 1.25, 26, -22, -1).rotate((90, 0, 0)).translate((x0, 95.5, z0)))
     for x0 in GAPS:
         p["tapones"].append((cil(13, 2.6) + cil(9, 10).translate((0, 0, -9.5)) - hexa.translate((0, 0, -5))).translate((x0, 0, 70.05)))
     for x0, y0 in ((179, 75), (-105, 76)):
