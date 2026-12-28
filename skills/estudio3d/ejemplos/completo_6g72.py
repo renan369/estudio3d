@@ -20,7 +20,7 @@ import tren_6g72
 TAPAS = ("tapa_correa", "sello_correa", "chapa_correa", "tornillos_tapas_correa")      # el usuario pidió verlo sin las tapas de plástico
 VISTAS = {"delante": ((-1.0, -0.62, 0.42), (), ()), "detras": ((1.0, 0.72, 0.5), (), ()), "correa": ((-1.0, 0.3, 0.32), (), ()), "arriba": ((-0.35, 0.55, 1.0), (), ()), "izquierda": ((-0.25, -1.0, 0.32), (), ()),
           "derecha": ((0.2, 1.0, 0.35), (), ()), "admision": ((-0.55, 0.5, 0.75), ("multiple_inferior", "inyectores"), ("pleno", "rotulo", "tapa_pleno", "tirante", "tornillos_exterior", "cables", "cuerpo_mar", "mariposa", "resorte", "sensor_mar", "junta_mar")),
-          "mariposa": ((1.0, 0.45, 0.45), ("cuerpo_mariposa", "sensor_mariposa", "tapon_agua", "bobina"), ()), "termostato": ((1.0, 0.1, 0.25), ("caja_termostato", "tapa_termostato", "cuello_agua"), ()),
+          "mariposa": ((1.0, 0.45, 0.45), ("cuerpo_mariposa", "caja_ralenti", "motor_ralenti", "sensor_mariposa", "tapon_agua", "bobina"), ()), "termostato": ((1.0, 0.1, 0.25), ("caja_termostato", "tapa_termostato", "cuello_agua"), ()),
           "escape": ((-0.35, 1.0, 0.32), ("escape", "varilla"), ("protector", "escape_2")), "embrague": ((1.0, -0.35, 0.2), ("tapa_embrague", "volante"), ()),
           "rotulo": ((-0.1, 0.9, 1.0), ("rotulo_pleno",), ())}
 

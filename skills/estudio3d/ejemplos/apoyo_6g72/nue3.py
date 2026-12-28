@@ -37,3 +37,8 @@ elif modo=='gas':
     P=x.inyeccion()[0]; [sale(n,P[n][0],40000) for n in P]; P=el.gasolina()[0]; [sale(n,P[n],16000) for n in P]
 elif modo=='vent':
     P={**el.ventilacion()[0],**el.aire()[0]}; [sale(n,P[n],16000) for n in P if n in el.ventilacion.__globals__['GRUPOS']['ventilacion']()[0] or n=='manguera_aire']; P=el.gasolina()[0]; sale('manguera_vacio',P['manguera_vacio'],16000)
+elif modo=='mari':
+    P=x.mariposa()[0]; [sale(n,P[n][0],34000 if n in('cuerpo_mariposa','caja_ralenti') else 9000) for n in P]
+    P=x.agua()[0]; sale('caja_termostato',P['caja_termostato'][0],45000)
+    P={**el.mangueras_mariposa()[0],**el.ventilacion()[0]}; [sale(n,P[n],16000) for n in('mangueras_mariposa','abrazaderas_mariposa','resonador','abrazaderas_respiradero')]
+    P=el.aire()[0]; [sale(n,P[n],16000) for n in('manguera_aire','abrazaderas_aire')]; P=el.servicios()[0]; sale('mazo',P['mazo'],16000)

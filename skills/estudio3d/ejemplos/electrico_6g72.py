@@ -11,11 +11,11 @@ import frente_6g72 as frente
 import poleas_6g72 as q
 from culata_6g72 import CILINDROS, a_lo_largo, cil
 from cubiertas_6g72 import CRUCE, OREJA_TAPA, RESPIRO
-from exterior_6g72 import ENTRADA, MARIPOSA, REGULADOR, RIEL, TOMA_PCV, TOMA_VACIO, curva, eje_escape, eje_inyector, en_motor, manguera, tor, torneado, tuerca, une
+from exterior_6g72 import AGUA_MARIPOSA, AGUA_TERMOSTATO, ENTRADA, MARIPOSA, REGULADOR, RIEL, TOMA_CUERPO, TOMA_PCV, TOMA_VACIO, curva, eje_escape, eje_inyector, dirige, en_motor, manguera, mariposa, tor, torneado, tuerca, une
 from motor_6g72_fundido import hacia_x
 from tren_6g72 import barra
 
-TOMA_AIRE, CUELLO_CAJA = 322.0, 300.0                 # x del respiradero y del cuello del resonador en la manguera de aire
+TOMA_AIRE, CUELLO_CAJA = 322.0, 314.0                 # x del respiradero y del cuello del resonador en la manguera de aire
 TABLA = -318.0                                       # cara de arriba del tablero
 ALT, R_ALT, R_CIG = (302.0, 140.0), 29.5, 75.2       # eje del alternador y radios donde corre la correa
 # y, z, radio: de cruzar dos fotos del motor completo (error de unos 4 píxeles); coinciden con la foto de frente. El tensor de la dirección, de la lámina de Stealth316
@@ -274,11 +274,11 @@ def tubos_escape():
 
 def aire():
     y, z = MARIPOSA
-    hoja = lambda r: une([barra(r, 247, 352, y, z)] + [hacia_x(torneado([(r - 1, 0), (r + 5, 5), (r + 5, 7), (r - 1, 12)]), 1).translate((k, y, z)) for k in range(272, 330, 14)])
+    hoja = lambda r: une([barra(r, 240, 352, y, z)] + [hacia_x(torneado([(r - 1, 0), (r + 5, 5), (r + 5, 7), (r - 1, 12)]), 1).translate((k, y, z)) for k in range(272, 330, 14)])
     # tomas del respiradero, a un lado, y de la caja resonadora, debajo (15-9)
     lado = lambda r, a, c: cil(r, c - a, n=48).rotate((-90, 0, 0)).translate((TOMA_AIRE, y + a, z))
-    man = hoja(39) + lado(5.2, 37.5, 60) + lado(5.8, 54, 57) + cil(21, 24, n=64).translate((CUELLO_CAJA, y, z - 60)) - hoja(36.7) - barra(36.7, 240, 356, y, z) - lado(3.6, 30, 62) - cil(18.5, 40, n=64).translate((CUELLO_CAJA, y, z - 62))
-    abr = une([barra(41, a, a + 10, y, z) - barra(39.02, a - 1, a + 11, y, z) + caja(a + 1, a + 9, y - 8, y + 8, z + 40, z + 50, 2) for a in (250, 339)])
+    man = hoja(39) + lado(5.2, 37.5, 60) + lado(5.8, 54, 57) + cil(21, 24, n=64).translate((CUELLO_CAJA, y, z - 60)) - hoja(36.7) - barra(36.7, 230, 356, y, z) - lado(3.6, 30, 62) - cil(18.5, 40, n=64).translate((CUELLO_CAJA, y, z - 62))
+    abr = une([barra(41, a, a + 10, y, z) - barra(39.02, a - 1, a + 11, y, z) + caja(a + 1, a + 9, y - 8, y + 8, z + 40, z + 50, 2) for a in (243, 339)])
     maf = barra(36.4, 340, 372, y, z) + caja(362, 452, y - 48, y + 48, z - 44, z + 44, 8) - barra(33, 330, 460, y, z)
     panal = barra(32.95, 368, 382, y, z) - une([barra(3.2, 360, 390, y + a, z + b + (k % 2) * 4, 6) for k, a in enumerate(range(-28, 29, 8)) for b in range(-28, 29, 8)])
     maf += caja(385, 435, y - 26, y + 26, z + 44, z + 62, 4) + panal
@@ -372,8 +372,10 @@ def servicios():
         ramal(*com, (30, 300, -298), (30, 0, -298), (40, -260, -290), (2, -340, -120), (2, -320, -35), (2, -304, -35)),
         ramal(*com, (110, 360, -290), (290, 300, -298), (350, 120, -294), (372, 0, -286), (396, -90, -270), (420, -170, 100), (420, -180, 420), (410, -224, 440)),
         ramal(*com, (70, 356, -250), (200, 372, -100), (262, 345, 160), (262, 215, 215), (250, 150, 235), (244, 100, 262), (228, 70, 285), (204, 48, 285), (194, 44, 250), (170, 28, 234), (60, 28, 234), (26, 0, 238)),
-        ramal((252.4, 84, 352.5), (272, 90, 352), (292, 116, 346), (300, 152, 300), (284, 192, 238), (262, 215, 215))])      # enchufe de los inyectores
-    otros = une([m for a in (sensores()[0], tubos_escape()[0], aire()[0]) for n, m in a.items() if n in ("sensor_ciguenal", "sensor_leva", "sensor_golpeteo", "transistor", "sondas_lambda", "medidor_aire")])
+        ramal((252.4, 84, 352.5), (272, 90, 352), (292, 116, 346), (300, 152, 300), (284, 192, 238), (262, 215, 215)),      # enchufe de los inyectores
+        ramal((237, -199.5, 386), (248, -196, 390), (262, -160, 402), (276, -90, 402), (286, 20, 386), (292, 90, 360), (292, 116, 346)),      # sensor de la mariposa
+        ramal((279, -264, 289), (279, -264, 274), (281, -246, 266), (283, -214, 270), (284, -182, 300), (284, -174, 360), (278, -140, 398), (276, -90, 402))])      # motor de ralentí
+    otros = une([m for n, (m, _) in mariposa()[0].items() if n in ("sensor_mariposa", "motor_ralenti")] + [m for a in (sensores()[0], tubos_escape()[0], aire()[0]) for n, m in a.items() if n in ("sensor_ciguenal", "sensor_leva", "sensor_golpeteo", "transistor", "sondas_lambda", "medidor_aire")])
     p["mazo"] -= otros + p["conector_computadora"] + p["cable_positivo"]
     return p, []
 
@@ -516,6 +518,40 @@ def lineas():
     return {"manguera_compresor": manga, "tubos_compresor": aire - a["compresor_aire"], "mangueras_direccion": retorno + presion - d["bomba_direccion"], "tubos_direccion": metal - d["bomba_direccion"]}, []
 
 
+def en(p, q, m):
+    """Pone una pieza de eje z en p, mirando a q."""
+    return dirige(m, p, np.subtract(q, p))
+
+
+def aprieta(r):
+    return torneado([(r + 0.02, -4), (r + 1, -4), (r + 1, 4), (r + 0.02, 4)], 48) + mf.Manifold.cube((6, 5, 6), True).translate((r + 3, 0, 0))
+
+
+def flexible(pts, r, hueco, funda=()):
+    """Manguera de puntas planas con su funda contra el roce, que también es goma."""
+    m = manguera(pts, r, 32) + (manguera(funda, r + 2.2, 32) if funda else mf.Manifold()) - manguera(pts, hueco, 32)
+    return m - une([en(a, 2 * np.array(a) - b, cil(r + 3, r + 2)) for a, b in ((pts[0], pts[1]), (pts[-1], pts[-2]))])
+
+
+def mangueras_mariposa():
+    """Las dos de agua entre la caja de ralentí y la del termostato, con abrazaderas de resorte, y las dos cortas de vacío (13A-288)."""
+    yt, zt = MARIPOSA
+
+    def entre(a, c, medio, r, dentro, borde, mete=15, recto=6):
+        """De la espiga `a` a la `c`, dadas por base y punta; cada punta de goma entra `mete`."""
+        (a0, a1), (c0, c1) = [(np.array(p, float), np.array(q, float)) for p, q in (a, c)]
+        u, v = [(q - p) / np.linalg.norm(q - p) for p, q in ((a0, a1), (c0, c1))]
+        pts = [tuple(q) for q in (a1 - u * mete, a1 - u * 6, a1 + u * recto, *medio, c1 + v * recto, c1 - v * 6, c1 - v * mete)]
+        m = flexible(pts, r, dentro) - dirige(cil(borde, mete + 1), a1 - u * (mete + 0.5), u) - dirige(cil(borde, mete + 1), c1 - v * (mete + 0.5), v)
+        return m, [dirige(aprieta(r), a1 - u * 10, u), dirige(aprieta(r), c1 - v * 10, v)]
+    m1, a1 = entre(AGUA_MARIPOSA[0], AGUA_TERMOSTATO[0], [(221, -168, 287), (222, -140, 284), (219, -105, 284), (216, -78, 282)], 8, 4, 5.7)
+    m2, a2 = entre(AGUA_MARIPOSA[1], AGUA_TERMOSTATO[1], [(251, -176, 283), (251, -146, 283)], 8, 4, 5.7)
+    q = [((192, yt - 12 + k, zt + 49.7), (174.5, yt - 12 + k, zt + 49.7)) for k in (0, 18)]
+    m3, _ = entre(*q, [(167, yt - 10, zt + 58), (166, yt - 3, zt + 65), (167, yt + 4, zt + 58)], 5, 2.4, 3.8, 9, 1)
+    m4, _ = entre(((190.8, yt - 36, zt + 24.7), (190.8, yt - 61, zt + 24.7)), TOMA_CUERPO, [(184, -334, 412), (164, -338, 410), (143, -335, 406)], 5, 2.4, 3.8, 11)
+    return {"mangueras_mariposa": m1 + m2 + m3 + m4, "abrazaderas_mariposa": une(a1 + a2)}, []
+
+
 def ventilacion():
     """Válvula PCV y su manguera al múltiple, manguera cruzada entre tapas, respiradero a la manguera de aire y caja resonadora.
 
@@ -525,16 +561,6 @@ def ventilacion():
         t = np.array(cu.matriz(l), float)
         return t[:, :3] @ (x, y, z + cu.CULATA + cu.JUNTA) + t[:, 3]
 
-    def en(p, q, m):
-        """Pone una pieza de eje z en p, mirando a q."""
-        d = np.subtract(q, p) / np.linalg.norm(np.subtract(q, p))
-        return m.rotate((0, math.degrees(math.acos(max(-1, min(1, d[2])))), math.degrees(math.atan2(d[1], d[0])))).translate(tuple(map(float, p)))
-    aprieta = lambda r: torneado([(r + 0.02, -4), (r + 1, -4), (r + 1, 4), (r + 0.02, 4)], 48) + mf.Manifold.cube((6, 5, 6), True).translate((r + 3, 0, 0))
-
-    def flexible(pts, r, hueco, funda=()):
-        """Manguera de puntas planas con su funda contra el roce, que también es goma."""
-        m = manguera(pts, r, 32) + (manguera(funda, r + 2.2, 32) if funda else mf.Manifold()) - manguera(pts, hueco, 32)
-        return m - une([en(a, 2 * np.array(a) - b, cil(r + 3, r + 2)) for a, b in ((pts[0], pts[1]), (pts[-1], pts[-2]))])
     xo, yo, zo = OREJA_TAPA
     cx, cy, cz = CRUCE
     # válvula: rosca, hexágono de 14, cuello y espiga; dentro, el émbolo cónico con sus dos resortes
@@ -566,7 +592,7 @@ def ventilacion():
     abraza += en(res[0], res[1], aprieta(8).rotate((0, 0, 180)).translate((0, 0, 6))) + lado(aprieta(8), 60)
     # las lengüetas de esas dos van hacia arriba: abajo están las tapas de leva
     # caja resonadora: dos mitades con nervios, cuello y abrazadera
-    x1, x2, y1, y2, z1, z2 = 250, 350, yt - 62, yt + 58, 270, 326
+    x1, x2, y1, y2, z1, z2 = 297, 397, yt - 62, yt + 58, 270, 326
     caj = caja(x1, x2, y1, y2, z1, z2, 14) + caja(x1 - 3, x2 + 3, y1 - 3, y2 + 3, 296, 300, 16) + une([caja(x1 + a, x1 + a + 6, y1 - 2, y2 + 2, z1 - 2, z2 + 2, 2.9) for a in (18, 38, 58, 76)])
     caj -= caja(x1 + 2.5, x2 - 2.5, y1 + 2.5, y2 - 2.5, z1 + 2.5, z2 - 2.5, 11.5)
     cuello = lambda r, a, c: cil(r, c - a, n=64).translate((CUELLO_CAJA, yt, z2 + a))
@@ -577,7 +603,7 @@ def ventilacion():
     return {"valvula_pcv": en(base, pcv[0], v), "embolo_pcv": en(base, pcv[0], emb), "manguera_pcv": m1, "manguera_cruzada": m3, "manguera_respiradero": m2, "resonador": caj, "abrazaderas_respiradero": abraza}, []
 
 
-GRUPOS = {"lineas": lineas, "alternador": alternador, "soporte_delantero": soporte_delantero, "direccion": direccion, "arranque": arranque, "sensores": sensores, "tubos_escape": tubos_escape, "aire": aire, "radiador": radiador, "servicios": servicios, "gasolina": gasolina, "ventilacion": ventilacion, "banco": banco}
+GRUPOS = {"lineas": lineas, "alternador": alternador, "soporte_delantero": soporte_delantero, "direccion": direccion, "arranque": arranque, "sensores": sensores, "tubos_escape": tubos_escape, "aire": aire, "radiador": radiador, "servicios": servicios, "gasolina": gasolina, "ventilacion": ventilacion, "mangueras_mariposa": mangueras_mariposa, "banco": banco}
 
 
 def piezas(*solo):

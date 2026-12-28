@@ -154,3 +154,13 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - La toma del múltiple pasó del extremo de la distribución al de la caja; antes no tenía fuente. Los seis ramales son nuevos.
 - El vacío del regulador sale ahora junto a la mariposa, como en 17-42. Corrige la tanda anterior.
 - No se encontró un video que enseñe estas piezas.
+
+## Decimocuarta tanda: cuerpo de mariposa (28-12-2026)
+
+- Corrige un error: el eje estaba vertical. Va a lo ancho, con la leva hacia el salpicadero y el sensor hacia el radiador.
+- Del manual 1992-1996: perfil a escala de la lámina Z03L0122 (17-32), a 0,199 mm por píxel con la boca de 72; soporte del cable con dos ojales (17-31; sus tornillos a 56 mm caen en dos valles del pleno); mangueras de agua y de vacío, y junta con saliente arriba (13A-288).
+- De stealth316.com/2-3s-tb.htm (motor turbo, fotos): reparto a lo ancho, muelle, caja de ralentí aparte, codo de agua y brida de tres tornillos.
+- El fondo de la caja de ralentí queda 21 mm más alto que en la lámina hasta x 213, porque choca con la tapa de válvulas. Indicio de que esa tapa, de alto estimado, es demasiado alta o el pleno demasiado bajo.
+- Estimado: interior de la caja (pasos, cápsula de cera), motor de ralentí por dentro, recorridos, sitio de las dos espigas en la caja del termostato y final del cable, que queda cortado.
+- La caja resonadora se corrió 47 mm hacia el filtro para dejar sitio al motor de ralentí. Su sitio sigue estimado.
+- Sin hacer: el tubo de vacío metálico que sujetan dos tornillos del cuerpo (13A-288, pieza 7), porque no se ve su recorrido. La mariposa no se mueve al acelerar.

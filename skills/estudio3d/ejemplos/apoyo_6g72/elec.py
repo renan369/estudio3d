@@ -66,7 +66,7 @@ postes_banco|Postes del banco|A|#2d5f8a
 tablero_banco|Tablero del banco|M|#b98f5e
 tornillos_banco|Tornillos del banco y accesorios|A|#c9c6be'''
 hecho={'soporte_alternador','soporte_delantero','soporte_tensora','soporte_direccion','placa_arranque','aspa_leva','pletina_transistor','tubos_escape','patas_filtro','soportes_motor','postes_banco','tablero_banco'}
-P=e.piezas(); [P.pop(n) for n in (*e.gasolina()[0],*e.ventilacion()[0])]; L=[]     # la gasolina sale con nue3.py gas
+P=e.piezas(); [P.pop(n) for n in (*e.gasolina()[0],*e.ventilacion()[0],*e.mangueras_mariposa()[0])]; L=[]     # la gasolina sale con nue3.py gas
 for f in T.split('\n'):
     n,t,mm,c=f.split('|'); k=P.pop(n).as_original().simplify(.03).to_mesh(); b.guardar_stl(S/f'{n}.stl',k.vert_properties[:,:3],k.tri_verts); L.append([n,t,mm,c,'made by machine' if n in hecho else 'bought'])
 assert not P,P.keys()

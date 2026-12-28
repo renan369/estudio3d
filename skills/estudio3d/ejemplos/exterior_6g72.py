@@ -28,6 +28,11 @@ Y_BOCA = -2.0
 TORNILLOS_BOCA = [(-111, 24), (-1, 24), (109, 24), (-56, -24.5), (54, -24.5)]
 PUNTAS = [(-181, -2), (179, -2)]
 MARIPOSA = (-250.0, 386.0)
+EJE_MARIPOSA, RALENTI = 206.4, (-14.0, -74.0)             # x del eje; eje del motor de ralentí, desde el centro de la boca
+AGUA_MARIPOSA = [((219, -222, 318), (218, -189, 297)), ((221, -224, 315), (244, -199, 293))]         # base y punta de las dos espigas de agua
+AGUA_TERMOSTATO = [((233, -44, 231), (211, -49, 267)), ((231, -92, 234), (242, -122, 268))]           # y las de la caja del termostato, de donde salen
+TOMA_CUERPO = np.array([(136.5, -300.0, 405.0), (136.5, -328.0, 405.0)])
+SOPORTE_CABLE = [(109, 389.5), (54, 404.5)]                    # machones del soporte del cable del acelerador (x, z)
 RIEL, PUNTA_INY = (44.6, 363.0), (65.6, 284.8)                            # y, z en la bancada derecha
 PASO = {6: 1.0, 8: 1.25, 10: 1.25}
 
@@ -121,6 +126,14 @@ def manguera(pts, r, n=24, paso=6):
     e = curva(pts, paso)
     s = mf.Manifold.sphere(r, n)
     return une([mf.Manifold.batch_hull([s.translate(tuple(a)), s.translate(tuple(c))]) for a, c in zip(e, e[1:])])
+
+
+def caja_xyz(x1, x2, y1, y2, z1, z2, r):
+    return mf.Manifold.extrude(mf.CrossSection.square((x2 - x1, y2 - y1)).translate((x1, y1)).offset(-r, mf.JoinType.Miter).offset(r, mf.JoinType.Round, quality=32), z2 - z1).translate((0, 0, z1))
+
+
+def une_plano(s):
+    return mf.CrossSection.batch_boolean(s, mf.OpType.Add)
 
 
 def torneado(perfil, n=64):
@@ -241,7 +254,7 @@ UNION = [(x, z) for x in (-166, -111, -56, -1, 54, 109, 164) for z in ((449,) if
 
 
 def pleno():
-    lim = ((-200, 200), (-318, 34), (322, 456))
+    lim = ((-200, 200), (-330, 34), (322, 456))
     y2, z2 = [np.arange(a, c, 1.3, np.float32) for a, c in lim[1:]]
     c = np.c_[np.zeros(len(PERFIL)), PERFIL]
     plano = dpoligono(y2[:, None], z2[None, :], [tuple(p) for p in curva(c, 5)[:, 1:]])[None]             # mismo perfil para los seis tubos
@@ -269,8 +282,12 @@ def pleno():
         d = suave(d, dprisma(np.hypot(y - yk, z - zk) - 9, x, 150, 180, 1.5), 6)
     for xk in (-83.5, 26.5, 136.5):                                       # nervios bajos y tomas de vacío
         d = suave(d, dtubo((x, y, z), np.array([(xk, -300, 402, 7), (xk, -311, 406, 5.5)])), 4)
+    for a, c, k in ((*TOMA_CUERPO, 2.9), (TOMA_CUERPO[1] + np.array([0, 6, 0]), TOMA_CUERPO[1] + np.array([0, 5, 0]), 3.6)):      # espiga para la manguera corta de la mariposa
+        d = suave(d, dtubo((x, y, z), np.array([(*a, k), (*(np.array(c) + (0, k if k < 3 else 0, 0)), k)])), 1)
     for xk in TIRANTE_ARRIBA:                                             # machones del tirante delantero, en los valles entre tubos
         d = suave(d, dtubo((x, y, z), np.array([(xk, -296, 367, 9.5), (xk, -303, 367, 9.5)])), 5)
+    for xk, zk in SOPORTE_CABLE:                                          # machones del soporte del cable del acelerador
+        d = suave(d, dprisma(np.hypot(x - xk, z - zk) - 8, y, -312, -296, 1), 4)
     dentro = np.float32(1e9)
     for xk in BOCAS:
         dentro = np.minimum(dentro, dprisma(plano + 3.2, x, xk - 22.3, xk + 22.3, 14.5))
@@ -286,6 +303,8 @@ def pleno():
     corte += [hacia_x(rosca(6, 1, 10), -1).translate((-179.5, yt + 23 * math.cos(a), zt + 23 * math.sin(a))) for a in np.radians((90, 210, 330))]
     corte += [hacia_x(rosca(8, 1.25, 14), 1).translate((180, yk, zk)) for yk, zk in ((-207, 338), (-180, 352))] + [mf.Manifold.cube((20, 50, 27)).translate((180, -223, 318))]
     corte += [(rosca(8, 1.25, 11) + cil(14, 20, n=48)).rotate((90, 0, 0)).translate((xk, -309, 367)) for xk in TIRANTE_ARRIBA]
+    corte.append(cil(1.7, 40, n=24).rotate((90, 0, 0)).translate((136.5, -290, 405)))
+    corte += [(rosca(6, 1, 11) + cil(12, 20, n=48)).rotate((90, 0, 0)).translate((xk, -311.4, zk)) for xk, zk in SOPORTE_CABLE]
     corte += [mf.Manifold.cube((14.6, 12.2, 14.6), True).translate((x, SELLO + k * 17.02, z)) for x, z in UNION for k in (-1, 1)]
     cuerpo, crudo = corta(m, corte)
     cuerpo += barra(3, 162, 180, *TOMA_VACIO, 32)
@@ -342,31 +361,129 @@ def pleno():
     return {"pleno": (cuerpo, crudo), "rotulo_pleno": (rotulo, set()), "tapa_pleno": (tapa, set()), "tirante_pleno": (tira, set())}, t
 
 
+def dirige(m, p, d):
+    """Lleva una pieza de eje z a que su eje salga de `p` hacia `d`, en cualquier dirección."""
+    d = np.asarray(d, float) / np.linalg.norm(d)
+    return m.rotate((0, math.degrees(math.acos(np.clip(d[2], -1, 1))), math.degrees(math.atan2(d[1], d[0])))).translate(tuple(map(float, p)))
+
+
+def espiga_manguera(a, c, r=4.6, m=8.0):
+    """Machón y espiga de manguera de a hacia c, para una fragua; el reborde va a 5 mm de la punta."""
+    a, c = np.array(a, float), np.array(c, float)
+    u = (c - a) / np.linalg.norm(c - a)
+    tubo = lambda *f: np.array([(*q, k) for q, k in f])
+    return [(tubo((a, m), (a + u * 5, m)), 5), (tubo((a, r), (c - u * r * 0.9, r)), 1.5), (tubo((c - u * 6, r + 0.7), (c - u * 5, r + 0.7)), 0.6)]
+
+
 def mariposa():
-    """Cuerpo de mariposa de 60 con su palanca, sensor de posición, válvula de ralentí y tomas."""
+    """Cuerpo de mariposa de 60: eje en y, leva del cable hacia el salpicadero, sensor hacia el radiador y caja de ralentí con agua debajo.
+
+    Perfil sacado a escala (0,199 mm por píxel, boca de 72) de la lámina Z03L0122 del manual, 17-32; el reparto en y, de fotos de stealth316.com/2-3s-tb.htm.
+    """
     yt, zt = MARIPOSA
+    xe = EJE_MARIPOSA
     p = lambda m: m.translate((0, yt, zt))
-    placa = lambda x1, x2: mf.Manifold.extrude(mf.CrossSection.square((82, 82), True).offset(-12, mf.JoinType.Miter).offset(12, mf.JoinType.Round, quality=48), x2 - x1).transform(np.array([[0, 0, 1, x1], [1, 0, 0, 0], [0, 1, 0, 0]], float))
-    junta = placa(183.55, 184.45)
-    m = placa(184.5, 195) + barra(36, 194, 246, n=160) + barra(35, 246, 262, n=160) + barra(36.6, 256, 260, n=160)
-    m += cil(9, 96, n=64).translate((222, 0, -48)) + mf.Manifold.cube((46, 34, 30), True).translate((214, -30, -34)) + mf.Manifold.cube((30, 26, 36), True).translate((212, 20, -30))
-    m += cil(12, 14, n=64).translate((222, 0, 42)) + mf.Manifold.cube((8, 60, 5), True).translate((205, 0, 36)) + mf.Manifold.cube((8, 5, 60), True).translate((205, 36, 0))
-    hueco = [barra(30, 150, 300, n=160)] + [barra(4.4, 150, 300, a, c, 32) for a in (-32, 32) for c in (-32, 32)] + [barra(9.6, 195, 300, a, c, 48) for a in (-32, 32) for c in (-32, 32)]
-    m = m - une(hueco)
-    eje = cil(4, 118, n=32).translate((222, 0, -56))
-    disco = cil(29.6, 1.6, n=128).rotate((0, 90, 0)).rotate((0, 0, 8)).translate((221.5, 0, 0)) + eje + une([cil(2.6, 2.4, n=24).rotate((0, 90, 0)).translate((222.6, 0, k)) for k in (-11, 11)])
-    # palanca en arco para el cable, muelle y tornillo de tope, arriba
-    leva = mf.Manifold.extrude(mf.CrossSection.circle(22, 96) - mf.CrossSection.square((60, 60)).translate((4, -60)), 8).translate((222, 0, 57)) - mf.Manifold.extrude(mf.CrossSection.circle(24, 96) - mf.CrossSection.circle(19.5, 96), 3).translate((222, 0, 59.5))
-    muelle = cil(10.5, 1, n=64).translate((222, 0, 56.1))
-    sensor = cil(17, 14, n=64).translate((222, 0, -62.1)) + mf.Manifold.cube((20, 40, 11), True).translate((222, -12, -56)) + mf.Manifold.cube((14, 12, 16), True).translate((222, -34, -56))
-    ralenti = cil(17, 34, n=72).rotate((-90, 0, 0)).translate((214, 47.1, -34)) + cil(14, 6, n=72).rotate((-90, 0, 0)).translate((214, 81, -34)) + mf.Manifold.cube((14, 16, 18), True).translate((214, 70, -54))
-    ralenti = ralenti.mirror((0, 1, 0))
-    sensor -= eje + m
-    ralenti -= m
-    tomas = une([(cil(3, 18, n=24) + cil(3.7, 2, 3, 24).translate((0, 0, 12))).rotate((-60, 0, 0)).translate((208 + 14 * k, 26, 26)) for k in range(3)]) - barra(30.5, 150, 300)
-    t = [hacia_x(tor(8, 11.5, 14), 1).translate((183.5, yt + a, zt + c)) for a in (-32, 32) for c in (-32, 32)]
-    return {"cuerpo_mariposa": (p(m + tomas - eje), set()), "mariposa": (p(disco + leva), set()), "resorte_mariposa": (p(muelle - cil(4.1, 9, n=32).translate((222, 0, 52)) - leva), set()),
-            "sensor_mariposa": (p(sensor + ralenti), set()), "junta_mariposa": (p(junta - barra(30.4, 150, 300) - une(hueco[1:5])), set())}, t
+    y_ = lambda r, y1, y2, x, z, n=48: cil(r, y2 - y1, n=n).rotate((-90, 0, 0)).translate((x, y1, z))
+    perfil = lambda s, y1, y2: mf.Manifold.extrude(s, y2 - y1).transform(np.array([[1, 0, 0, 0], [0, 0, 1, y1], [0, 1, 0, 0]], float))      # dibujo (x, z)
+    cuadro = lambda a, b, r: mf.CrossSection.square((2 * a, 2 * b), True).offset(-r, mf.JoinType.Miter).offset(r, mf.JoinType.Round, quality=48)
+    placa = lambda x1, x2: mf.Manifold.extrude(cuadro(41, 41, 12), x2 - x1).transform(np.array([[0, 0, 1, x1], [1, 0, 0, 0], [0, 1, 0, 0]], float))
+    CUATRO = [(a, c) for a in (-32, 32) for c in (-32, 32)]
+    junta = placa(183.55, 184.45) + mf.Manifold.cube((0.9, 14, 8)).translate((183.55, -7, 38)) - barra(30.4, 150, 300) - une([barra(4.4, 150, 300, *q, 32) for q in CUATRO])
+    # cuerpo
+    r = lambda y, z: np.hypot(y, z)
+    mas = [(lambda x, y, z: dprisma(dcuadro(y, z, 41, 41, 12), x, 184.5, 195, 1.5), 3), (lambda x, y, z: dprisma(r(y, z) - 37.5, x, 184.5, 231, 2), 4),
+           (lambda x, y, z: dprisma(r(y, z) - 35.6, x, 225, 254.5, 1), 1.5), (lambda x, y, z: dtubo((x, y, z), np.array([(249, 0, 0, 20), (252, 0, 0, 20)])), 1),
+           (lambda x, y, z: dprisma(r(y, z) - 36.5, x, 250.8, 254.5, 1.7), 1),
+           (lambda x, y, z: dprisma(r(x - xe, z) - 9.5, y, -54, -30, 1.5), 5), (lambda x, y, z: dprisma(r(x - xe, z) - 18, y, 30, 43, 1.5), 5),
+           (lambda x, y, z: dprisma(dcuadro(x - 199.5, y + 4, 15, 19, 4), z, 30, 55.5, 1.5), 4), (lambda x, y, z: dprisma(dcuadro(x - 205.5, y + 4, 9, 15, 3), z, 50, 57.8, 1), 1.5),
+           (lambda x, y, z: dprisma(dcuadro(x - 219, y + 4, 4, 23, 3), z, 30, 44, 1.5), 3), (lambda x, y, z: dprisma(dcuadro(x - 207.7, y + 4, 23.2, 18, 5), z, -46.5, -28, 1.5), 4),
+           (lambda x, y, z: dprisma(dcuadro(x - 208, z - 15, 5, 5.5, 2), y, -44, -28, 1), 3)]
+    tomas = [((192, -12, 49.7), (174.5, -12, 49.7), 2.9, 5.5), ((192, 6, 49.7), (174.5, 6, 49.7), 2.9, 5.5), ((190.8, -34, 24.7), (190.8, -61, 24.7), 2.9, 6)]
+    for a, c, k, m in tomas:
+        mas += [(lambda x, y, z, e=e: dtubo((x, y, z), e), q) for e, q in espiga_manguera(a, c, k, m)]
+    d = fragua(1.0, ((168, 258), (-66, 48), (-50, 62)), mas)
+    hueco = [mf.Manifold.cube((20, 120, 20)).translate((164.5, -70, 45)) - une([barra(3.7, 160, 190, y, 49.7, 32) for y in (-12, 6)]), barra(30, 150, 300, n=160), mf.Manifold.cube((20, 120, 106.2)).translate((164.5, -70, -60)), mf.Manifold.cube((60, 20, 60)).translate((180, 43, -30)), mf.Manifold.cube((60, 90, 10)).translate((180, -50, -56.45)), y_(4.1, -70, 60, xe, 0)]
+    hueco += [barra(4.4, 150, 300, *q, 32) for q in CUATRO] + [barra(9.6, 195, 226, *q, 48) for q in CUATRO]
+    hueco += [cil(k, 24, n=32).translate((x, y, -50)) for x, y, k in ((192, -8, 4), (224.6, 0, 3.2))]                      # paso de ralentí: entra por delante de la mariposa y vuelve detrás
+    hueco += [dirige(cil(1.7, 40, n=24), np.array(c, float), np.array(a, float) - c) for a, c, *_ in tomas] + [cil(1.7, 40, n=24).translate((200, y, 12)) for y in (-12, 6)] + [barra(1.7, 185, 200, y, 49.7, 24) for y in (-12, 6)]
+    SUJETA = [(188.5, -17.5), (188.5, 9.5), (212, -17.5), (212, 9.5)]                                                      # cuatro tornillos de la caja de abajo
+    hueco += [cil(2.05, 13, n=24).translate((x, y, -47)) for x, y in SUJETA] + [y_(1.7, 32, 45, xe + 13.5 * math.cos(a), 13.5 * math.sin(a), 24) for a in np.radians((50, 230))]
+    hueco += [barra(2.05, 215, 233, -30, -29, 24), barra(2.05, 190, 236, -37, 15, 24)]
+    cuerpo, crudo = corta(d, hueco)
+    # eje, leva y muelle; la leva se abre hacia el lado del filtro, así el cable gana brazo
+    borde = curva([(39 * math.cos(math.radians(232)), 39 * math.sin(math.radians(232)), 0)] + [(k * math.cos(math.radians(a)), k * math.sin(math.radians(a)), 0) for a, k in ((245, 40.5), (262, 40.6), (280, 39), (300, 36), (320, 33), (338, 31.5), (350, 31))], 5)[:, :2]
+    arco = mf.CrossSection([[(0.0, 0.0), *map(tuple, borde.tolist()), (24, 4)]])
+    dedo = mf.CrossSection.batch_hull([mf.CrossSection.circle(3, 24).translate((4, 12)), mf.CrossSection.circle(2, 24).translate((5.5, 23))])
+    tope = mf.CrossSection.batch_hull([mf.CrossSection.circle(3, 24).translate((-8, -12)), mf.CrossSection.circle(2.4, 24).translate((-20, -18))])
+    chapa = (arco + mf.CrossSection.circle(16, 96) + dedo + tope).translate((xe, 0))
+    canal = (arco - arco.offset(-7.4, mf.JoinType.Round, quality=48)) ^ mf.CrossSection.circle(60, 96) - mf.CrossSection.circle(26, 96)
+    cazo = (23.5, -8.5)
+    leva = perfil(chapa, -72.8 - 4, -72.8 + 5) - perfil(canal.translate((xe, 0)), -73.6, -70.4) - y_(4.35, -80, -69, xe + cazo[0], cazo[1]) + y_(7, -80, -66.9, xe, 0) + mf.Manifold.extrude(mf.CrossSection.circle(6.4, 6), 3.5).rotate((90, 0, 0)).translate((xe, -80, 0))
+    palo = perfil(mf.CrossSection.batch_hull([mf.CrossSection.circle(2.2, 24).translate((xe + 5, 12)), mf.CrossSection.circle(2.2, 24).translate((222, 15))]), -68, -65) + perfil(mf.CrossSection.square((3, 8), True).translate((221.5, 15)), -68, -39)
+    eje = y_(4, -80, 46.8, xe, 0) - mf.Manifold.cube((9, 60, 1.75), True).rotate((0, 82, 0)).translate((xe + 0.05, 0, 0)) - mf.Manifold.cube((3, 10, 9), True).translate((xe - 4, 48, 0)) - mf.Manifold.cube((3, 10, 9), True).translate((xe + 4, 48, 0))
+    vis = une([hacia_x(cil(1.5, 5.5, n=20).translate((0, 0, -1.9)) + cil(2.9, 1.4, n=32).translate((0, 0, 3.6)), 1).translate((0, k, 0)) for k in (-15, 15)]).rotate((0, -8, 0)).translate((xe, 0, 0))
+    disco = cil(29.55, 1.7, n=160).translate((0, 0, -0.85)).rotate((0, 82, 0)).translate((xe + 0.05, 0, 0)) - vis
+    giro = eje + leva + palo + vis
+    muelle = manguera([(xe + 12.6 * math.cos(t), -65.2 + 0.18 * t, 12.6 * math.sin(t)) for t in np.linspace(math.pi / 2, math.pi / 2 + 2 * math.pi * 8.6, 190)], 0.68, 8, 1) - cuerpo - giro
+    # sensor de posición, con su enchufe
+    tps = y_(16.5, 43.05, 55, xe, 0, 72) + perfil(mf.CrossSection.batch_hull([mf.CrossSection.circle(4.6, 32).translate((xe + s * 13.5 * math.cos(math.radians(50)) * 1.5, s * 13.5 * math.sin(math.radians(50)) * 1.5)) for s in (-1, 1)] + [mf.CrossSection.circle(12, 48).translate((xe, 0))]), 43.05, 47)
+    tps += y_(13, 54, 58, xe, 0, 64) + caja_xyz(xe + 6, xe + 32, 45, 56, -8, 8, 2) - caja_xyz(xe + 22, xe + 34, 47, 54, -6, 6, 1) + une([barra(0.6, xe + 20, xe + 30, 50.5, k, 12) for k in (-4.2, -1.4, 1.4, 4.2)])
+    t_tps = [(xe + 13.5 * math.cos(a), 13.5 * math.sin(a)) for a in np.radians((50, 230))]
+    tps -= y_(4.4, 40, 49.5, xe, 0) - mf.Manifold.cube((4.6, 12, 20), True).translate((xe, 48, 0)) + une([y_(2.3, 40, 60, *q, 24) + y_(4.1, 47, 60, *q, 32) for q in t_tps])
+    # caja de ralentí: bajo la tapa de válvulas de este modelo solo caben 20 mm hasta x 213; en la lámina baja 21 más
+    yi, zi = RALENTI
+    ELLOS = [(yi + 23.5 * math.cos(a), zi + 23.5 * math.sin(a)) for a in np.radians((90, 210, 330))]
+    mas = [(lambda x, y, z: dprisma(dcuadro(x - 207.7, y + 6, 23.2, 26, 5), z, -67, -47.55, 1.5), 4), (lambda x, y, z: dprisma(r(y - yi, z - zi) - 22, x, 214.5, 233, 2), 4),
+           (lambda x, y, z: dprisma(suave(r(y - yi, z - zi) - 22, np.min([r(y - a, z - c) - 5.5 for a, c in ELLOS], axis=0), 6), x, 225.5, 233, 1), 2),
+           (lambda x, y, z: dtubo((x, y, z), np.array([(212, 12, -57.5, 8), (219, 28, -68, 9.5)])), 4)]
+    for a, c in AGUA_MARIPOSA:
+        mas += [(lambda x, y, z, e=e: dtubo((x, y, z), e), q) for e, q in espiga_manguera(np.subtract(a, (0, yt, zt)), np.subtract(c, (0, yt, zt)))]
+    d = fragua(1.0, ((182, 246), (-44, 66), (-104, -44)), mas)
+    hueco = [mf.Manifold.cube((60, 120, 30)).translate((180, -60, -47.55)), mf.Manifold.cube((30, 64, 90)).translate((233, -50, -110)), barra(16.2, 224.5, 240, yi, zi, 72), barra(7, 221, 230, yi, zi, 48), barra(8.5, 217, 222, yi, zi, 48),
+             cil(3.6, 21, n=32).translate((219.5, -8, -72)), barra(3.6, 192, 219.5, -8, -54, 32), cil(4, 9, n=32).translate((192, -8, -54)), cil(3.2, 24, n=32).translate((224.6, 0, -69)), barra(3.2, 224.6, 230, 0, -67, 32),
+             barra(4.4, 180, 209, -25, -57, 48), mf.Manifold.cube((5, 12, 5)).translate((204, -24, -57.5)),                       # cápsula de cera y su paso
+             caja_xyz(190, 212, 1, 15, -63.5, -52, 2), dirige(cil(4.2, 24, n=32), np.array((210, 10, -57.0)), np.array((9, 18, -11.0)))]
+    for a, c in AGUA_MARIPOSA:
+        a, c = np.subtract(a, (0, yt, zt)), np.subtract(c, (0, yt, zt))
+        hueco.append(dirige(cil(3.1, 60, n=32), c + (c - a) * 0.05, a - c) ^ caja_xyz(180, 260, 25, 90, -120, -50, 1))
+    hueco += [cil(2.6, 60, n=24).translate((*q, -90)) for q in SUJETA] + [cil(4.6, 30, n=32).translate((*q, -89)) ^ mf.Manifold.cube((80, 90, 26)).translate((180, -50, -88)) for q in SUJETA] + [barra(2.05, 220.5, 240, a, c, 24) for a, c in ELLOS]
+    baja, crudo2 = corta(d, hueco)
+    sello = mf.Manifold.extrude(cuadro(23, 17.4, 5).translate((207.7, -4)), 0.98).translate((0, 0, -47.5)) - une([cil(2.6, 9, n=24).translate((*q, -51)) for q in SUJETA] + [cil(4.2, 9, n=32).translate((192, -8, -51)), cil(3.4, 9, n=32).translate((224.6, 0, -51))])
+    cera = barra(4.3, 184.6, 200, -25, -57, 48) + barra(2.2, 200, 206, -25, -57, 24) + barra(3.8, 206, 208, -25, -57, 32)
+    # servo de pasos: carcasa con enchufe hacia abajo; dentro, imán, tornillo, aguja y muelle
+    motor = barra(24, 233.05, 237, yi, zi, 96) + une([barra(5.5, 233.05, 237, *q, 32) for q in ELLOS]) + hacia_x(torneado([(0, 236.9), (17, 236.9), (24, 246), (24, 258), (26, 258), (26, 265.5), (23, 265.5), (23, 270), (0, 270)], 96), 1).translate((0, yi, zi))
+    motor += caja_xyz(264, 284, yi - 14, yi + 14, zi + 2, zi + 27, 3) + caja_xyz(269, 289, yi - 10, yi + 10, zi - 28, zi + 5, 4) - caja_xyz(271.5, 286.5, yi - 7.5, yi + 7.5, zi - 30, zi - 15, 2.5) + une([cil(0.6, 11, n=12).translate((x, yi + k, zi - 26)) for x in (276.5, 281.5) for k in (-4, 0, 4)])
+    motor -= barra(13, 238.5, 257, yi, zi, 64) + barra(9.6, 230, 239, yi, zi, 48) + une([barra(2.4, 230, 260, a, c, 24) + barra(4.4, 237, 246, a, c, 32) for a, c in ELLOS])
+    aguja = hacia_x(torneado([(0, 219.5), (2.6, 219.5), (6.6, 224), (7.8, 226.5), (7.8, 229), (2.9, 230), (2.9, 256), (0, 256)], 48), 1).translate((0, yi, zi)) + (barra(11.8, 241, 255, yi, zi, 64) - barra(9.6, 240.9, 244, yi, zi, 64))
+    aguja += manguera([(229.2 + 12.6 * k / 96, yi + 6.4 * math.cos(k * 2 * math.pi * 5 / 96), zi + 6.4 * math.sin(k * 2 * math.pi * 5 / 96)) for k in range(97)], 0.6, 8, 1)
+    # tornillería menuda: caja, servo, sensor, ajuste de ralentí y tope
+    cruz = lambda d, l, c: (cil(d / 2 - 0.05, l, n=24).translate((0, 0, -l)) + cil(c, 2.6, n=32)) - mf.Manifold.cube((c * 1.2, 1, 2), True).translate((0, 0, 2.6)) - mf.Manifold.cube((1, c * 1.2, 2), True).translate((0, 0, 2.6))
+    menuda = [cruz(4, 28, 3.9).rotate((180, 0, 0)).translate((*q, -62.02)) for q in SUJETA] + [hacia_x(cruz(4, 14, 3.9), 1).translate((237.02, a, c)) for a, c in ELLOS]
+    menuda += [cruz(3.4, 13, 3.6).rotate((-90, 0, 0)).translate((x, 47.02, z)) for x, z in t_tps]
+    menuda += [hacia_x(cruz(4, 14, 4.2), 1).translate((231.5, -30, -29)), barra(1.95, 193, 219.95, -37, 15, 24) + hacia_x(mf.Manifold.extrude(mf.CrossSection.circle(4.4, 6), 3), 1).translate((199.5, -37, 15))]
+    menuda = une(menuda) - cuerpo - baja - palo
+    # cable del acelerador: de la leva al soporte que va en dos machones del pleno, con ojales para tensarlo
+    yc, a = yt - 72.0, math.radians(15.5)
+    u = np.array([-math.cos(a), 0, math.sin(a)])
+    T = np.array([xe + 34.4 * math.cos(math.radians(254)), yc, zt + 34.4 * math.sin(math.radians(254))])
+    riel = [(xe + (k - 5.6) * math.cos(math.radians(g)), yc, zt + (k - 5.6) * math.sin(math.radians(g))) for g, k in ((338, 31.3), (320, 33), (300, 36), (280, 39), (266, 40.4))]
+    alma = manguera([(xe + cazo[0], yc, zt + cazo[1]), *riel, tuple(T), tuple(T + u * 12), tuple(T + u * 60)], 0.8, 10, 3)
+    alma += cil(4.2, 7.4, n=40).rotate((-90, 0, 0)).translate((xe + cazo[0], yc - 4.6, zt + cazo[1]))
+    fin, ini = T + u * 158, T + u * 52
+    funda = manguera([tuple(ini + u * 9), tuple(ini + u * 50), tuple(fin), (-34, yc - 1, zt + 34), (-66, yc - 6, zt + 56), (-78, yc - 22, zt + 82), (-52, yc - 44, zt + 98), (0, yc - 68, zt + 102)], 3.6, 20, 7)
+    funda += dirige(cil(4.8, 14, n=40), ini - u * 4, u)
+    funda -= dirige(cil(1.0, 60, n=20), ini - u * 6, u)
+    sop = mf.CrossSection.square((94, 25)).offset(-4, mf.JoinType.Miter).offset(4, mf.JoinType.Round, quality=32)
+    lado = lambda s, y1, y2: mf.Manifold.extrude(s, y2 - y1).transform(np.array([[u[0], -u[2] * -1, 0, ini[0] + u[0] * 10], [0, 0, 1, y1], [u[2], -u[0], 0, ini[2] + u[2] * 10]], float))
+    ojal = lambda q: mf.CrossSection.batch_hull([mf.CrossSection.circle(3.3, 24).translate((q[0] + s * 5, q[1])) for s in (-1, 1)])
+    local = [np.array([(np.array([x - ini[0], z - ini[2]]) @ (u[0], u[2])) - 10, np.array([x - ini[0], z - ini[2]]) @ (u[2], -u[0])]) for x, z in SOPORTE_CABLE]
+    yp = -311.4                                                           # cara de los machones
+    soporte = lado(sop.translate((0, -6)) - une_plano([ojal(q) for q in local]), yp - 2.5, yp) + lado(mf.CrossSection.square((94, 9.6)).translate((0, -4.8)), yc - 5.5, yp - 2.4)
+    soporte -= funda + dirige(cil(1.2, 200, n=20), ini - u * 20, u)
+    t = [hacia_x(tor(8, 11.5, 14), 1).translate((183.5, yt + a, zt + c)) for a, c in CUATRO] + [tor(6, 2.5, 9).rotate((90, 0, 0)).translate((x, yp, z)) for x, z in SOPORTE_CABLE]
+    return {"cuerpo_mariposa": (p(cuerpo), crudo), "mariposa": (p(giro), set()), "disco_mariposa": (p(disco - eje), set()), "resorte_mariposa": (p(muelle), set()), "sensor_mariposa": (p(tps - eje), set()), "junta_mariposa": (p(junta), set()),
+            "caja_ralenti": (p(baja), crudo2), "junta_ralenti": (p(sello), set()), "cera_ralenti": (p(cera), set()), "motor_ralenti": (p(motor), set()), "aguja_ralenti": (p(aguja), set()), "tornillos_mariposa": (p(menuda), set()),
+            "cable_acelerador": (funda, set()), "alma_acelerador": (alma - funda, set()), "soporte_acelerador": (soporte, set())}, t
 
 
 # bridas de dos orejas de los rieles: una hacia el valle y abajo, otra hacia fuera y arriba, que es por donde libran el pleno
@@ -627,6 +744,7 @@ def agua():
     mas += [(lambda x, y, z, k=k: dprisma(np.hypot(y - k[0], z - k[1]) - 8.5, x, 232, 253, 2), 5) for k in TRES]
     sondas = [((222, 62, 246), (0.0, 0.2, 0.98)), ((226, 88, 246), (0.0, 0.1, 0.99)), ((234, -64, 248), (0.1, -0.1, 0.99))]
     mas += [(lambda x, y, z, a=a, u=u: dtubo((x, y, z), np.array([(*(np.array(a) - np.array(u) * 6), 10.5), (*(np.array(a) + np.array(u) * 10), 10)])), 5) for a, u in sondas]
+    mas += [(lambda x, y, z, e=e: dtubo((x, y, z), e), k) for a, c in AGUA_TERMOSTATO for e, k in espiga_manguera(np.add(a, np.subtract(c, a) * 0.3), c)]
     menos = [(lambda x, y, z, e=e: dtubo((x, y, z), e - np.array([0, 0, 0, 5.0])), 2) for e in (der, izq, bajo[6:])]
     menos.append((lambda x, y, z: dprisma(np.hypot(y, z - ca[2]) - 28, x, 219, 270, 4), 2))
     m = fragua(1.2, lim, mas, menos)
@@ -642,6 +760,7 @@ def agua():
             fija.append(cu.montar(hacia_x(tor(8, 11, 10), l).translate((l * 188, cu.BOCA[l], z0)), l))
         corte.append(barra(15, q[0] - 10, q[0] + 14, q[1], q[2], 72))
     corte += [a_lo_largo(rosca(12, 1.25, 18), np.array(a) + np.array(u) * 9, np.array(u)) for a, u in sondas]
+    corte += [dirige(cil(3.1, 50, n=32), np.add(c, np.subtract(c, a) * 0.05), np.subtract(a, c).astype(float)) for a, c in AGUA_TERMOSTATO]
     caja = corta(m, corte)
     # termostato y su tapa, con la boca de manguera de lado
     termo = barra(29.5, 252.1, 254, 0, 228, 96) + barra(20, 246, 252.2, 0, 228, 72) + barra(10, 232, 246.1, 0, 228, 48) + barra(4, 254, 262, 0, 228, 32)
@@ -753,7 +872,8 @@ def piezas(*grupos):
 
 NEGRO = ("mate", "#17181a", 0.55)
 MATERIAL = {"multiple_inferior": ("acero", "#b4b2ad", 0.4), "multiple_inferior*": ("mate", "#a3a29e", 0.5), "juntas_admision": ("mate", "#2b2c2e", 0.5), "pleno": NEGRO, "pleno*": ("mate", "#1d1e20", 0.6), "rotulo_pleno": ("acero", "#c9c8c4", 0.3),
-            "tapa_pleno": NEGRO, "tirante_pleno": ("acero", "#6f6c66", 0.45), "cuerpo_mariposa": ("mate", "#a9a8a3", 0.42), "mariposa": ("laton", "#a08a52", 0.35), "resorte_mariposa": ("acero", "#6f6c66", 0.4), "sensor_mariposa": NEGRO,
+            "tapa_pleno": NEGRO, "tirante_pleno": ("acero", "#6f6c66", 0.45), "cuerpo_mariposa": ("mate", "#a9a8a3", 0.42), "caja_ralenti": ("mate", "#a9a8a3", 0.42), "mariposa": ("acero", "#b9a878", 0.35), "disco_mariposa": ("laton", "#a08a52", 0.35), "cera_ralenti": ("laton", "#a08a52", 0.35), "resorte_mariposa": ("acero", "#6f6c66", 0.4), "sensor_mariposa": NEGRO,
+            "motor_ralenti": NEGRO, "junta_ralenti": NEGRO, "cable_acelerador": NEGRO, "aguja_ralenti": ("acero", "#a9a69f", 0.3), "alma_acelerador": ("acero", "#a9a69f", 0.3), "tornillos_mariposa": ("acero", "#b9a878", 0.35), "soporte_acelerador": ("acero", "#6f6c66", 0.45),
             "junta_mariposa": NEGRO, "inyectores": ("acero", "#a9a69f", 0.3), "enchufes_inyector": ("mate", "#3a4046", 0.5), "gomas_inyector": ("goma", "#151413", 0.7), "rieles": ("acero", "#b9b7b1", 0.35), "regulador": ("acero", "#b09a5c", 0.35),
             "tubos_gasolina": ("acero", "#8d8a83", 0.35), "sensores_agua": ("laton", "#a5946a", 0.4), "enchufes_agua": ("mate", "#3a4046", 0.5), "tubo_agua": ("acero", "#a5a39d", 0.35), "juntas_tubo": ("goma", "#1a1a1c", 0.6),
             "termostato": ("laton", "#a5946a", 0.4), "tapon_agua": ("acero", "#9b9993", 0.3), "bujias": ("acero", "#b9b7b1", 0.3), "loza_bujias": ("mate", "#eceae4", 0.25), "capuchones": ("goma", "#151413", 0.65), "cables_bujia": ("goma", "#1f2226", 0.5),
