@@ -61,6 +61,23 @@ with tempfile.TemporaryDirectory() as t:
     assert s.is_valid
     cerca(s.volume / placa.volume, 1, .02)
 
+    # la cara de arriba de una pieza gruesa, vista por una cámara conocida, se mide sin agrandar ni sumar los costados
+    f, alto_c, e, k = 2000.0, 450.0, 20.0, np.array([[2000.0, 0, 950], [0, 2000.0, 1100], [0, 0, 1]])
+    a = np.radians(12)
+    giro = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+    ver = lambda x, y, z: (lambda p: p[:2] / p[2])(k @ (giro @ np.array([x, y, -z]) + (0, 0, alto_c)))
+    img = np.full((2200, 1900, 3), (45, 50, 60), np.uint8)
+    pinta = lambda pts, color: cv2.fillPoly(img, [np.int32(np.array(pts) * 16)], color, cv2.LINE_AA, 4)
+    pinta([ver(x, y, 0) for x, y in ((-105, -148.5), (105, -148.5), (105, 148.5), (-105, 148.5))], (235, 235, 235))
+    for z in np.linspace(0, e, 80):
+        pinta([ver(x, y, z) for x, y in ((-40, -30), (40, -30), (40, 30), (-40, 30))], (40, 60, 190))
+    aro = [(18 + 10 * np.cos(g), 9 + 10 * np.sin(g)) for g in np.linspace(0, 2 * np.pi, 90)]
+    pinta([ver(x, y, e) for x, y in aro], (235, 235, 235))  # agujero cuya pared refleja la hoja: no debe agrandarse
+    cv2.imwrite(str(t / "gruesa.png"), img)
+    d = foto.medir(*foto.enderezar(t / "gruesa.png", espesor=e))
+    cerca(d["ancho"], 80, .8), cerca(d["alto"], 60, .8), cerca(d["agujeros"][0]["diametro"], 20, .4)
+    assert foto.medir(*foto.enderezar(t / "gruesa.png"))["ancho"] > 82  # sin el espesor sale agrandada
+
     # disco, con la escala dada por el ancho y no por la hoja
     img = np.full((900, 900, 3), 240, np.uint8)
     cv2.circle(img, (450, 450), 300, (40, 40, 200), -1, cv2.LINE_AA)

@@ -14,6 +14,7 @@ from pathlib import Path
 import build123d as cad
 import cv2
 import numpy as np
+from PIL import Image
 
 import mecanica
 
@@ -60,34 +61,104 @@ def _esquinas_hoja(img):
     return q
 
 
-def enderezar(ruta, hoja=A4, esquinas=None):
-    """(imagen vista desde arriba, mm por píxel) a partir de una hoja o rectángulo de medidas `hoja` en mm.
-    `esquinas`: sus 4 puntos en píxeles (los de `cuadricula`); sin ellas, busca la hoja clara más grande."""
+def _focal(ruta, h, ancho, alto):
+    """Distancia focal en píxeles: la de los datos de la foto; si no, la que explica la perspectiva; si no, la de un móvil."""
+    with Image.open(ruta) as f:
+        exif = f.getexif().get_ifd(0x8769).get(0xA405)  # focal equivalente en 35 mm
+    lado = max(ancho, alto)
+    if exif:
+        return exif / 36 * lado
+    a = np.array([h[0, 0] * h[0, 1] + h[1, 0] * h[1, 1], (h[0, 0]**2 + h[1, 0]**2 - h[0, 1]**2 - h[1, 1]**2) / 2])
+    b = np.array([h[2, 0] * h[2, 1], (h[2, 0]**2 - h[2, 1]**2) / 2])
+    inversa = -(a @ b) / (a @ a)  # 1 / f²
+    f = inversa ** -0.5 if inversa > 0 else 0
+    return f if 0.5 * lado < f < 3 * lado else 26 / 36 * lado
+
+
+def enderezar(ruta, hoja=A4, esquinas=None, espesor=0.0):
+    """(imagen vista desde arriba, mm por píxel, paralaje) a partir de una hoja o rectángulo de medidas `hoja` en mm.
+
+    `espesor` de la pieza en mm: su cara de arriba está más cerca de la cámara y, sin este dato, sale agrandada (un 2 %
+    con 8 mm a 40 cm). `esquinas`: los 4 puntos de la hoja en píxeles (los de `cuadricula`); sin ellas, los busca.
+    """
     img = _abrir(ruta)
     q = np.float32(_esquinas_hoja(img) if esquinas is None else esquinas)
+    if esquinas is None:
+        q = cv2.cornerSubPix(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), q.reshape(-1, 1, 2).copy(), (7, 7), (-1, -1),
+                             (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_COUNT, 40, .01)).reshape(-1, 2)
     c = q - q.mean(0)
     q = q[np.argsort(np.arctan2(c[:, 1], c[:, 0]))]  # en orden de giro
     lados = np.linalg.norm(q - np.roll(q, -1, 0), axis=1)
     if (lados[0] + lados[2] > lados[1] + lados[3]) != (hoja[0] > hoja[1]):
         q = np.roll(q, -1, 0)  # que el lado largo de la foto sea el largo de la hoja
-    mm_px = max(hoja) / 2400
-    w, h = hoja[0] / mm_px, hoja[1] / mm_px
-    m = cv2.getPerspectiveTransform(q, np.float32([(0, 0), (w, 0), (w, h), (0, h)]))
-    plana = cv2.warpPerspective(img, m, (round(w), round(h)), flags=cv2.INTER_CUBIC)
-    borde = round(3 / mm_px)  # fuera el canto de la hoja
-    return plana[borde:-borde, borde:-borde], mm_px
+    mm_px, (w, h) = max(hoja) / 2400, hoja
+    alto, ancho = img.shape[:2]
+    centrar = np.array([[1, 0, -ancho / 2], [0, 1, -alto / 2], [0, 0, 1.0]])
+    m = centrar @ cv2.getPerspectiveTransform(np.float32([(0, 0), (w, 0), (w, h), (0, h)]), q)  # mm de la hoja -> foto
+    borde, paralaje = 3.0, None
+    if espesor:
+        k = np.diag([_focal(ruta, m, ancho, alto)] * 2 + [1.0])
+        r = np.linalg.inv(k) @ m  # columnas: ejes de la hoja y su origen, vistos desde la cámara
+        r /= np.sqrt(np.linalg.norm(r[:, 0]) * np.linalg.norm(r[:, 1])) * np.sign(r[2, 2])
+        ejes = np.column_stack([r[:, 0], r[:, 1], np.cross(r[:, 0], r[:, 1])])
+        camara = -np.linalg.solve(ejes, r[:, 2])  # Z hacia la mesa: la altura es -Z
+        altura = -camara[2]
+        if altura < 3 * espesor:
+            raise ValueError("La cámara sale demasiado cerca para ese espesor: revisar las medidas")
+        m = k @ np.column_stack([r[:, 0], r[:, 1], r[:, 2] - espesor * ejes[:, 2]])  # plano de la cara de arriba
+        borde += espesor / altura * max(math.dist(camara[:2], e) for e in ((0, 0), (w, 0), (w, h), (0, h)))
+        paralaje = ((camara[:2] - borde) / mm_px, 1 - espesor / altura)
+    m = np.diag([1 / mm_px, 1 / mm_px, 1]) @ np.linalg.inv(m) @ centrar
+    plana = cv2.warpPerspective(img, m, (round(w / mm_px), round(h / mm_px)), flags=cv2.INTER_CUBIC)
+    borde = round(borde / mm_px)  # fuera el canto de la hoja
+    return plana[borde:-borde, borde:-borde], mm_px, paralaje
 
 
-def _silueta(img):
-    """Máscara de la pieza: lo que se aparta del color del borde de la imagen, con sus huecos."""
-    lab = cv2.cvtColor(cv2.GaussianBlur(img, (5, 5), 0), cv2.COLOR_BGR2LAB).astype(np.float32)
-    n = max(4, min(img.shape[:2]) // 50)
-    marco = np.concatenate([x.reshape(-1, 3) for x in (lab[:n], lab[-n:], lab[:, :n], lab[:, -n:])])
-    dif = np.linalg.norm((lab - np.median(marco, 0)) * (0.7, 1.3, 1.3), axis=2)  # pesa menos la luz: resta sombras
-    dif = np.clip(dif, 0, 255).astype(np.uint8)
-    umbral, m = cv2.threshold(dif, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    if umbral < 6:
-        raise ValueError("La pieza no se distingue del fondo: usar un fondo liso de otro color")
+def _sin_costados(mascara, paralaje):
+    """Los costados son la cara de arriba arrastrada hacia el pie de la cámara: queda lo que sigue dentro al arrastrarlo."""
+    (x, y), menor = paralaje
+    cara = mascara
+    for k in np.linspace(menor, 1, 12, endpoint=False):
+        m = np.float32([[k, 0, x * (1 - k)], [0, k, y * (1 - k)]])
+        cara = cv2.min(cara, cv2.warpAffine(mascara, m, mascara.shape[::-1], flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP))
+    # un agujero que ya se ve redondo entero no tiene costado que quitar (se tomó por hoja): arrastrarlo lo agrandaría
+    contornos, orden = cv2.findContours(mascara, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    for h, (*_, madre) in zip(contornos, orden[0]):
+        q, r = cv2.minEnclosingCircle(h)
+        if madre >= 0 and r > 10 and cv2.contourArea(h) > 0.95 * math.pi * r * r:
+            zona = cv2.circle(np.zeros_like(mascara), np.int32(q).tolist(),
+                              math.ceil(r + 3 + (1 - menor) * math.dist(q, (x, y))), 255, -1) > 0
+            cara[zona] = mascara[zona]
+    return cara
+
+
+def _sombra(lab, papel, dif, mascara):
+    """Parte de la máscara que es papel en sombra: más oscuro, sin el color de la pieza o mucho menos distinto que ella.
+    shortcut: una pieza gris con sombra dura del mismo gris no se puede separar; hace falta luz difusa."""
+    dentro, tinte = mascara > 0, np.linalg.norm(lab[:, :, 1:] - papel[1:], axis=2)
+    propio = np.median(tinte[dentro])
+    if propio >= 7:
+        gris = tinte < 0.65 * propio
+    else:
+        corte, _ = cv2.threshold(dif[dentro], 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        flojo = dif[dentro] <= corte
+        if flojo.all() or dif[dentro][~flojo].mean() < 1.5 * dif[dentro][flojo].mean():
+            return np.zeros_like(mascara)
+        gris = (dif <= corte) & (tinte < 5)
+    n = max(3, min(mascara.shape) // 300)
+    return cv2.morphologyEx(np.uint8(dentro & gris & (lab[:, :, 0] < papel[0])) * 255, cv2.MORPH_OPEN,
+                            np.ones((n, n), np.uint8))  # sin el filo del borde
+
+
+def _recortar(img, zona):
+    """Máscara de la pieza que hay en el recuadro `zona`, para fondos con más cosas."""
+    m = np.zeros(img.shape[:2], np.uint8)
+    cv2.setRNGSeed(1)
+    cv2.grabCut(img, m, tuple(map(int, zona)), np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_RECT)
+    return np.uint8((m == cv2.GC_FGD) | (m == cv2.GC_PR_FGD)) * 255
+
+
+def _mayor(m):
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     _, zonas, datos, _ = cv2.connectedComponentsWithStats(m)
     if len(datos) < 2:
@@ -95,12 +166,30 @@ def _silueta(img):
     return np.uint8(zonas == 1 + np.argmax(datos[1:, cv2.CC_STAT_AREA])) * 255
 
 
+def _silueta(img):
+    """(máscara con sombra, la sombra o None, si la hoja y la pieza tienen distinto color): lo que se aparta del borde."""
+    lab = cv2.cvtColor(cv2.GaussianBlur(img, (5, 5), 0), cv2.COLOR_BGR2LAB).astype(np.float32)
+    n = max(4, min(img.shape[:2]) // 50)
+    marco = np.concatenate([x.reshape(-1, 3) for x in (lab[:n], lab[-n:], lab[:, :n], lab[:, -n:])])
+    papel = np.median(marco, 0)
+    dif = np.linalg.norm((lab - papel) * (0.7, 1.3, 1.3), axis=2)  # pesa menos la luz: resta sombras
+    dif = np.clip(dif, 0, 255).astype(np.uint8)
+    umbral, m = cv2.threshold(dif, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    if umbral < 6:
+        raise ValueError("La pieza no se distingue del fondo: usar un fondo liso de otro color")
+    m = _mayor(m)
+    sombra = _sombra(lab, papel, dif, m)
+    parte = np.count_nonzero(sombra) / np.count_nonzero(m)
+    distinto = np.median(np.linalg.norm(lab[:, :, 1:] - papel[1:], axis=2)[m > 0]) >= 7
+    return m, sombra if 0.003 < parte < 0.4 else None, distinto  # si es casi todo, es la pieza
+
+
 def _circulo(c):
     """(centro, diámetro) en píxeles si el contorno es redondo; None si no."""
     m = cv2.moments(c)
     centro = np.array([m["m10"], m["m01"]]) / m["m00"]
     r = np.linalg.norm(c.reshape(-1, 2) - centro, axis=1)
-    return (centro, 2 * math.sqrt(m["m00"] / math.pi)) if np.ptp(np.percentile(r, (2, 98))) < 0.06 * r.mean() + 1.5 else None
+    return (centro, 2 * math.sqrt(m["m00"] / math.pi)) if np.ptp(np.percentile(r, (2, 98))) < 0.1 * r.mean() + 1.5 else None
 
 
 def _dientes(c, mm_px, avisos):
@@ -116,11 +205,16 @@ def _dientes(c, mm_px, avisos):
     z = int(np.argmax(onda[:400]))
     espectro[4 * z + 1:] = 0  # sin el ruido del borde, que añadiría cruces falsos
     arriba = np.fft.irfft(espectro) > 0
-    if z < 6 or not 0.02 < (punta - raiz) / punta < 0.4 or np.sum(arriba & ~np.roll(arriba, 1)) != z:
+    cruces = int(np.sum(arriba & ~np.roll(arriba, 1)))
+    otras = np.delete(onda[5:400], [k - 5 for k in range(z, 400, z) if k >= 5]) if z else onda  # sin sus armónicos
+    if z < 6 or not 0.02 < (punta - raiz) / punta < 0.4 or (
+            cruces != z and (abs(cruces - z) > 2 or onda[z] < 3 * otras.max())):
         return None
+    if cruces != z:
+        avisos.append(f"Dientes dudosos: {z} por su ritmo, {cruces} contados; contarlos en la foto")
     if onda[2] > 0.15 * onda[z]:
         avisos.append("El engranaje sale ovalado: foto inclinada; usar hoja A4 o tomarla desde arriba")
-    exterior, fondo = 2 * punta * mm_px, 2 * raiz * mm_px
+    exterior, fondo = float(2 * punta * mm_px), float(2 * raiz * mm_px)
     exacto = exterior / (z + 2)
     modulo = min(MODULOS, key=lambda x: abs(math.log(x / exacto)))
     if abs(modulo / exacto - 1) > 0.04:
@@ -148,17 +242,24 @@ def _material(img, mascara):
     return {"tono": f"#{int(r):02x}{int(g):02x}{int(b):02x}", "candidatos": tipos}
 
 
-def medir(imagen, mm_px=None, ancho=None, referencia=None, revision=None):
-    """Medidas en mm de la pieza de una foto (ruta, o la imagen de `enderezar`).
+def medir(imagen, mm_px=None, paralaje=None, ancho=None, referencia=None, zona=None, revision=None):
+    """Medidas en mm de la pieza de una foto (ruta, o `*enderezar(...)`).
 
     Escala, una de: `mm_px`; `ancho` real total de la pieza; `referencia` = ((x1, y1), (x2, y2), mm) en píxeles.
     Devuelve ancho, alto, contorno, agujeros [{diametro, x, y}], ventanas (huecos no redondos), engranaje, material y
-    avisos; origen en el centro de la pieza, Y arriba. `revision`: ruta de una copia con lo detectado dibujado: mirarla.
+    avisos. `zona` = (x, y, ancho, alto) en píxeles, si el fondo no es liso; origen en el centro de la pieza, Y arriba. `revision`: ruta de una copia con lo detectado dibujado: mirarla.
     """
     img = imagen if isinstance(imagen, np.ndarray) else _abrir(imagen)
     if sum(x is not None for x in (mm_px, ancho, referencia)) != 1:
         raise ValueError("Dar una escala, y solo una: mm_px, ancho o referencia")
-    mascara, avisos, zoom = _silueta(img), [], 3
+    avisos, zoom = [], 3
+    mascara, sombra, distinto = (_mayor(_recortar(img, zona)), None, True) if zona else _silueta(img)
+    limpia = mascara if sombra is None else _mayor(mascara & ~sombra)
+    if not distinto and "acero" in _material(img, limpia)["candidatos"]:
+        avisos.append("Pieza gris en hoja sin color: puede colarse sombra y medir 2-5 % de más; repetir sobre una hoja de color")
+    if sombra is not None:
+        avisos.append("Se descontó una sombra: mirar la revisión; con luz difusa se mide mejor")
+    mascara = _sin_costados(limpia, paralaje) if paralaje else limpia
     grande = cv2.resize(mascara, None, fx=zoom, fy=zoom, interpolation=cv2.INTER_CUBIC)  # borde por debajo del píxel
     contornos, orden = cv2.findContours(np.uint8(grande > 127), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
     i = max((k for k in range(len(contornos)) if orden[0][k][3] < 0), key=lambda k: cv2.contourArea(contornos[k]))
@@ -180,9 +281,15 @@ def medir(imagen, mm_px=None, ancho=None, referencia=None, revision=None):
     for k, c in enumerate(contornos):
         if orden[0][k][3] != i or cv2.contourArea(c) < max(2e-4 * area, 30 * zoom):  # motas y reflejos
             continue
-        if q := _circulo(c):
-            p = a_mm(q[0])[0]
-            agujeros.append({"diametro": round(q[1] * mm, 2), "x": round(float(p[0]), 2), "y": round(float(p[1]), 2)})
+        q, r = cv2.minEnclosingCircle(c)  # la sombra dentro de un agujero solo quita: el círculo que lo envuelve la salva
+        lleno = cv2.contourArea(c) / (math.pi * r * r)
+        if lleno > 0.86:  # un hexágono llena 0,83
+            p = a_mm(q)[0]
+            if lleno < 0.95:
+                avisos.append(f"Agujero de {2 * r * mm:.1f} mm con sombra dentro: confirmarlo con calibre")
+            else:
+                r *= math.sqrt(lleno)  # entero: el área es más exacta que el círculo que lo envuelve
+            agujeros.append({"diametro": round(2 * r * mm, 2), "x": round(float(p[0]), 2), "y": round(float(p[1]), 2)})
         else:
             ventanas.append(a_mm(c))
     if min(w, h) / zoom < 300:
@@ -250,15 +357,15 @@ def main():
     a.add_argument("foto")
     a.add_argument("--a4", action="store_true", help="pieza sobre una hoja A4 entera a la vista")
     a.add_argument("--ancho", type=float, help="ancho real de la pieza, mm")
-    a.add_argument("--espesor", type=float, help="mm; escribe STEP y STL")
+    a.add_argument("--espesor", type=float, help="mm; escribe STEP y STL, y corrige la perspectiva de --a4")
     a.add_argument("--torno", action="store_true", help="foto de lado de una pieza de revolución")
     a.add_argument("--salida", default="salida")
     a = a.parse_args()
     if a.a4 == (a.ancho is not None):
         raise SystemExit("Indicar la escala: --a4 o --ancho MM")
     destino, nombre = Path(a.salida), Path(a.foto).stem
-    img, mm_px = enderezar(a.foto) if a.a4 else (a.foto, None)
-    d = medir(img, mm_px=mm_px, ancho=a.ancho, revision=destino / f"{nombre}_revision.png")
+    vista = enderezar(a.foto, espesor=0 if a.torno else a.espesor or 0) if a.a4 else (a.foto,)
+    d = medir(*vista, ancho=a.ancho, revision=destino / f"{nombre}_revision.png")
     if a.torno or a.espesor:
         s = revolucion(d) if a.torno else solido(d, a.espesor)
         if not s.is_valid or s.volume <= 0:

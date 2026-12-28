@@ -1,6 +1,6 @@
 ---
 name: estudio3d
-description: Diseña en 3D realista por código (Blender + CAD) y calcula física, química y biología de la Tierra. Usar cuando pidan un modelo, render, escena, animación o video 3D, un asset para videojuegos, una pieza para fabricar o imprimir, un plano técnico acotado, archivos para Maya, ZBrush, Houdini, Unreal, Unity, SolidWorks, Fusion 360 o Rhino, o cálculos de gravedad, atmósfera, posición del sol, olas, sismos, reacciones químicas, pH, biomas, poblaciones o ADN.
+description: Diseña en 3D realista por código (Blender + CAD) y calcula física, química y biología de la Tierra. Usar cuando pidan un modelo, render, escena, animación o video 3D, un asset para videojuegos, una pieza para fabricar o imprimir, engranajes o partes de motor, medir una pieza en una foto y pasarla a 3D, un plano técnico acotado, archivos para Maya, ZBrush, Houdini, Unreal, Unity, SolidWorks, Fusion 360 o Rhino, o cálculos de gravedad, atmósfera, posición del sol, olas, sismos, reacciones químicas, pH, biomas, poblaciones o ADN.
 ---
 
 # Diseño 3D realista
@@ -24,6 +24,8 @@ Orden: `nueva()` → materiales → modelado → luz → `camara()` → `cine()`
 | Movimiento | `animar girar fisica` |
 | Biblioteca | `biblioteca`: `buscar textura luz modelo` (fotos, luces y modelos reales y gratuitos) |
 | Planos | `planos.plano(ruta, solido, titulo, material)` → PDF A3 y DXF 1:1 |
+| Mecánica | `mecanica`: `engranaje pareja piston biela ciguenal valvula resorte arbol_levas tren` (sólidos en mm para `pieza` y `plano`) |
+| Fotos | `foto`: `cuadricula enderezar medir solido revolucion` → medidas, material probable, STEP y STL |
 | Piezas | sólido de build123d en mm → `pieza` (guarda STEP y STL) |
 | Salida | `render video exportar_juego exportar_para importar guardar` |
 
@@ -49,6 +51,24 @@ Comprobar tras cambiar el módulo: `~/.venv3d/bin/python scripts/prueba_3d.py`. 
 - Si la red lo bloquea, pedir permiso para `api.polyhaven.com` y `dl.polyhaven.org`; entretanto, materiales de `estudio3d`.
 - `plano` devuelve avisos de lo que no pudo acotar: decírselos a la persona. Mirar el PDF antes de entregarlo (`pdftoppm -png`), y recordar que no lleva tolerancias y que alguien del taller debe revisarlo.
 - Comprobar tras cambios: `scripts/prueba_planos.py` y `scripts/prueba_biblioteca.py` (esta usa la red).
+
+## Mecánica y fotos
+
+- Mecánica: si la pieza está en `mecanica`, usarla en vez de modelarla a mano. `tren(cilindros, diametro, carrera, angulo)` arma cigüeñal, bielas y pistones encajados. Ejemplo: `ejemplos/taller.py`. Son formas correctas, no cálculos de resistencia: decirlo.
+- **Mirar siempre la imagen primero.** Las cotas escritas en un plano o catálogo mandan sobre lo medido en píxeles; con ellas basta modelar, sin `foto`.
+- Medir una foto:
+
+      ~/.venv3d/bin/python scripts/foto.py pieza.jpg --a4 --espesor 8     # sobre una hoja A4
+      ~/.venv3d/bin/python scripts/foto.py pieza.jpg --ancho 44 --torno   # de lado, pieza torneada
+
+  Da medidas en JSON, `_revision.png` y, con `--espesor` o `--torno`, STEP y STL.
+- Pedir la foto así: pieza plana sobre una hoja A4 **de color** (amarilla o azul si es metal), las 4 esquinas visibles, desde arriba y con luz difusa. En hoja blanca el metal gris se confunde con su sombra y mide 2-5 % de más.
+- Dar `--espesor` medido con calibre: además del sólido, corrige lo que agranda la perspectiva.
+- **Mirar `_revision.png` antes de usar las medidas** y contarle a la persona los `avisos`. Si el contorno no sigue la pieza, no entregar.
+- Fondo con más cosas: `foto.medir(ruta, ancho=..., zona=(x, y, ancho, alto))`. Si no encuentra la hoja, leer sus esquinas con `cuadricula` y pasarlas en `esquinas`.
+- Engranaje detectado: rehacerlo con `mecanica.engranaje(dientes, modulo, ...)`, no extruir el contorno; antes, contar los dientes en la foto.
+- Una foto no da espesor, huecos ciegos ni rosca: preguntarlos. El material es una pista por el color, no una identificación.
+- Comprobar tras cambios: `scripts/prueba_mecanica.py` y `scripts/prueba_foto.py`.
 
 ## Ciencia del planeta
 
