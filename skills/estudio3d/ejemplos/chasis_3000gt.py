@@ -17,6 +17,9 @@ from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 
 G = 1.2
+# Espesores en mm por comienzo del nombre. Los pilares centrales salen del ejemplo de la 9-129; el resto son valores típicos, no medidos. Lo que no está aquí lleva G
+GROSOR = {"Piso": .8, "Estribo exterior": 1, "Estribo interior": 1.2, "Refuerzo del estribo": 1.6, "Larguero delantero": 1.8, "Larguero trasero": 1.8, "Larguero bajo el piso": 1.8,
+          "Torre delantera": 2, "Torre trasera": 2, "Asiento de la torre": 2, "Pilar central exterior": 1.4, "Pilar central interior": 1.5}
 PIEZAS = {}   # nombre -> (vértices, triángulos, grupo)
 FORMAS = {}   # nombre -> (f, contorno, agujeros, lados), para poner después las soldaduras
 
@@ -154,6 +157,7 @@ def panel(nombre, contorno, f, agujeros=(), nervios=(), lineas=(), paso=60, g=G,
 
 def guarda(nombre, P, T, g, grupo, espejo=False, lado=None):
     """Da espesor a la chapa y la apunta; con espejo hace las dos manos."""
+    g = next((e for k, e in GROSOR.items() if nombre.startswith(k)), g)
     N = np.zeros_like(P)
     n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
     vale = np.linalg.norm(n, axis=1) > 1e-6
@@ -352,13 +356,14 @@ def piso_trasero():
     panel("Travesaño del piso trasero", b, frente, agujeros=[circ(s * y, 150, 16) for s in (1, -1) for y in (300, 640)],
           nervios=[(rr(s * 470, 150, 230, 90, 20), 10, 10) for s in (1, -1)])
     panel("Refuerzo del amarre", rr(642, 150, 78, 62, 10)(), lambda y, z: frente(y, z) + (2.6, 0, 0), agujeros=[circ(640, 150, 10)], nervios=[(rr(642, 173, 50, 9), 3)], espejo=True, grupo="refuerzo", paso=25)
-    # maletero con el hueco de la rueda de repuesto, corrido al lado derecho
+    # maletero con el hueco de la rueda de repuesto (T125/90D16), corrido al lado derecho: escalón bajo y cúpula al centro, medidos en la sección D de la lámina 3-71
     cx, cy = 2605, 48
+    CUPULA = [68, 89, 118, 154, 197, 240, 265], [478, 475, 457, 421, 393, 368, 365]
     def f2(x, y):
         r = np.hypot(x - cx, y - cy)
-        k = I(r, [296, 328], [0, 1])
-        return np.c_[x, y, z_trasero(x) * k + (1 - k) * I(r, [0, 45, 62, 165, 185], [262, 262, 238, 238, 226])]
-    aros = [circ(cx, cy, r)() for r in (328, 312, 296, 185, 165, 62, 45)]
+        k = I(r, [278, 296], [0, 1])
+        return np.c_[x, y, z_trasero(x) * k + (1 - k) * I(r, CUPULA[0], CUPULA[1])]
+    aros = [circ(cx, cy, r)() for r in (296, 278, *CUPULA[0][::-1], 45)]
     borde = [(2195, 470)] + [(x, y - 2) for x, y in zip(*YF) if x > 2250]
     panel("Piso del maletero", [(2195, -470)] + [(x, -y) for x, y in borde[1:]] + [(2950, 0)] + [(x, y - 2) for x, y in zip(*YF_DER) if x > 2250][::-1] + [(2195, 470)], f2,
           agujeros=[circ(cx, cy, 9), circ(2850, -190, 20), rr(2590, 372, 170, 140, 30)],   # la ventana, solo a la derecha (lámina 3-71)
@@ -366,10 +371,10 @@ def piso_trasero():
                    + [rr(2885, y, 90, 30) for y in (-640, -580, 620)]],
           lineas=[np.r_[a, a[:1]] for a in aros], paso=70)
     c = np.radians(np.arange(0, 360, 20))
-    perfil("Soporte de la rueda de repuesto", [[(cx + r * np.cos(a), cy + r * np.sin(a), z) for a in c] for r, z in ((38, 263.5), (22, 264), (19, 288), (10, 289))], r=.01, cerrada=True, suave=False, grupo="refuerzo", paso=30)
+    perfil("Soporte de la rueda de repuesto", [[(cx + r * np.cos(a), cy + r * np.sin(a), z) for a in c] for r, z in ((44, 479.5), (23, 480), (20, 509), (10, 510))], r=.01, cerrada=True, suave=False, grupo="refuerzo", paso=30)
     caja = lambda y, z0, z1, w: [(2080 - w, y, z1), (2090, y, z1), (2096, y, z0), (2184, y, z0), (2190, y, z1), (2200 + w, y, z1)]
     placa = lambda y, a, b, z=309: [(a, y, z), (a + 8, y, z), (a + 16, y, z), (b - 16, y, z), (b - 8, y, z), (b, y, z)]
-    M = [placa(536, 2076, 2252, 316), placa(520, 2070, 2256), placa(430, 2048, 2268), placa(366, 2046, 2270)] + [caja(y, 309, 432, 10) for y in (322, 200)]
+    M = [placa(536, 2076, 2252, 316), placa(520, 2070, 2256), placa(430, 2048, 2268), placa(366, 2046, 2270)] + [caja(y, 309, 429, 10) for y in (322, 200)]
     perfil("Travesaño trasero inferior", [[(x, -y, z) for x, y, z in q] for q in M] + M[::-1], suave=False, grupo="estructura", r=5, paso=50,
            agujeros=[punto(7, s) for s in (1, -1)] + [(2162, 0, 309, 7), (2178, -500, 309, 9), (2182, 496, 309, 9), (2101, 485, 309, 7)], nervios=[])
     # lo sujetan dos estribos de chapa, abiertos por el centro (piezas 9 de la lámina 1-20 y 3 de la 3-73)
@@ -381,14 +386,15 @@ def piso_trasero():
            agujeros=[circ(366 + y, 100 + 44, 12) for y in (-250, 0, 250)])
     perfil("Extensión del travesaño superior", [[(x + s * d, y, z + h) for x, s, z in ((2070, -1, 444), (2090, -1, 444), (2096, -1, 523), (2184, 1, 523), (2190, 1, 444), (2210, 1, 444))] for y, d, h in ((318, 2, 0), (350, 4, 1), (369, 16, 10))],
            suave=False, espejo=True, grupo="refuerzo", paso=35)
-    perfil("Travesaño de cola", [[(2820, y, 386), (2834, y, 384), (2842, y, 322), (2898, y, 322), (2906, y, 384), (2925, y, 386)]
-           for y in (-440, 0, 440)], suave=False, grupo="estructura")
+    pega = lambda x, y: (x, y, f2(np.array([x]), np.array([y]))[0, 2] - 4)   # sigue por debajo la forma del piso
+    perfil("Travesaño de cola", [[pega(2820, y), pega(2834, y), (2842, y, 322), (2898, y, 322), pega(2906, y), pega(2925, y)]
+           for y in np.linspace(-440, 440, 45)], suave=False, grupo="estructura", paso=40)
 
 
 def largueros_traseros():
     xs = [1425, 1510, 1572, 1680, 1800, 1900, 2020, 2150, 2290, 2420, 2550, 2707, 2965]
     y = S(xs, [1420, 1560, 1700, 1820, 2000, 2150, 2290, 2450, 2620, 2970], [628, 600, 592, 566, 470, 402, 402, 452, 512, 512])
-    alto = S(xs, [1420, 1560, 1640, 1800, 1980, 2080, 2190, 2310, 2420, 2640, 2700, 2950], [243, 246, 262, 326, 426, 432, 430, 396, 374, 368, 380, 382])
+    alto = S(xs, [1420, 1560, 1640, 1800, 1980, 2080, 2190, 2310, 2420, 2640, 2700, 2950], [243, 246, 262, 326, 426, 432, 430, 396, 374, 365, 377, 380])
     bajo = I(xs, [1420, 1510, 1660, 1790, 1900, 2020, 2120, 2290, 2330, 2470, 2970], [118, 132, 195, 225, 255, 306, 311, 311, 306, 280, 280])
     U = [[(x, a - 66, t), (x, a - 50, t), (x, a - 44, b), (x, a + 44, b), (x, a + 50, t), (x, a + 66, t)] for x, a, t, b in zip(xs, y, alto, bajo)]
     M = np.array([redondea(s, 8) for s in U])
