@@ -5,9 +5,8 @@ z desde la línea de referencia. Cotas y contornos: «1991 Stealth Body Repair M
 piezas 1-4 a 1-21; el Stealth comparte plataforma. Lo que el manual no acota se leyó de los dibujos (±15 mm) o es estimado:
 curvatura de los paneles, profundidad del hueco de la rueda, nervios, y espesor de chapa (1,2 en todo).
 
-    ~/.venv3d/bin/python chasis_3000gt.py SALIDA            # .blend, .glb, .json con las piezas y comprobación de cotas
+    ~/.venv3d/bin/python chasis_3000gt.py SALIDA            # .blend, .glb y carpeta para 3D Builds; siempre comprueba las cotas
 """
-import json
 import sys
 from pathlib import Path
 
@@ -736,11 +735,31 @@ def comprobar():
     return peor
 
 
+TONOS = {"exterior": "#c9cdd0", "lateral": "#aeb6bb", "frente": "#9fabb3", "piso": "#8d979d", "estructura": "#4f7391"}
+
+
+def escena():
+    """Lleva las piezas a Blender, en metros. Devuelve {nombre: objeto}. La estructura que carga va en azul."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import estudio3d as e
+    e.nueva()
+    mats = {g: e.material("acero", tono, Metallic=0, Roughness=.42) for g, tono in TONOS.items()}
+    objs = {}
+    for n, (V, F, g) in PIEZAS.items():
+        o = objs[n] = e.malla(n, (V / 1000).tolist(), F.tolist(), mats[g])
+        o.data.shade_smooth()
+        o.data.set_sharp_from_angle(angle=np.radians(28))
+    return e, objs
+
+
 if __name__ == "__main__":
     todo()
-    peor = comprobar()
+    assert comprobar() <= 5, "algún agujero de control no está donde dice el manual"
     if len(sys.argv) > 1:
         sal = Path(sys.argv[1])
         sal.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(sal / "chasis.npz", **{f"{n}|{g}|{q}": d for n, (V, F, g) in PIEZAS.items() for q, d in (("v", V.astype(np.float32)), ("f", F))})
-    assert peor <= 5, "algún agujero de control no está donde dice el manual"
+        e, objs = escena()
+        import builds3d
+        builds3d.llevar(sal / "project", objs, "Chasis 3000GT SL 1994", "stamp")
+        e.exportar_juego(sal / "chasis_3000gt.glb", list(objs.values()), max_triangulos=200_000, texturas=0)
+        e.guardar(sal / "chasis_3000gt.blend")
