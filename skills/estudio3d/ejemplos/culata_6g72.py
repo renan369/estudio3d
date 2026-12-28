@@ -278,11 +278,11 @@ def cortes(paso):
                             hacia_x(cil(19, 30), sx).translate((sx * 193, l * LEVA_Y, ALTO))]
     for l in (-1, 1):
         q["planos"].append(hacia_x(cil(13.03, 400), 1).translate((-200, l * LEVA_Y, ALTO)))
-    techo = mf.CrossSection([[(-34, 0), (34, 0), (0, 34 * TA)]])
+    techo = mf.CrossSection([[(-34 - 60 / TA, -60), (34 + 60 / TA, -60), (0, 34 * TA)]]).offset(-10, mf.JoinType.Miter).offset(10, mf.JoinType.Round, quality=96)  # cumbrera con radio 10
     for c in CILINDROS:
         q["gases"].append(cil(43, 30) ^ hacia_x(mf.Manifold.extrude(techo, 100).rotate((0, 0, 90)), 1).translate((c - 50, 0, 0)).translate((-c, 0, 0)))
         q["gases"][-1] = q["gases"][-1].translate((c, 0, 0))
-        q["seco"] += [rosca(14, 1.25, 21).rotate((180, 0, 0)).translate((c, 0, 15.5)), cil(11, 120).translate((c, 0, 36)), rosca(6, 1, 16).translate((c + 26, 0, ALTO))]
+        q["seco"] += [rosca(14, 1.25, 22.6).rotate((180, 0, 0)).translate((c, 0, 13.9)), cil(11, 120).translate((c, 0, 36)), rosca(6, 1, 16).translate((c + 26, 0, ALTO))]
         q["seco"] += [cil(1.6, 14).translate((c + sx * 21, y0, 80)) for sx in (-1, 1) for y0 in (-9, 9)]
     q["gases"].append(malla_de(paso, dconductos, 70).trim_by_plane((0, 0, 1), 0.5))
     for c, sx, l in VALVULAS:
@@ -401,8 +401,9 @@ def distribucion(salida=-1):
         _, rc, rs, rp, lg, lv = LADOS[l]
         pon = lambda m, s: a_lo_largo(m, a + d * s, d)
         margen = 1.0 if l < 0 else 1.5
-        p["valvulas"].append(pon(cil(rc, margen) + cil(rc, 3.2, rc - 3.2).translate((0, 0, margen)) + cil(rc - 3.2, 9, 3.28).translate((0, 0, margen + 3.2)) + cil(3.28, lv), 0) if l < 0 else
-                             pon(cil(rc, margen) + cil(rc, 3.2, rc - 3.2).translate((0, 0, margen)) + cil(rc - 3.2, 9, 3.27).translate((0, 0, margen + 3.2)) + cil(3.27, lv), 0))
+        rv = 3.28 if l < 0 else 3.27
+        hueco = cil(9, 1.6, n=48).translate((0, 0, -1)) if l < 0 else mf.Manifold.sphere(24, 96).translate((0, 0, -21.6))  # admisión: rebaje plano; escape: copa
+        p["valvulas"].append(pon(cil(rc, margen) + cil(rc, 3.2, rc - 3.2).translate((0, 0, margen)) + cil(rc - 3.2, 9, rv).translate((0, 0, margen + 3.2)) + cil(rv, lv) - hueco, 0))
         p["asientos"].append(pon(cil(rs, 5) - cil(rp, 20).translate((0, 0, -5)) - cil(rc + 1.05, 4.25, rc - 3.2).translate((0, 0, margen - 1)) - cil(rc + 1.05, 6).translate((0, 0, margen - 6.9)), 1))
         p["guias"].append(pon(cil(6.04, lg) - cil(3.31, lg + 2).translate((0, 0, -1)), 71 - lg))
         p["platillos"].append(pon(cil(13.6, 1.6) - cil(6.2, 3).translate((0, 0, -1)), MUELLE + 0.05))
@@ -441,9 +442,12 @@ def distribucion(salida=-1):
             fin = abs(x0) > 150
             w = 12 if fin else 9.5
             d, h, largo = TORNILLO_TAPA[fin]
-            t = mf.Manifold.cube((2 * w, 53, 11), True).translate((0, 0, 5.5)) + hacia_x(cil(23.5 if fin else 19.5, 2 * w), 1).translate((-w, 0, 0))
+            alto = 23.5 if fin else 19.5
+            perfil = mf.CrossSection([[(-26.5, 0), (26.5, 0), (26.5, 11), (11.5, 11), (9.5, alto), (-9.5, alto), (-11.5, 11), (-26.5, 11)]])
+            t = mf.Manifold.extrude(perfil, 2 * w).transform(np.array([[0, 0, 1, -w], [1, 0, 0, 0], [0, 1, 0, 0]], float))
+            t -= cil(5, 2, n=3).rotate((0, 0, 90 - 90 * salida)).translate((0, 0, alto - 0.7))  # la flecha que apunta a las poleas
             if fin:
-                t += hacia_x(cil(23.5, 27), np.sign(x0))
+                t += hacia_x(cil(alto, 17), np.sign(x0)).translate((np.sign(x0) * 10, 0, 0))
             t = t.trim_by_plane((0, 0, 1), 0.05) - hacia_x(cil(13.03, 60), 1).translate((-30, 0, 0))
             if fin:
                 t -= hacia_x(cil(19, 20), np.sign(x0)).translate((np.sign(x0) * 13, 0, 0))
@@ -479,8 +483,8 @@ def piezas(paso=1.3, salida=-1):
 VISTAS = {"marcas": (1.0, 0.15, 0.25), "arriba": (-0.62, -0.02, 1.0), "extremo": (-1.0, -0.12, 0.22), "poleas": (-1.0, 0.75, 0.6), "escape": (-0.45, 1.0, 0.3), "admision": (0.5, -1.0, 0.35),
           "abajo": (-0.25, 0.0, 1.0), "circuitos": (-0.7, -0.75, 0.55), "sola": (-0.62, -0.5, 1.0)}
 ACERO, NEGRO, OSCURO, LATON = ("acero", "#c4c2bc", 0.28), ("acero", "#3a3632", 0.45), ("acero", "#6d6257", 0.42), ("laton", "#a5946a", 0.45)
-MATERIAL = {"retenes": ("goma", "#17171a", 0.6), "valvulas": OSCURO, "asientos": ACERO, "guias": LATON, "muelles": NEGRO, "platillos": NEGRO, "taques": ACERO, "balancines": OSCURO,
-            "arboles": ACERO, "tapas_leva": ("acero", "#a8a8a4", 0.45), "tornillos": NEGRO, "tornillos_culata": NEGRO, "esparragos": OSCURO, "tapones": LATON, "pasadores": ACERO}
+MATERIAL = {"retenes": ("goma", "#17171a", 0.6), "valvulas": ("acero", "#a19c94", 0.35), "asientos": ACERO, "guias": LATON, "muelles": NEGRO, "platillos": NEGRO, "taques": ACERO, "balancines": OSCURO,
+            "arboles": ACERO, "tapas_leva": ("acero", "#8f8f8b", 0.6), "tornillos": NEGRO, "tornillos_culata": NEGRO, "esparragos": OSCURO, "tapones": LATON, "pasadores": ACERO}
 
 
 def main(carpeta="salida/culata_6g72", muestras=128, paso=1.3, *vistas):
