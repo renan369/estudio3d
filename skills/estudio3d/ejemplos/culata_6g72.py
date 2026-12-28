@@ -480,7 +480,7 @@ VISTAS = {"marcas": (1.0, 0.15, 0.25), "arriba": (-0.62, -0.02, 1.0), "extremo":
           "abajo": (-0.25, 0.0, 1.0), "circuitos": (-0.7, -0.75, 0.55), "sola": (-0.62, -0.5, 1.0)}
 ACERO, NEGRO, OSCURO, LATON = ("acero", "#c4c2bc", 0.28), ("acero", "#3a3632", 0.45), ("acero", "#6d6257", 0.42), ("laton", "#a5946a", 0.45)
 MATERIAL = {"retenes": ("goma", "#17171a", 0.6), "valvulas": OSCURO, "asientos": ACERO, "guias": LATON, "muelles": NEGRO, "platillos": NEGRO, "taques": ACERO, "balancines": OSCURO,
-            "arboles": ACERO, "tapas_leva": ("acero", "#7a6a5c", 0.5), "tornillos": NEGRO, "tornillos_culata": NEGRO, "esparragos": OSCURO, "tapones": LATON, "pasadores": ACERO}
+            "arboles": ACERO, "tapas_leva": ("acero", "#a8a8a4", 0.45), "tornillos": NEGRO, "tornillos_culata": NEGRO, "esparragos": OSCURO, "tapones": LATON, "pasadores": ACERO}
 
 
 def main(carpeta="salida/culata_6g72", muestras=128, paso=1.3, *vistas):
@@ -511,7 +511,7 @@ def montar(m, l):
 def motor(carpeta="salida/culata_6g72", muestras=64, paso=1.3):
     """Las dos culatas sobre el bloque: la misma fundición, con los árboles saliendo hacia la distribución (-x) en ambas."""
     partes = b.piezas(float(paso))
-    hierro, propio = partes["bloque"][0], {"bloque": ("mate", "#4a4541", 0.6)}
+    hierro, propio = partes["bloque"][0], {n: ("mate", "#4a4541", 0.6) for n in ("bloque", "bancada", "soporte_sensor")}
     for l in (-1, 1):
         for n, (m, crudos) in piezas(float(paso), -l).items():
             m = montar(m, l)
