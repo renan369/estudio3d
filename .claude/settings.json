@@ -1,4 +1,12 @@
 {
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": { "source": "github", "repo": "DietrichGebert/ponytail", "ref": "v5.4.0" }
+    }
+  },
+  "enabledPlugins": {
+    "ponytail@ponytail": true
+  },
   "permissions": {
     "allow": [
       "Bash(uv pip install --python ~/.venv3d/bin/python -r skills/estudio3d/scripts/requirements.txt)",
