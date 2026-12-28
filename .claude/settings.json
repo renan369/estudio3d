@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv pip install --python ~/.venv3d/bin/python -r skills/estudio3d/scripts/requirements.txt)",
+      "Bash(~/.venv3d/bin/python skills/estudio3d/scripts/prueba_*.py)",
+      "Bash(~/.venv3d/bin/python skills/optimizar/scripts/tiempos.py)",
+      "Bash(~/.venv3d/bin/python skills/optimizar/scripts/tiempos.py *)",
+      "Bash(~/.venv3d/bin/python /tmp/antes/skills/optimizar/scripts/tiempos.py --guardar)",
+      "Bash(git fetch origin)",
+      "Bash(git worktree add /tmp/antes *)",
+      "Bash(git worktree remove /tmp/antes)",
+      "Bash(git add skills/*)",
+      "Bash(git commit *)",
+      "Bash(git push origin claude/optimizar-auto)",
+      "Bash(git push -u origin claude/optimizar-auto)"
+    ]
+  }
+}
