@@ -4,7 +4,8 @@ Uso: python culata_6g72.py [carpeta] [muestras] [paso_mm] [vistas...]   (la vist
 Ejes de la bancada de motor_6g72: x a lo largo, y a lo ancho (admisión en -y, el valle), z desde la cara de junta.
 Del manual: altura 132, apoyos de leva 26, altura de leva 34,91 (desde 1993), guías, asientos y válvulas.
 De las fotos, enderezadas con los 8 tornillos: contorno, cámaras, inclinación de válvulas, levas y apoyos.
-Estimado: camisa de agua, galerías de aceite, forma interior de los conductos y caras laterales.
+Del corte y del esquema de engrase del manual (11E-7 y 11E-11): recorrido de las galerías de aceite.
+Estimado: camisa de agua, diámetros de aceite, forma interior de los conductos y caras laterales.
 """
 import math
 import sys
@@ -27,6 +28,7 @@ APOYOS = CILINDROS + (-180.0, 180.0)
 LADOS = {-1: (16.5, 17.3, 18.0, 13.5, 45.5, 106.28), 1: (17.5, 15.3, 16.5, 12.0, 50.5, 105.4)}
 TAQUE = (27.0, 114.0)                      # y, z de la rótula del taqué hidráulico
 GALERIA_Z, CRUCE_X = 82.0, -67.3         # las galerías salen por los tapones Allen de los extremos
+GALERIA_LEVA = (87.0, 90.0)                # y, z de la galería de los apoyos de leva, por la pared exterior (manual, 11E-11)
 OREJAS = (-33.0, 33.0)                     # y de las dos ventanas del extremo x=181
 # las fotos se midieron con 105 entre cilindros: lo de en medio se estira a 108 y los extremos se quedan
 estira = lambda x: x * 108 / 105 if abs(x) < 160 else x
@@ -151,6 +153,8 @@ def fundir(paso):
         col(x0, 0, 13, 30, 70)
     for x0 in DRENAJES:
         col(x0, 62, 12.5, 0, 56)
+    for l in (-1, 1):  # nervio de la galería de los apoyos
+        mas(lambda p: dbarra(p, (-181, l * GALERIA_LEVA[0], GALERIA_LEVA[1]), (181, l * GALERIA_LEVA[0], GALERIA_LEVA[1]), 7, 2), 5)
     # cruce de aceite de lado a lado y subida desde el bloque
     mas(lambda p: dcaja(p, (CRUCE_X, -15, 68), (5.5, 52, 20), 3), 4)
     mas(lambda p: dbarra(p, (-54, -60, 0), (CRUCE_X, -60, GALERIA_Z), 6), 5)
@@ -318,13 +322,16 @@ def cortes(paso):
         q["seco"] += [hacia_x(rosca(8, 1.25, 11), sx).translate((sx * 188, y0, z0)) for y0, z0 in EXTREMO[sx] if z0 != GALERIA_Z]
         q["planos"] += [hacia_x(cil(9.5, 20), sx).translate((sx * 188, y0, z0)) for y0, z0 in EXTREMO[sx] if z0 > 94 or z0 < 24]
         q["aceite"] += [hacia_x(rosca(12, 1.25, 10), sx).translate((sx * 188, l * TAQUE[0], GALERIA_Z)) for l in (-1, 1)]
-    # aceite: sube del bloque, cruza la culata y llena las dos galerías, los taqués y los apoyos
+    # aceite: sube del bloque, cruza la culata, llena las dos galerías de taqués y, por el extremo +x, las dos de los apoyos de leva
     q["aceite"] += [tubo((-54, -60, -3), (CRUCE_X, -60, GALERIA_Z), 2), cil(2, 90).rotate((90, 0, 0)).translate((CRUCE_X, 28, GALERIA_Z))]
     for l in (-1, 1):
         q["aceite"].append(hacia_x(cil(3, 366), 1).translate((-183, l * TAQUE[0], GALERIA_Z)))
+        yl, zl = l * GALERIA_LEVA[0], GALERIA_LEVA[1]
+        # shortcut: el taladro acaba ciego dentro de la pieza; añadir su tapón si aparece una foto que lo enseñe
+        q["aceite"] += [hacia_x(cil(3, 361), 1).translate((-180.5, yl, zl)), tubo((177.5, l * TAQUE[0], GALERIA_Z), (177.5, yl, zl), 2)]
         # sube al apoyo por debajo de la punta del tornillo de la tapa
-        q["aceite"] += [tubo((x0 if abs(x0) < 150 else np.sign(x0) * 177.5, l * TAQUE[0], GALERIA_Z), (x0, l * LEVA_Y, 97), 1.7) +
-                        cil(1.7, 24).translate((x0, l * LEVA_Y, 96)) for x0 in APOYOS]
+        q["aceite"] += [tubo((x0, yl, zl), (x0, l * LEVA_Y, 97), 1.7) +
+                        cil(1.7, 24).translate((x0, l * LEVA_Y, 96)) for x0 in CILINDROS + (-173.0, 173.0)]
         for x0 in APOYOS:
             d, h, largo = TORNILLO_TAPA[abs(x0) > 150]
             q["seco"] += [rosca(d, h, largo - 9).translate((x0, l * LEVA_Y + dy, ALTO)) for dy in (-20, 20)]

@@ -25,6 +25,7 @@ TORNILLOS_CARTER = (-164, -79, 7, 91, 167)
 HUECOS_CARTER = [(-56, -82, 4.5), (52, -82, 4.5), (-56, 81, 4.5), (52, 81, 4.5), (-121, -114, 7), (143, -112, 7), (150, 114, 7)]  # x, y, radio
 C30, S30 = math.cos(math.radians(30)), 0.5
 DRENAJES, GAPS, EXTREMOS = (-68.0, 41.0, 153.0), HUECOS[1:3], HUECOS[::3]
+AXIAL = 42.0                               # radio de las arandelas axiales del apoyo n.º 3 (estimado)
 ASIENTO = 51.5                             # semiancho del asiento de cada sombrerete
 # resaltes laterales por lado: x, z, radio, hasta |y|, radio del agujero
 LATERAL = {1: [(-168, 16, 9, 126, 4.2), (-121, 24, 10, 124, 4.2), (-98, 36, 14, 124, 0), (-82, 18, 10, 125, 4.2),
@@ -380,7 +381,7 @@ def cortes_bancada(l):
     camisas = anillo(107.7) + anillo(90).trim_by_plane((0, 1, 0), 0)
     camisas -= mf.Manifold.batch_boolean([sube(cil(r + 6.8, 130), x, 0, 80) for x in CILINDROS] +
                                          [sube(cil(9.5 if x in GAPS or y > 0 else 10.6, 130), x, y, 80) for x in GAPS + EXTREMOS for y in (-TY, TY)], mf.OpType.Add)
-    camisas = camisas.trim_by_plane((1, 0, 0), -161)   # por ese extremo la pared del cilindro llega casi a la cara del bloque
+    camisas = camisas.trim_by_plane((1, 0, 0), -158.5)   # por ese extremo la pared del cilindro llega casi a la cara del bloque
     camisas -= mf.Manifold.cube((22, 140, 40)).translate((-171, -70, 78))   # pared detrás de la bomba de aceite
     if l > 0:                                         # machones de los tornillos de la boca de agua
         camisas -= mf.Manifold.batch_boolean([hacia_x(cil(7.5, 30), 1).translate((-170, BOCA_U + a * C30 - h * S30, 155 + a * S30 + h * C30)) for a, h in PLACA_AGUA], mf.OpType.Add)
@@ -417,6 +418,7 @@ def cortes_centro():
     planos += [caja((-F - 1, -ASIENTO, -30), (BANCADAS[0], ASIENTO, 0)), caja((BANCADAS[3], -ASIENTO, -30), (F + 1, ASIENTO, 0))]
     planos.append(hacia_x(cil(COJINETE / 2, LARGO + 40), 1).translate((-F - 20, 0, 0)))
     planos.append(hacia_x(cil(46, 14), 1).translate((F - 12, 0, 0)))
+    planos += [hacia_x(cil(AXIAL + 1, 6), 1).translate((BANCADAS[2] + x, 0, 0)) for x in (10, -16)]  # asiento de las arandelas axiales
     # galería principal con sus dos bocas roscadas, bajada a cada bancada y entrada desde la bomba
     boca = rosca(16, 1.5, 14)
     aceite = [hacia_x(cil(7, LARGO + 10), 1).translate((-F - 5, 0, GALERIA))] + \
@@ -497,13 +499,17 @@ def bloque(paso=1.3):
 
 
 def casquillos():
-    """Medios cojinetes superiores, con ranura y agujero de aceite."""
+    """Medios cojinetes superiores, con ranura y agujero de aceite, y las dos arandelas axiales del apoyo n.º 3 (manual, 11E-119)."""
     s = []
     for x in BANCADAS:
         c = hacia_x(cil(COJINETE / 2 - 0.02, 19), 1) - hacia_x(cil(MUNON / 2, 40), 1).translate((-10, 0, 0))
         c -= hacia_x(cil(MUNON / 2 + 1, 3.2), 1).translate((7.9, 0, 0))
         c -= mf.Manifold.cube((60, 100, 60), True).translate((0, 0, -30))
         s.append((c - cil(3, 60).translate((9.5, 0, 5))).translate((x - 9.5, 0, 0)))
+    for l in (-1, 1):  # las ranuras de aceite miran hacia fuera, al cigüeñal
+        a = cil(AXIAL, 1.95) - cil(MUNON / 2 + 2.3, 9).translate((0, 0, -3)) - mf.Manifold.cube((99, 99, 9), True).translate((49.5, 0, 0))
+        a -= mf.Manifold.batch_boolean([mf.Manifold.cube((30, 3.5, 2)).translate((MUNON / 2, -1.75, 1.35)).rotate((0, 0, g)) for g in (150, 210)], mf.OpType.Add)
+        s.append(hacia_x(a if l > 0 else a.mirror((1, 0, 0)), l).translate((BANCADAS[2] + l * 10.02, 0, 0)))
     return mf.Manifold.batch_boolean(s, mf.OpType.Add)
 
 
