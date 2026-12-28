@@ -4,6 +4,7 @@ import time
 from pathlib import Path
 
 import bpy
+import bmesh  # solo existe después de importar bpy
 import build123d as cad
 import estudio3d as e
 
@@ -23,6 +24,26 @@ with tempfile.TemporaryDirectory() as t:
 
     # modelado: la resta quita material
     e.nueva()
+    for letras in ("B", "8", "MOTOR", "Año"):  # las letras deben ser macizas: si no, el corte borra la pieza
+        for operacion, signo in ((e.restar, -1), (e.unir, 1)):
+            c = operacion(e.caja("placa", (2, .2, 1), bisel=0), e.texto("letra", letras, .4, .08, pos=(0, -.1, -.15)))
+            m = bmesh.new()
+            m.from_mesh(c.data)
+            cambio = (m.calc_volume() - .4) * signo
+            m.free()
+            assert 0 < cambio < .02, (letras, cambio)
+            bpy.data.objects.remove(c)
+    roto = e.texto("roto", "B", .4, .08, pos=(0, -.1, -.15))  # como venía de Blender: cada cara suelta
+    m = bmesh.new()
+    m.from_mesh(roto.data)
+    bmesh.ops.split_edges(m, edges=[a for a in m.edges if a.calc_face_angle(0) > .5])
+    m.to_mesh(roto.data)
+    m.free()
+    try:
+        c = e.restar(e.caja("placa", (2, .2, 1), bisel=0), roto)
+        raise SystemExit("borró la pieza sin avisar")
+    except ValueError:
+        e.nueva()
     c = e.restar(e.caja("c", bisel=0), e.cilindro("h", 0.2, 2, bisel=0))
     assert len(c.data.polygons) > 6
     # MANIFOLD corta mal, sin avisar, mallas abiertas o del revés: esas deben ir por EXACT

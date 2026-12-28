@@ -312,6 +312,13 @@ def texto(nombre, contenido, alto=0.5, fondo=0.08, mat=None, pos=(0, 0, 0), rot=
     if fuente:
         d.font = bpy.data.fonts.load(str(Path(fuente).resolve()))
     bpy.ops.object.convert(target="MESH")
+    # Blender deja las caras de las letras sin unir; así, `restar` y `unir` podían borrar la pieza entera sin avisar
+    b, malla = bmesh.new(), bpy.context.object.data
+    b.from_mesh(malla)
+    bmesh.ops.remove_doubles(b, verts=b.verts, dist=alto * 1e-6)
+    b.to_mesh(malla)
+    b.free()
+    malla["texto"] = True
     return _listo(nombre, mat, pos, rot)
 
 
@@ -342,15 +349,34 @@ def _maciza(o):
     return alturas @ _leer(caras, "area") > 0  # volumen con signo
 
 
+def _volumen(o):
+    b = bmesh.new()
+    b.from_mesh(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data)
+    v, abierta = abs(b.calc_volume() * o.matrix_world.determinant()), any(a.is_boundary for a in b.edges)
+    b.free()
+    return v, abierta
+
+
 def _booleana(o, otro, operacion):
     m = o.modifiers.new(operacion, "BOOLEAN")
     m.operation, m.object = operacion, otro
     m.show_viewport = False  # para que `_maciza` vea la pieza sin cortar
-    m.solver = "MANIFOLD" if _maciza(o) and _maciza(otro) else "EXACT"  # EXACT admite mallas abiertas, pero es lento
+    maciza = _maciza(o)
+    m.solver = "MANIFOLD" if maciza and _maciza(otro) else "EXACT"  # EXACT admite mallas abiertas, pero es lento
+    antes, tope = np.ptp(np.array(o.bound_box), 0), None
+    if m.solver == "EXACT" and maciza and operacion == "DIFFERENCE" and (otro.data.get("texto") or not _volumen(otro)[1]):
+        # una lámina abierta sí puede cortar la pieza en dos; un texto, no
+        caja_otro = np.ptp(np.array(otro.bound_box), 0).prod() * abs(otro.matrix_world.determinant())
+        tope = _volumen(o)[0] * 0.999 - caja_otro  # lo mínimo que puede quedar
     m.show_viewport = True
     _activar(o)
     for nombre in [x.name for x in o.modifiers]:  # en orden, para respetar biseles previos
         bpy.ops.object.modifier_apply(modifier=nombre)
+    # EXACT borra la pieza, sin avisar, si alguna malla está rota
+    encogio = operacion == "UNION" and (np.ptp(np.array(o.bound_box), 0) < antes * 0.99 - 1e-6).any()
+    if not o.data.polygons or encogio or (tope is not None and _volumen(o)[0] < tope):
+        raise ValueError(f"{operacion}: «{o.name}» se perdió al combinarla con «{otro.name}»: malla rota o, al restar, "
+                         "herramienta que la cubre entera. Si es un texto, probar otra fuente")
     bpy.data.objects.remove(otro)
     return o
 
