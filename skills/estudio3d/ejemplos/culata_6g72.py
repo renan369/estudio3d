@@ -63,6 +63,16 @@ def asiento(c, sx, l):
     return np.array([c + sx * VALVULA_X, l * y, (34 - y) * TA - ASOMA / CA])
 
 
+# x, z de los machones del costado de escape donde se atornilla el tirante delantero del pleno (foto del motor por el lado de la dirección)
+TIRANTE = [(103, 86), (68, 86)]
+
+
+def machones_tirante():
+    """Los dos machones que se suman a la culata y sus roscas."""
+    en = lambda m, y0: mf.Manifold.batch_boolean([m.rotate((-90, 0, 0)).translate((x0, y0, z0)) for x0, z0 in TIRANTE], mf.OpType.Add)
+    return en(cil(9, 12, n=48), 94), en(rosca(8, 1.25, 11), 106)
+
+
 def eje(l):
     return np.array([0, l * SA, CA])
 
@@ -388,7 +398,8 @@ def culata(paso):
     corte = mf.Manifold.batch_boolean(sum(q.values(), []), mf.OpType.Add).as_original()
     # oreja roscada que baja de la cara de junta, por delante del bloque
     oreja = (hacia_x(cil(8.5, 13.4), 1).translate((176.6, 2, 2)) - hacia_x(rosca(8, 1.25, 12), 1).translate((190, 2, 2))).as_original()
-    s = sorted((cuerpo - crudo - corte + oreja).decompose(), key=lambda t: -t.volume())
+    mas, menos = machones_tirante()
+    s = sorted((cuerpo - crudo - corte + oreja + mas.as_original() - menos.as_original()).decompose(), key=lambda t: -t.volume())
     suelto = [(round(t.volume()), [round(v) for v in t.bounding_box()]) for t in s[1:] if t.volume() > 1]
     assert not suelto, f"queda material suelto: {suelto[:6]}"
     return s[0], {cuerpo.original_id(), crudo.original_id()}

@@ -99,8 +99,9 @@ def anticongelante(relleno):
     valle = e.manguera([tuple(p) for p in tubo], 14.7, 32, 6)
     mangas = une([e.manguera(p, r, 28, 9) for p, r in ((e.ALTA[2:-1], 16.8), (e.BAJA[2:-1], 18.8))])
     r = e.radiador()[0]
-    mangas -= r["manguera_alta"] + r["manguera_baja"] + r["radiador"]
-    valle -= x.piezas("agua")["tubo_agua"][0]
+    agua = x.piezas("agua")
+    mangas -= r["manguera_alta"] + r["manguera_baja"] + r["radiador"] + agua["cuello_agua"][0]
+    valle -= agua["tubo_agua"][0]
     limpia = lambda m: une([k for k in m.decompose() if k.volume() > 5e3])
     return limpia(camisas), limpia(valle), limpia(mangas), e.agua_radiador(), relleno
 

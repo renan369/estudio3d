@@ -1,0 +1,19 @@
+import sys; modo=sys.argv[1]; sys.argv=['x','exterior','nada']
+W='/tmp/claude-0/s/708635598212/scratchpad'
+src=open(W+'/nuevo_stl.py').read(); exec(src[:src.index("if sys.argv[1]=='exterior'")]); S=S.parent/'stl4'
+import trimesh, electrico_6g72 as el, fluidos_6g72 as fl
+if modo=='pleno':
+    P=x.pleno()[0]; [sale(n,P[n][0],30000) for n in('pleno','tirante_pleno')]
+elif modo=='bobina':
+    P=x.encendido()[0]; [sale(n,P[n][0],24000) for n in('bobina','soporte_bobina','capuchones','cables_bujia')]
+elif modo=='torn':
+    P=x.piezas(); sale('tornillos_exterior',P['tornillos_exterior'][0])
+elif modo=='fluid':
+    P=fl.piezas(); [sale(n,P[n],22000) for n in P]
+elif modo=='frente':
+    g=trimesh.load(W+'/stl3/culata.stl'); g.merge_vertices(); g=mf.Manifold(mf.Mesh(g.vertices.astype(np.float32),g.faces.astype(np.uint32))); print(g.status())
+    print(g.num_tri()); mas,menos=[c.montar(q,1) for q in c.machones_tirante()]; k=(g+mas-menos).as_original(); print('trozos',[round(q.volume()) for q in k.decompose()]); k=k.to_mesh(); b.guardar_stl(S/'culata.stl',k.vert_properties[:,:3],k.tri_verts); print('culata',g.num_tri(),len(k.tri_verts))
+elif modo=='serv':
+    P=el.servicios()[0]; [sale(n,P[n],16000) for n in ('mazo','cable_positivo')]
+elif modo=='elec':
+    P=el.piezas(); [sale(n,P[n],16000) for n in P if n!='panal_radiador']
