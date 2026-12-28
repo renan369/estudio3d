@@ -3,10 +3,16 @@ W='/tmp/claude-0/s/708635598212/scratchpad/'; M=sys.argv[1]
 s=open(M+'/main.asm.txt').read(); import re
 U=dict(re.findall(r'  use (\w+) = part\("(\w+)\.part"\)',s))
 CIL=json.load(open(W+'anima.json'))['marcos']
-VER='''bloque culata culata_2 tapa_valvulas tapa_valvulas_2 bancada carter tapas_de_leva tapas_de_leva_2 multiple_inferior pleno tapa_pleno protector protector_2 escape escape_2 radiador panal_radiador marco_ventilador ventilador rotulo_pleno tornillos_exterior tornillos_cubiertas tirante_pleno tapones_agua junta junta_2 guia_varilla esparragos esparragos_2 tapon_aceite tornillos tornillos_2 manguera_alta manguera_baja rieles'''.split()
+VER='''bloque culata culata_2 tapa_valvulas tapa_valvulas_2 bancada carter tapas_de_leva tapas_de_leva_2 multiple_inferior pleno tapa_pleno protector protector_2 escape escape_2 radiador panal_radiador marco_ventilador ventilador rotulo_pleno tornillos_exterior tornillos_cubiertas tirante_pleno tapones_agua junta junta_2 esparragos esparragos_2 manguera_alta manguera_baja rieles'''.split()
 VER=[v for v in VER if v in U]
-FUERA=[v for v in U if re.match(r'(correa|segmentos|casquillos|valvulas|leva|biela|piston|ciguenal|rotor|pinon|ventilador|llave|volante|tapa_embrague|prensa|diafragma)',v)]
-assert len(FUERA)<=100,len(FUERA)
+# todo lo que se mueve: si alguna pieza queda sin eximir, roza con sus vecinas, pesa 4 veces más y puede trabarse
+par={c:(q,t) for t,q,c in re.findall(r'joint \w+ = (\w+)\((\w+)\.\w+, (\w+)\.',s)}
+def mueve(n):
+    while n in par:
+        if par[n][1]!='fixed': return True
+        n=par[n][0]
+FUERA=[n for n in par if mueve(n)]
+assert 60<len(FUERA)<=100,len(FUERA)
 fase=lambda n:f'mod(giro + {(40-120*(n-1))%720}, 720)'
 XC={n:x for n,x,l in ((1,-129,1),(2,-89,-1),(3,-21,1),(4,19,-1),(5,87,1),(6,127,-1))}
 import math
@@ -14,7 +20,7 @@ props={}
 for n,x in XC.items():
     l=1 if n%2 else -1; y,z=l*(.5*205),.866*205
     props[f'fuego_{n}']={"on":"bloque","at":[f"{x} mm",f"{y:.1f} mm",f"{z:.1f} mm"],"ghost":True,"opacity":0,"shapes":[{"ball":"34 mm","finish":"glow","color":"#ff8a2a"}]}
-loop={"giro":"vuelta / 1 deg","arrancando":"lit * (held(lit) < 2 s)","marchando":"lit * (held(lit) > 2 s)","ritmo":"smooth(if(arrancando, 8, marchando * lento), 0.4 s)"}
+loop={"giro":"vuelta / 1 deg","arrancando":"lit * (held(lit) < 2 s)","marchando":"lit * (held(lit) > 2 s)","ritmo":"smooth(if(arrancando, 18, marchando * lento), 0.3 s)"}
 for n in XC: loop[f'f{n}']=fase(n)
 sal=[{"motor":"marcha","speed":"ritmo * 6 deg/s","most":"200 N·m"},
  {"motor":"gira_llave","to":"90 deg * lit","speed":"200 deg/s","most":"1 N·m"},
@@ -27,16 +33,17 @@ for n in XC:
     sal.append({"change":f"fuego_{n}","opacity":f"0.9 * marchando * (f{n} < 70)"})
 marca=lambda t,p,txt,w:{"mark":t,"at":p,"text":txt,"when":w}
 sal+=[marca("Motor de arranque",["arranque","60 mm","-139 mm","-62 mm"],"su piñón empuja el volante","arrancando"),
+ marca("Motor",["tapa_valvulas","-20 mm","180 mm","330 mm"],"ENCENDIDO","marchando"),
  marca("Pistón 1",["piston_1",0,0,"30 mm"],"rojo: explosión · gris: escape · azul: admisión · amarillo: compresión","marchando")]
 abre=lambda o,t,b:[{"t":t,"for":"0.5 s","change":v,"opacity":o if v in('bloque','culata','culata_2') else o*.3 if o<1 else 1,**({"button":b} if i==0 else {})} for i,v in enumerate(VER)]
 base={"title":"Try it","show":"world","format":"4.160","physics":8,"result":"illustrated","dark":True,
  "about":"Mecanismo real en cámara lenta. Sonido, fuego y colores son ilustración; no se calcula la combustión.",
  "design":{"fixed":True,"captive":["all"],"flexible":FUERA,"standIns":{v:[] for v in U}},
  "camera":{"from":["-40 deg","22 deg"],"at":["20 mm",0,"60 mm"],"span":"1250 mm"}}
-base["scenes"]=[{"title":"Enciende el motor","duration":"9 s","expect":["design stays upright"],"inputs":[],"props":props,
- "sliders":[{"name":"Cámara lenta","id":"lento","range":[3,30],"value":14,"step":1,"unit":"vueltas/min"},{"name":"Revoluciones reales","id":"rpm","range":["700 rpm","6500 rpm"],"value":"900 rpm","step":"100 rpm","shownAs":"spin (rpm)"}],
+base["scenes"]=[{"title":"Enciende el motor","duration":"10 s","expect":["design stays upright"],"inputs":[],"props":props,
+ "sliders":[{"name":"Cámara lenta","id":"lento","range":[5,55],"value":30,"step":1,"unit":"vueltas/min"},{"name":"Revoluciones reales","id":"rpm","range":["700 rpm","6500 rpm"],"value":"900 rpm","step":"100 rpm","shownAs":"spin (rpm)"}],
  "electronics":{"sensors":{"vuelta":{"joint":"marcha"}},"loop":loop,"outputs":sal},
- "steps":[{"t":"0.5 s","for":"0.1 s","set":"lit","to":1,"button":"Gira la llave"}]+abre(.08,"1 s","Ver por dentro")+abre(1,"8 s","Cerrar el motor")+[{"t":"8.6 s","for":"0.1 s","set":"lit","to":0,"button":"Apaga"}]}]
+ "steps":[{k:v for k,v in e.items() if k!='button'} for e in abre(.08,0,"")]+[{"t":"1 s","for":"0.1 s","set":"lit","to":1,"button":"Enciende el motor"}]+abre(1,"7 s","Cerrar el motor")+abre(.08,"8 s","Ver por dentro")+[{"t":"9 s","for":"0.1 s","set":"lit","to":0,"button":"Apaga"}]}]
 import struct,glob,numpy as np
 def centro(n):
     a=U[n]; f=W+'stla/'+a+'.stl'; 
