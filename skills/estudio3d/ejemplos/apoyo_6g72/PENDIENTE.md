@@ -28,6 +28,8 @@ Sin resolver: sitio del filtro y su soporte, estimados. El agujero (-116, 41) de
 Comparado con las fotos (28-12-2026) y corregido: salida de agua hacia el otro lado, orejas de la brida de escape, letras y rombos solo en la tapa derecha, rótulo del pleno, soporte del filtro, polea de la bomba, sellos rojos de los rodillos. Sin resolver: cárter de una o de dos piezas (las fotos muestran los dos).
 `fluidos_6g72.py`: aceite (3,7 l en el cárter) y anticongelante (6,2 l: camisas, tubo, mangueras y radiador; falta el de las culatas) y depósito de reserva. Nivel y reserva estimados.
 `enciende_6g72.py` + `pagina_6g72.html`: página ligera (9 MB) que enciende el motor completo con un botón. El 3D Builds pesa mucho más y el usuario dijo que ahí no enciende; causa sin confirmar.
+`fluidos_6g72.py` también llena los conductos a presión (11E-11) hasta los cinco apoyos de cada árbol de levas; `sonido_6g72.py` hace el arranque y la marcha.
+`visor_6g72.html`: visor suelto de .glb/.gltf (acabados, despiece, rayos X, nombre al tocar). `exporta_glb_6g72.py` hace el .glb con `motor.json` y las poses de `apoyo_6g72/poses.js`.
 `apoyo_6g72/cambia.py` saca los STL ligeros de lo corregido y `choca4.py` los cruza con todo el motor.
 
 ## Estimado, sin dato de fábrica

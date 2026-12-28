@@ -16,7 +16,7 @@ import culata_6g72 as cu
 import electrico_6g72 as e
 import exterior_6g72 as x
 import motor_6g72_fundido as b
-from motor_6g72_fundido import cil
+from motor_6g72_fundido import cil, hacia_x
 from tren_6g72 import barra, une
 
 NIVEL = -88.0                                          # superficie del aceite, justo debajo de los contrapesos
@@ -53,6 +53,46 @@ def reserva():
     return bot - man, man, e.caja(x1 + 3.1, x2 - 3.1, y1 + 3.1, y2 - 3.1, z1 + 3.1, z2 - 45, 8)
 
 
+def presion():
+    """El aceite a presión del manual (11E-11): galería principal, bajadas a las bancadas, subida a cada culata, taqués y los cinco apoyos de cada árbol de levas.
+    En los apoyos centrales asoma un anillo de aceite a cada lado de la tapa."""
+    cabeza = une(cu.cortes(1.3)["aceite"])
+    anillo = hacia_x(cil(14.6, 0.8, n=48) - cil(13.0, 3, n=48).translate((0, 0, -1)), 1).trim_by_plane((0, 0, 1), 0.3)
+    s = une(b.cortes()["aceite"])
+    for l in (1, -1):
+        d = cu.distribucion(-l)
+        m = cabeza - une([d[n][0] for n in ("taques", "tapones", "arboles", "tornillos", "tornillos_culata")])
+        m += une([anillo.translate((x0 + dx, k * cu.LEVA_Y, cu.ALTO)) for x0 in cu.CILINDROS for k in (1, -1) for dx in (-10.4, 9.6)])
+        s += cu.montar(m, l)
+    s = s - b.guias() - b.tapones_galeria() - b.casquillos() - hacia_x(cil(30.6, 420), 1).translate((-210, 0, 0)) - hacia_x(cil(6, 12), 1).translate((-199.8, 0, b.ENTRADA))      # sin el cigüeñal ni la bomba
+    assert max(k.volume() for k in s.decompose()) > 1e5, "el circuito de aceite está cortado"
+    return une([k for k in s.decompose() if k.volume() > 20 and (k.volume() > 1e5 or abs(k.bounding_box()[0]) < 184)]).simplify(0.03)     # sin lo que queda delante de los tapones
+
+
+def recorrido():
+    """Líneas por donde corre el aceite, en los ejes del motor. Del colador a la galería principal es aproximado; lo demás sigue los taladros."""
+    g = b.GALERIA
+    sale = [(-130, 10, -175), (-130, 20, -110), (-200, 30, -20), (-215, -60, 5), (-236, -150, 20), (-236, -160, -60), (-225, -140, 30), (-195, -40, 60), (-190, 0, b.ENTRADA), (-185, 0, g)]
+    lineas = [sale + [(180, 0, g)]] + [[(x0, 0, g), (x0, 0, 30)] for x0 in b.BANCADAS]
+    for l in (1, -1):
+        t = np.array(b.matriz(l), float)
+        t[:, 3] += t[:, 2] * (b.CULATA + b.JUNTA)
+        pon = lambda q: [tuple(np.round(t[:, :3] @ np.array(k, float) + t[:, 3], 1).tolist()) for k in q]
+        pie = pon([(*cu.SUBIDA, -3)])[0]
+        lineas.append([(pie[0], 0, g), pie] + pon([(cu.CRUCE_X, -60, cu.GALERIA_Z)]))
+        for k in (1, -1):
+            y, z = k * cu.GALERIA_LEVA[k][0], cu.GALERIA_LEVA[k][1]
+            lineas.append(pon([(cu.CRUCE_X, -60, cu.GALERIA_Z), (cu.CRUCE_X, k * 27, cu.GALERIA_Z), (177.5, k * 27, cu.GALERIA_Z), (177.5, y, z), (-173, y, z)]))
+            lineas.append(pon([(cu.CRUCE_X, k * 27, cu.GALERIA_Z), (-170, k * 27, cu.GALERIA_Z)]))
+            for x0 in cu.CILINDROS + (-173.0, 173.0):
+                xd = min(cu.DRENAJES, key=lambda q: abs(q - x0))
+                abajo = pon([(xd, cu.DRENAJE_Y, -5)])[0]
+                # sube al apoyo, moja la leva y cae por el retorno al cárter
+                lineas.append(pon([(x0, y, z), (x0, k * cu.LEVA_Y, 97), (x0, k * cu.LEVA_Y, 118), (x0 + 12, k * (cu.LEVA_Y + 13), 132), (x0 + 12, k * (cu.LEVA_Y - 13), 118), (x0 + 12, 45 * k, 82), (xd, cu.DRENAJE_Y, 50)]) +
+                              [abajo, tuple(np.round(np.array(abajo) - t[:, 2] * 150, 1).tolist()), (min(abajo[0], 0) - 60, 40 * l, -95)])
+    return lineas
+
+
 def anticongelante(relleno):
     camisas = une([k for k in b.cortes()["agua_fundida"] if k.volume() > 1e5]) - b.bloque()[0]
     tubo = x.curva([(-180, -11.9, 186.3), (-160, -11.9, 186.3), (-136, -6, 186.6), (-112, 0, 187), (200, 0, 187)], 5)
@@ -68,7 +108,7 @@ def anticongelante(relleno):
 def piezas():
     ac = aceite()
     bot, man, relleno = reserva()
-    p = {"aceite": ac, "anticongelante": une([m.simplify(0.05) for m in anticongelante(relleno)]), "deposito_reserva": bot, "manguera_reserva": man}
+    p = {"aceite": ac, "aceite_presion": presion(), "anticongelante": une([m.simplify(0.05) for m in anticongelante(relleno)]), "deposito_reserva": bot, "manguera_reserva": man}
     for n, m in p.items():
         assert m.status() == mf.Error.NoError and m.volume() > 0, n
     return p

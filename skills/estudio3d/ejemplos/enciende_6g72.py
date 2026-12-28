@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import trimesh
 
+from fluidos_6g72 import recorrido
 from pagina_6g72 import malla
 
 TOPE = dict(bloque=26000, culata=24000, multiple_inferior=12000, pleno=11000, tapa_valvulas=11000, tapa_valvulas_2=11000, escape=8000, escape_2=8000, ciguenal=14000,
@@ -22,7 +23,7 @@ tornillos_bancada capuchones junta_tapa junta_tapa_2 aros_junta juntas_admision 
 cuerpo_mariposa colador tapon_carter soporte_sensor tornillos_soporte soporte_filtro casquillos_guia tubo_agua""".split()
 BANCO = """manguera_alta manguera_baja manguera_reserva deposito_reserva radiador panal_radiador marco_ventilador ventilador caja_filtro filtro_aire patas_filtro deposito bomba_gasolina filtro_gasolina bateria bornes_bateria computadora
 conector_computadora tablero bombin llave tablero_banco postes_banco""".split()
-TOPE.update(aceite=5000, anticongelante=8000)
+TOPE.update(aceite=5000, aceite_presion=16000, anticongelante=8000)
 VALVULAS = ("valvula", "muelle", "balancin", "taque")
 
 
@@ -77,7 +78,7 @@ def main(proyecto, viejo, salida, *stl):
         hechas[archivo] = p
         piezas.append(p)
         total += len(f)
-    datos["piezas"] = piezas
+    datos["piezas"], datos["flujo"] = piezas, recorrido()
     assert {"piston", "biela", "gira", "llave", "ventilador", "pinon_arranque"} <= {p["tipo"] for p in piezas}
     Path(salida, "motor.json").write_text(json.dumps(datos, separators=(",", ":"), ensure_ascii=False))
     print(len(piezas), "piezas", total, "triángulos", Path(salida, "motor.json").stat().st_size / 1e6, "MB")

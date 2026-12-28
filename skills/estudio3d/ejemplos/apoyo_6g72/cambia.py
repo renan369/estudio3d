@@ -13,4 +13,4 @@ elif modo=='b':
     P=f.piezas(); [sale(n,P[n][0],14000) for n in ('soporte_filtro','sonda_aceite','filtro_aceite','rodete_bomba','sellos_rodillo','tornillos_frente')]
 else:
     P={**el.radiador()[0]} if isinstance(el.radiador(),tuple) else el.radiador()
-    P={**P,**fl.piezas()}; [sale(n,P[n],16000) for n in ('radiador','manguera_alta','manguera_baja','marco_ventilador','aceite','anticongelante','deposito_reserva','manguera_reserva')]
+    P={**P,**fl.piezas()}; [sale(n,P[n],16000) for n in ('radiador','manguera_alta','manguera_baja','marco_ventilador','aceite','anticongelante','deposito_reserva','manguera_reserva')]; sale('aceite_presion',P['aceite_presion'],22000)

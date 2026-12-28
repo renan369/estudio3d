@@ -46,7 +46,7 @@ base["scenes"]=[{"title":"Enciende el motor","duration":"10 s","expect":["design
  "steps":[{k:v for k,v in e.items() if k!='button'} for e in abre(.08,0,"")]+[{"t":"1 s","for":"0.1 s","set":"lit","to":1,"button":"Enciende el motor"}]+abre(1,"7 s","Cerrar el motor")+abre(.08,"8 s","Ver por dentro")+[{"t":"9 s","for":"0.1 s","set":"lit","to":0,"button":"Apaga"}]}]
 import struct,glob,numpy as np
 # lo que se aclara para ver cada líquido; los demás botones lo cierran
-CLARO={"Anticongelante":["bloque","culata","culata_2","manguera_alta","manguera_baja","radiador","protector","protector_2","escape","escape_2"],"Aceite":["carter","bloque"]}
+CLARO={"Anticongelante":["bloque","culata","culata_2","manguera_alta","manguera_baja","radiador","protector","protector_2","escape","escape_2"],"Aceite":["carter","bloque","culata","culata_2","tapa_valvulas","tapa_valvulas_2"]}
 def claro(t,T):
     todo=sorted(set(sum(CLARO.values(),[]))) if t in("Computadora","Anticongelante","Aceite","Carga") else []
     return [{"t":T,"for":"0.5 s","change":v,"opacity":.12 if v in CLARO.get(t,[]) else 1} for v in todo]
@@ -60,7 +60,7 @@ SIS=[("Arranque",[("bateria","Batería","da la corriente"),("llave","Llave","man
 ("Chispa",[("transistor","Transistor","corta la corriente"),("bobina","Bobina","la vuelve alto voltaje"),("cables_bujia","Cables y bujías","encienden la mezcla")]),
 ("Computadora",[("computadora","Computadora","decide chispa y gasolina"),("sensor_ciguenal","Sensor del cigüeñal","dice la posición y vueltas"),("sensor_leva","Sensor de leva","dice qué cilindro toca"),("sondas_lambda","Sondas de oxígeno","revisan la mezcla")]),
 ("Anticongelante",[("bloque","Camisas del bloque","verde: rodea los cilindros"),("rodete_bomba","Bomba de agua","la mueve la correa"),("termostato","Termostato","abre con el calor"),("radiador","Radiador","lo enfría"),("deposito_reserva","Reserva","aquí se revisa el nivel")]),
-("Aceite",[("carter","Cárter","guarda el aceite, en ámbar"),("varilla","Varilla","mide el nivel"),("caja_bomba_aceite","Bomba de aceite","gira con el cigüeñal"),("filtro_aceite","Filtro de aceite","lo limpia")]),
+("Aceite",[("carter","Cárter","guarda el aceite, en ámbar"),("aceite_presion","Levas","aceite en cada apoyo"),("caja_bomba_aceite","Bomba de aceite","gira con el cigüeñal"),("filtro_aceite","Filtro de aceite","lo limpia")]),
 ("Carga",[("alternador","Alternador","carga la batería")]),
 ("Tiempo",[("correa","Correa dentada","une cigüeñal y levas"),("tapa_valvulas","Levas y válvulas","debajo de las tapas")])]
 for titulo,G,cam in (("Aire, gasolina y chispa",SIS[:4],("138 deg","26 deg")),("Sensores y fluidos",SIS[4:],("-40 deg","26 deg"))):
