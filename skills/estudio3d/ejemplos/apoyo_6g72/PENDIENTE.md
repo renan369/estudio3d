@@ -13,12 +13,15 @@ Modelo del 6G72 DOHC sin turbo (3000GT SL de 1994, caja manual F5M33). Ejecutar 
 
 - `poleas_6g72.py`: cuatro poleas de leva (48 dientes) y la del cigüeñal (24), a tiempo. `recorrido()` da el camino de la correa (257 dientes, 2056 mm) y `tensa()` el sitio del tensor. Los árboles izquierdos llevan la punta 40 mm más larga y los collarines delante.
 - Fuente: manual de taller 6G72 en 3sx.com (Service-Manual-Mitsubishi-Engines-6G72.pdf); distribución en 11E-55 a 11E-60, cortes en 11E-6 y 11E-7.
-- `frente_6g72.py`: correa a tiempo, tensor hidráulico, rodillo guía, bomba de agua, bomba de aceite con rotores y retén, disco del sensor, filtro y polea exterior. Contorno de las dos bombas, de fotos del usuario (de frente). Ya está en el 3D Builds del motor; el del tren aún lleva los planos de la punta sin girar con el cigüeñal.
+- `frente_6g72.py`: correa a tiempo, tensor hidráulico, rodillo guía, bomba de agua, bomba de aceite con rotores y retén, disco del sensor, filtro y polea exterior. Contorno de las dos bombas, de fotos del usuario (de frente). Ya está en el 3D Builds del motor.
 
 ## Pendiente
 
-Vamos por partes. Lo siguiente, en este orden: cárter con colador (la caja de la bomba ya tiene su aspiración en `CHUPON` y sus dos tornillos en `CARTER_FRENTE`), tapas de válvulas, múltiple de admisión con mariposa, múltiples de escape, y termostato con su tubo trasero. Después, lengüeta de la polea de escape izquierda, tapas de la correa y embrague.
-Sin resolver: polea lisa de la bomba de agua, 70 mm según el usuario y 73 en el modelo (medida en 11E-60, donde da entre 73 y 75). Sitio del filtro y su soporte, estimados. El agujero (-116, 41) del bloque queda sin tornillo.
+Hecho en `cubiertas_6g72.py`: cárter, colador, tapas de válvulas y tubo de agua del valle (en `BOCA_TUBO`, z 240,5: el múltiple de admisión tiene que pasar por encima de z 259).
+Lo siguiente, en este orden: múltiple inferior de admisión, pleno con mariposa, múltiples de escape, y caja del termostato en la punta trasera del tubo (x 194). Después, soporte del filtro (las fotos del usuario muestran un brazo inclinado con base plana de 3 tornillos), lengüeta de la polea de escape izquierda, tapas de la correa (3 piezas) y embrague (disco 225, 20 estrías).
+Fotos del usuario del 28-12-2026: múltiple inferior visto recto desde arriba (6 bocas en fila, 3 y 2 tornillos alternos, un espárrago en cada punta, 4 brazos), escapes de fundición sin turbo (brida de 2 espárragos), caja del termostato y tubo.
+Datos del usuario, de catálogo y sin medir: tornillos de culata M12x1,25 (ya era así en el modelo), polea del cigüeñal 153,4 (puesto), polea lisa de la bomba 70 (puesto; la lámina 11E-60 da 73), pleno con M8, mariposa de 60 con 4 M8, escape con 2 M10, tubo de agua de unos 34 a 35.
+Sin resolver: sitio del filtro y su soporte, estimados. El agujero (-116, 41) del bloque queda sin tornillo.
 La página de girar el motor aún no lleva las poleas ni los árboles corregidos.
 
 ## Estimado, sin dato de fábrica
