@@ -17,7 +17,8 @@ from skimage.measure import label
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import motor_6g72_fundido as b
-from motor_6g72_fundido import (CILINDROS, CULATA, DRENAJES, EXTREMOS, GAPS, TY, Molde, cil, dcaja, dpoligono, dprisma,
+from motor_6g72_fundido import (DRENAJE_R, DRENAJE_Y, JUNTA, RANURAS, SUBIDA, ranura,
+                                CILINDROS, CULATA, DRENAJES, EXTREMOS, GAPS, TY, Molde, cil, dcaja, dpoligono, dprisma,
                                 hacia_x, letras, matriz, perno, rosca, suave)
 
 ALTO, LEVA_Y, ANGULO, VALVULA_X = 132.0, 64.0, math.radians(28), 19.5
@@ -152,12 +153,12 @@ def fundir(paso):
     for x0 in GAPS:
         col(x0, 0, 13, 30, 70)
     for x0 in DRENAJES:
-        col(x0, 62, 12.5, 0, 56)
+        col(x0, DRENAJE_Y + 2, 12.5, 0, 56)
     for l in (-1, 1):  # nervio de la galería de los apoyos
         mas(lambda p: dbarra(p, (-181, l * GALERIA_LEVA[0], GALERIA_LEVA[1]), (181, l * GALERIA_LEVA[0], GALERIA_LEVA[1]), 7, 2), 5)
     # cruce de aceite de lado a lado y subida desde el bloque
     mas(lambda p: dcaja(p, (CRUCE_X, -15, 68), (5.5, 52, 20), 3), 4)
-    mas(lambda p: dbarra(p, (-54, -60, 0), (CRUCE_X, -60, GALERIA_Z), 6), 5)
+    mas(lambda p: dbarra(p, (*SUBIDA, 0), (CRUCE_X, -60, GALERIA_Z), 6), 5)
     # apoyos de los extremos, por donde salen los árboles
     for sx in (-1, 1):
         for l in (-1, 1):
@@ -240,8 +241,8 @@ def dagua(p):
         lejos += [-dbarra(p, a, a + d * 9, LADOS[l][2] + 3.5, 1), -dbarra(p, a, a + d * 90, 10, 1),
                   -dbarra(p, a + d * (MUELLE - 1), a + d * 110, 20, 1)]
     lejos += [10.5 - np.hypot(x - x0, y - y0) for x0 in GAPS + EXTREMOS for y0 in (-TY, TY)]
-    lejos += [13.5 - np.hypot(x - x0, y - 62) for x0 in DRENAJES]
-    lejos += [-dbarra(p, (-54, -60, 0), (CRUCE_X, -60, GALERIA_Z), 7)]
+    lejos += [r + 4.5 - np.hypot(x - x0, y - DRENAJE_Y) for x0, r in zip(DRENAJES, DRENAJE_R)]
+    lejos += [-dbarra(p, (*SUBIDA, 0), (CRUCE_X, -60, GALERIA_Z), 7)]
     lejos += [-dcaja(p, (180, y0, 4), (13, 12, 86 if y0 < 0 else 20), 3) for y0 in OREJAS]
     lejos += [-dbarra(p, (x0, 45, z0 + 4), (x0, 92, z0), r + 4, 1) for x0, z0, r in ESPARRAGOS]
     f = dcaja(p, (0, 0, 28), (163, 58, 18), 4)
@@ -302,14 +303,10 @@ def cortes(paso):
             q["seco"] += [cil(6.6, 70).translate((x0, y0, -4)), cil(11, 17).translate((x0, y0, 59))]
     q["seco"] += [cil(8.5, 8).translate((x0, -TY, -0.5)) for x0 in EXTREMOS]
     for c in CILINDROS:
-        for sx in (-1, 1):
-            for sy in (-1, 1):  # las mismas ranuras que la cara del bloque
-                gota = mf.CrossSection.batch_hull([mf.CrossSection.circle(5.0, 24).translate((sx * 33, sy * 50.5)),
-                                                   mf.CrossSection.circle(3.5, 20).translate((sx * 15, sy * 55.8))])
-                q["agua_fundida"].append(mf.Manifold.extrude(gota, 15).translate((c, 0, -1)))
-        q["planos"].append(caja((c - 8, 53, -1), (c - 1, 58, 2)))  # rebajes de la junta
+        q["planos"].append(caja((c - 6, 50, -1), (c + 1, 55, 2)))  # rebajes de la junta
+    q["agua_fundida"] += [ranura(g, 15).translate((0, 0, -1)) for g in RANURAS]
     # pasos de agua de las esquinas: ranura junto a las ventanas y triángulo en el otro extremo
-    for pts, r in (([(157, 19), (163, 27)], 3.5), ([(-157, 20), (-168, 23), (-160, 30)], 2)):
+    for pts, r in (([(157.5, 18), (161.5, 26)], 2.8), ([(-156, 20), (-159, 28), (-153, 28.5)], 2)):
         q["agua_fundida"].append(mf.Manifold.extrude(mf.CrossSection.batch_hull([mf.CrossSection.circle(r, 24).translate(k) for k in pts]), 17).translate((0, 0, -1)))
     q["seco"].append(cil(3.5, 10).translate((173, -4, -1)))
     # solo la cavidad principal: fuera los rincones aislados bajo los conductos
@@ -323,7 +320,7 @@ def cortes(paso):
         q["planos"] += [hacia_x(cil(9.5, 20), sx).translate((sx * 188, y0, z0)) for y0, z0 in EXTREMO[sx] if z0 > 94 or z0 < 24]
         q["aceite"] += [hacia_x(rosca(12, 1.25, 10), sx).translate((sx * 188, l * TAQUE[0], GALERIA_Z)) for l in (-1, 1)]
     # aceite: sube del bloque, cruza la culata, llena las dos galerías de taqués y, por el extremo +x, las dos de los apoyos de leva
-    q["aceite"] += [tubo((-54, -60, -3), (CRUCE_X, -60, GALERIA_Z), 2), cil(2, 90).rotate((90, 0, 0)).translate((CRUCE_X, 28, GALERIA_Z))]
+    q["aceite"] += [tubo((*SUBIDA, -3), (CRUCE_X, -60, GALERIA_Z), 2), cil(2, 90).rotate((90, 0, 0)).translate((CRUCE_X, 28, GALERIA_Z))]
     for l in (-1, 1):
         q["aceite"].append(hacia_x(cil(3, 366), 1).translate((-183, l * TAQUE[0], GALERIA_Z)))
         yl, zl = l * GALERIA_LEVA[0], GALERIA_LEVA[1]
@@ -335,7 +332,8 @@ def cortes(paso):
         for x0 in APOYOS:
             d, h, largo = TORNILLO_TAPA[abs(x0) > 150]
             q["seco"] += [rosca(d, h, largo - 9).translate((x0, l * LEVA_Y + dy, ALTO)) for dy in (-20, 20)]
-    q["retorno"] += [cil(r, 70).translate((x0, 63, -4)) for x0, r in zip(DRENAJES, (7, 7, 5.5))]
+    q["retorno"] += [cil(r, 48).translate((x0, DRENAJE_Y, -4)) + mf.Manifold.batch_hull([cil(r, 1).translate((x0, DRENAJE_Y, 43)), cil(r, 1).translate((x0, 64, 57))]) + cil(r, 9).translate((x0, 64, 57))
+                     for x0, r in zip(DRENAJES, DRENAJE_R)]   # arriba se abren hacia fuera para librar la cabeza del tornillo
     # ventana de admisión: sube y entra en la chimenea; la de escape es un conducto ciego corto hacia el último puerto (paso de EGR, según el usuario)
     ventana = lambda y0, h: mf.Manifold.extrude(mf.CrossSection.square((8, 11), True).offset(3.5, mf.JoinType.Round, 2, 24), h + 3).translate((181, y0, -3))
     codo = caja((175, -37, 50), (184, -28, 54))
@@ -509,8 +507,46 @@ def distribucion(salida=-1):
     return {n: (mf.Manifold.batch_boolean(v, mf.OpType.Add), crudos if n == "arboles" else set()) for n, v in p.items()}
 
 
+def junta():
+    """Junta de culata y sus aros de fuego, con la cara de abajo en z = -JUNTA; contorno y pasos de la foto de la junta."""
+    d = lambda x, y, r: mf.CrossSection.circle(r, 48).translate((x, y))
+    casco = mf.CrossSection.batch_hull
+    borde = [(-168, 60), (-163, 67), (168, 67), (181, 63), (188, 52), (188, 12), (175, 12), (175, -8), (188, -8), (188, -36), (182, -43), (168, -52), (158, -56), (108, -61), (72, -57), (54, -54), (36, -57), (20, -61), (-20, -61),
+             (-40, -58), (-52, -62), (-64, -62), (-74, -57), (-108, -61), (-148, -57), (-164, -54), (-169.5, -48), (-169.5, -38), (-167, -30), (-167, 0)]
+    hueco = [d(x, 0, 49.0) for x in CILINDROS] + [d(x, y, 8.6 if x in EXTREMOS and y < 0 else 6.8) for x in GAPS + EXTREMOS for y in (-TY, TY)]
+    hueco += [d(x, y, 6.0) for x in GAPS for y in (-23, 23)]
+    # agua: agujeros más chicos que las ranuras del bloque, que son los que reparten el caudal
+    hueco += [d(x, y, r) for x, y, r in ((-86.5, 51.5, 4.4), (-32.5, 46.5, 4.4), (21, 51.5, 4.4), (75, 46.5, 4.4), (-131.5, -51, 3), (-76, -50, 3.6), (-13, -53, 3.6), (15.5, -53, 3.6), (75, -50, 3.6), (131, -51.5, 3))]
+    hueco += [casco([d(-140, 45.5, 4), d(-130, 49, 4)]), casco([d(119, 53, 4), d(129, 50.5, 4)]), casco([d(158, 18, 2.5), d(161, 26, 2.5)]), casco([d(-159, 27, 3), d(-155, 27, 3), d(-156, 23, 2.5)])]
+    # aceite: retornos en trapecio junto a cada tornillo y la subida, que rodea el suyo
+    hueco += [casco([d(x + a, y, 2) for a, y in ((-4, 61), (17, 61), (17, 55.5), (3, 51), (-3.5, 54))]) for x in DRENAJES[:2]] + [casco([d(x, y, 2) for x, y in ((143, 61), (163, 61), (163, 56.5), (148, 53))])]
+    hueco += [casco([d(-54, -TY, 8.5), d(*SUBIDA, 4)])]
+    hueco += [mf.CrossSection.square((9, 20), True).offset(2).translate((178, 33)), casco([d(173, -25, 3), d(180, -27, 3), d(180, -35, 3), d(171, -36, 3)])]
+    cuerpo = mf.Manifold.extrude(mf.CrossSection([borde[::-1]]).offset(-3).offset(3, mf.JoinType.Round) - mf.CrossSection.batch_boolean(hueco, mf.OpType.Add), JUNTA)
+    aros = [mf.Manifold.extrude(d(x, 0, 48.98) - d(x, 0, 46.6), JUNTA) for x in CILINDROS]
+    assert len(cuerpo.decompose()) == 1, "la junta queda en varios trozos"
+    return {"junta": (cuerpo.translate((0, 0, -JUNTA)), set()), "aros_junta": (mf.Manifold.batch_boolean(aros, mf.OpType.Add).translate((0, 0, -JUNTA)), set())}
+
+
+def comprobar_junta():
+    """Todo paso de la cara de junta queda abierto: la junta no tapa agua, aceite, tornillos ni cilindros, ni en el bloque ni en la culata."""
+    t = np.vstack([matriz(-1), [0, 0, 0, 1]])
+    abajo = {n: [k.transform(np.linalg.inv(t)[:3]).slice(CULATA - 1.5) for k in v] for n, v in b.cortes_bancada(-1).items() if n != "planos"}
+    arriba = {n: [k.slice(1.0) for k in v] for n, v in cortes(2.0).items() if n not in ("planos", "gases")}
+    j = mf.Manifold.batch_boolean([m for m, _ in junta().values()], mf.OpType.Add).slice(-JUNTA / 2)
+    for donde, q in (("bloque", abajo), ("culata", arriba)):
+        for n, v in q.items():
+            for k in v:
+                for trozo in k.decompose() if k.area() > 5 else ():
+                    x1, y1, x2, y2 = trozo.bounds()
+                    ciego = n == "seco" and x1 > 165 and -10 < y1 < 0        # el taladro ciego de la cara de la culata no pasa a la junta
+                    if x1 > -166 and x2 < 187 and -60 < y1 and y2 < 66 and not ciego:
+                        assert (trozo - j).area() > min(18, 0.6 * trozo.area()), f"la junta tapa {n} del {donde} en {[round(p) for p in trozo.bounds()]}"
+
+
 def piezas(paso=1.3, salida=-1):
-    p = {"culata": culata(paso), **distribucion(salida)}
+    comprobar_junta()
+    p = {"culata": culata(paso), **distribucion(salida), **junta()}
     malos = [(n, round((p["culata"][0] ^ m).volume())) for n, (m, _) in p.items() if n != "culata" and (p["culata"][0] ^ m).volume() > 30]
     sueltas = list(p)[1:]
     malos += [(a, c, round((p[a][0] ^ p[c][0]).volume())) for i, a in enumerate(sueltas) for c in sueltas[i + 1:] if (p[a][0] ^ p[c][0]).volume() > 30]
@@ -521,7 +557,7 @@ def piezas(paso=1.3, salida=-1):
 VISTAS = {"marcas": (1.0, 0.15, 0.25), "arriba": (-0.62, -0.02, 1.0), "extremo": (-1.0, -0.12, 0.22), "poleas": (-1.0, 0.75, 0.6), "escape": (-0.45, 1.0, 0.3), "admision": (0.5, -1.0, 0.35),
           "abajo": (-0.25, 0.0, 1.0), "circuitos": (-0.7, -0.75, 0.55), "sola": (-0.62, -0.5, 1.0)}
 ACERO, NEGRO, OSCURO, LATON = ("acero", "#c4c2bc", 0.28), ("acero", "#3a3632", 0.45), ("acero", "#6d6257", 0.42), ("laton", "#a5946a", 0.45)
-MATERIAL = {"retenes": ("goma", "#17171a", 0.6), "valvulas": ("acero", "#a19c94", 0.35), "asientos": ACERO, "guias": LATON, "muelles": NEGRO, "platillos": NEGRO, "taques": ACERO, "balancines": OSCURO,
+MATERIAL = {"junta": ("mate", "#1d1e20", 0.5), "aros_junta": ACERO, "retenes": ("goma", "#17171a", 0.6), "valvulas": ("acero", "#a19c94", 0.35), "asientos": ACERO, "guias": LATON, "muelles": NEGRO, "platillos": NEGRO, "taques": ACERO, "balancines": OSCURO,
             "arboles": ACERO, "arboles*": ("mate", "#2e2b29", 0.5), "tapas_leva": ("acero", "#857d74", 0.55), "tornillos": NEGRO, "tornillos_culata": NEGRO, "esparragos": OSCURO, "tapones": LATON, "pasadores": ACERO}
 
 
@@ -546,7 +582,7 @@ def main(carpeta="salida/culata_6g72", muestras=128, paso=1.3, *vistas):
 def montar(m, l):
     """De los ejes de la culata a los del motor, sobre la bancada `l`."""
     t = np.array(matriz(l), float)
-    t[:, 3] += t[:, 2] * CULATA
+    t[:, 3] += t[:, 2] * (CULATA + JUNTA)
     return m.transform(t)
 
 

@@ -4,7 +4,7 @@ Uso: python tren_6g72.py [carpeta] [muestras] [paso_mm] [vistas...]   vistas: tr
 Ejes, los del motor: x hacia la caja de cambios, z arriba, origen en el centro del cigüeñal.
 Del manual: carrera 76, biela de 141, bulón de 22, apoyos de 60, muñequillas de 50 y casquillos axiales en el apoyo n.º 3.
 Medido en los cortes 11E-6 y 11E-7: brazos, contrapesos (radio y grosor), falda del pistón, tornillos de biela y largo de la punta.
-De las fotos: brida trasera, planos de la bomba de aceite, forma y bisel de los brazos y radios de los apoyos. Estimado: cabeza del pistón y taladros de aceite.
+De las fotos: brida trasera, planos de la bomba de aceite, taladros de equilibrado, forma y bisel de los brazos y radios de los apoyos. Estimado: cabeza del pistón y taladros de aceite.
 """
 import math
 import sys
@@ -124,6 +124,11 @@ def ciguenal(paso):
             corte.append(mf.Manifold.batch_hull([e.translate(p1), e.translate(p2)]))
             boca(p1, p2, (0, 0), 31.5)
             boca(p1, p2, u, 26.5)
+    # taladros de equilibrado de las fotos: tres en el canto del contrapeso trasero y uno en el del brazo anterior
+    medio, p, q = CENTRO + CILINDROS[2], codo(5, 1), codo(6, -1)
+    for x, (uy, uz), giros in ((medio + 40.5, q, (-17, 0, 17)), (medio + 1.5, np.add(p, q), (38,))):
+        a = -math.degrees(math.atan2(-uy, -uz))
+        corte += [cil(6.0, 20).translate((0, 0, PESO - 13)).rotate((a + g, 0, 0)).translate((x, 0, 0)) for g in giros]
     for x in BANCADAS:
         apoyo_en(x, MUNON / 2 - 0.03, 12.05)
     crudo = m.malla().simplify(0.04).as_original()

@@ -32,6 +32,14 @@ LATERAL = {1: [(-168, 16, 9, 126, 4.2), (-121, 24, 10, 124, 4.2), (-98, 36, 14, 
                (-48, 22, 9, 122, 4.2), (-20, 37, 9, 120, 4.2), (28, 32, 21, 127, 0), (76, 20, 10, 123, 4.2), (112, 38, 9, 122, 4.2)],
            -1: [(-150, 26, 10, 122, 4.2), (-108, 32, 15, 130, 6.5), (-50, 20, 10, 124, 4.2), (-52, 40, 9, 121, 4.2),
                 (16, 20, 10, 125, 4.2), (47, 20, 10, 125, 4.2), (80, 20, 10, 125, 4.2), (100, 40, 9, 121, 4.2)]}
+# cara de junta, medida en las fotos enderezadas de la junta, del bloque y de la culata (coinciden a unos 2 mm)
+DRENAJE_Y, DRENAJE_R, SUBIDA = 57.0, (7.0, 7.0, 5.5), (-61.0, -53.0)      # retornos y subida de aceite
+JUNTA = 1.2                                # grosor de la junta de culata (estimado)
+# ranura de agua: extremo ancho y estrecho desde el eje del cilindro; las del escape no son simétricas
+RANURAS = [(c, *g) for c in CILINDROS for g in (
+    ((-33, 44.5, 5), (-19.5, 50, 3.5)), ((22, 50.5, 4.5), (8, 53, 3.5)),
+    *((((-24, -51, 5), (-11, -53.3, 3.5)), ((24, -50.5, 5), (11, -53.5, 3.5))) if c == 0 else
+      (((-31.5, -48, 5), (-17.5, -52, 3.5)), ((31.5, -48.5, 5), (17.5, -52.3, 3.5)))))]
 BOMBA_AGUA = [(96, 104), (60, 81), (27, 98), (0, 108), (-42, 113), (-70, 112)]  # tira que une las dos bocas de agua
 GALERIA, ENTRADA = 111, 60  # galería principal de aceite (corte 11E-7) y su entrada en el frente (estimada)
 PLACA = [(104, FALDON - 6), (106, 60), (98, 73), (30, 77), (-30, 77), (-90, 70), (-128, 54), (-126, 28), (-106, FALDON - 6)]  # cara de la bomba de aceite
@@ -134,9 +142,9 @@ def planta_culata(x, y):
     d = np.maximum(np.abs(x + 2) - 170, np.abs(y) - 61)
     for c in CILINDROS:
         d = suave(d, np.hypot(x - c, y) - 67.5, 10)
-    for cx, cy, r in ([(g, 64, 11) for g in DRENAJES] + [(-54, -61, 10)]):
+    for cx, cy, r in ([(g, 58, 11.5) for g in DRENAJES] + [(*SUBIDA, 10)]):
         d = suave(d, np.hypot(x - cx, y - cy) - r, 8)
-    for y0, y1 in ((-58, -18), (26, 60)):  # orejas
+    for y0, y1 in ((-50, -14), (18, 58)):  # orejas
         a, b = np.abs(x - 170) - 16, np.abs(y - (y0 + y1) / 2) - (y1 - y0) / 2 + 8
         d = suave(d, np.hypot(np.maximum(a, 0), np.maximum(b, 0)) + np.minimum(np.maximum(a, b), 0) - 8, 5)
     return d
@@ -161,9 +169,9 @@ def fundir_bancada(m, l):
         for y in (-TY, TY):
             columna(x, y, 9 if x in EXTREMOS else 11, 66)
     for x in DRENAJES:
-        columna(x, 63, 9.5, 48)
-    columna(-54, -60, 8.5, 98)
-    for y0, y1 in ((-54, -20), (28, 56)):  # paredes bajo las orejas
+        columna(x, DRENAJE_Y, 11, 48)
+    columna(*SUBIDA, 8.5, 98)
+    for y0, y1 in ((-48, -17), (21, 56)):  # paredes bajo las orejas
         mas(lambda x, y, z: dcaja((x, y, z), (182, (y0 + y1) / 2, 158), (18, (y1 - y0) / 2, 48), 5), 6)
     mas(lambda x, y, z: dcaja((x, y, z), (176, 0, 122), (20, 50, 50), 5), 6)
     mas(lambda x, y, z: dcaja((x, y, z), (-157, 0, 132), (10, 50, 60), 5), 6)
@@ -376,6 +384,12 @@ def hacia_x(m, s):
     return m.rotate((0, 90 * s, 0))
 
 
+def ranura(g, alto=22):
+    """Ranura de agua de RANURAS, con los ejes de la bancada."""
+    c, *puntas = g
+    return mf.Manifold.extrude(mf.CrossSection.batch_hull([mf.CrossSection.circle(r, 24).translate((c + x, y)) for x, y, r in puntas]), alto)
+
+
 def cortes_bancada(l):
     """Cortes por circuito: "planos" (caras y muñones), "seco", "agua" (y "agua_fundida"), "aceite" a presión y "retorno"."""
     r, c, fund, agua, planos = DIAMETRO / 2, [], [], [], []
@@ -383,18 +397,15 @@ def cortes_bancada(l):
     planos.append(mf.Manifold.cube((460, 200, 40), True).translate((0, 0, CULATA + 20)))
     for x in CILINDROS:
         c += [sube(cil(r, 145), x, 0, 68), sube(cil(r, 1.2, r + 1.2), x, 0, CULATA - 1.0)]
-        for sx in (-1, 1):
-            for sy in (-1, 1):  # ranuras de agua: gota, ancha hacia los tornillos
-                gota = mf.CrossSection.batch_hull([mf.CrossSection.circle(5.0, 24).translate((sx * 33, sy * 50.5)),
-                                                   mf.CrossSection.circle(3.5, 20).translate((sx * 15, sy * 55.8))])
-                fund.append(sube(mf.Manifold.extrude(gota, 22), x, 0, CULATA - 20))
         agua.append(cil(17.5, 20).rotate((-90, 0, 0)).translate((x, 56, 150)))
+    fund += [ranura(g).translate((0, 0, CULATA - 20)) for g in RANURAS]
     # camisa de agua del corte: 11 mm de ancho, desde 9,5 bajo la junta, más honda hacia el escape que hacia el valle
     anillo = lambda z0: mf.Manifold.batch_boolean([sube(cil(64, 201 - z0), x, 0, z0) for x in CILINDROS] +
                                                   [mf.Manifold.cube((30, 60, 201 - z0), True).translate((x, 0, (201 + z0) / 2)) for x in GAPS], mf.OpType.Add)
     camisas = anillo(107.7) + anillo(90).trim_by_plane((0, 1, 0), 0)
     camisas -= mf.Manifold.batch_boolean([sube(cil(r + 6.8, 130), x, 0, 80) for x in CILINDROS] +
-                                         [sube(cil(9.5 if x in GAPS or y > 0 else 10.6, 130), x, y, 80) for x in GAPS + EXTREMOS for y in (-TY, TY)], mf.OpType.Add)
+                                         [sube(cil(9.5 if x in GAPS or y > 0 else 10.6, 130), x, y, 80) for x in GAPS + EXTREMOS for y in (-TY, TY)] +
+                                         [sube(cil(r + 3.6, 130), x, DRENAJE_Y, 80) for x, r in zip(DRENAJES, DRENAJE_R)], mf.OpType.Add)
     camisas = camisas.trim_by_plane((1, 0, 0), -158.5)   # por ese extremo la pared del cilindro llega casi a la cara del bloque
     camisas -= mf.Manifold.cube((22, 140, 40)).translate((-171, -70, 78))   # pared detrás de la bomba de aceite
     if l > 0:                                         # machones de los tornillos de la boca de agua
@@ -407,16 +418,15 @@ def cortes_bancada(l):
     culata = rosca(12, 1.25, 55)
     c += [sube(culata, x, y) for x in GAPS + EXTREMOS for y in (-TY, TY)]
     c += [sube(cil(8.5, 12), x, -TY, CULATA - 10) for x in EXTREMOS]
-    retorno = [sube(cil(5.5, 172), x, 63, 42) for x in DRENAJES]
+    retorno = [sube(cil(r, 172), x, DRENAJE_Y, 42) for x, r in zip(DRENAJES, DRENAJE_R)]
     bola = mf.Manifold.sphere(2.5, 20)
-    aceite = [mf.Manifold.batch_hull([bola.translate((-54, -GALERIA * S30, GALERIA * C30)), bola.translate((-54, -60, CULATA - 20))]) +
-              cil(2.5, 24).translate((-54, -60, CULATA - 20))]  # sube a la culata desde la galería principal
-    fund.append(mf.Manifold.extrude(mf.CrossSection([[(157, 20), (168, 24), (158, 31)]]).offset(1.5), 22).translate((0, 0, CULATA - 20)))
-    if l > 0:
-        hueco = mf.CrossSection.square((11, 14), True).offset(2)
-        c += [mf.Manifold.extrude(hueco, 62).translate((184, y, CULATA - 60)) for y in (-40, 44)]
-    else:
-        c += [sube(cil(7.5, 52), 184, y, CULATA - 50) for y in (-40, 44)]
+    aceite = [mf.Manifold.batch_hull([bola.translate((-54, -GALERIA * S30, GALERIA * C30)), bola.translate((*SUBIDA, CULATA - 20))]) +
+              cil(2.5, 24).translate((*SUBIDA, CULATA - 20))]  # sube a la culata desde la galería principal
+    fund.append(mf.Manifold.extrude(mf.CrossSection([[(159.5, 16.5), (161.5, 17.5), (160.5, 27), (158.5, 27)]]).offset(2), 22).translate((0, 0, CULATA - 20)))
+    fund.append(mf.Manifold.extrude(mf.CrossSection([[(-155.5, 24), (-154, 28), (-158, 28)]]).offset(2), 22).translate((0, 0, CULATA - 20)))
+    # ventanas del extremo +x: rectángulo y hexágono; se quedan por encima de la entrada de agua
+    for y, hueco in ((32, mf.CrossSection.square((9, 13), True).offset(2)), (-32, mf.CrossSection.circle(9, 6))):
+        c.append(mf.Manifold.extrude(hueco, 38).translate((177, y, CULATA - 36)))
     c += [sube(cil(5.5, 12), x, -68, 180) for x in (-62, 62)]
     c += [sube(rosca(8, 1.25, 22), x, -73, 196) for x in (-37, 37)] + [sube(cil(12, 20), x, -73, 196) for x in (-37, 37)]
     m = matriz(l)
@@ -573,7 +583,7 @@ def tornillos_soporte():
 
 def guias():
     """Casquillos guía de las culatas y el restrictor de aceite de cada una (hay dos en el catálogo; el paso de 1,8 mm es del usuario)."""
-    restrictor = (cil(2.48, 10) - cil(0.9, 14).translate((0, 0, -2))).translate((-54, -60, CULATA - 11))
+    restrictor = (cil(2.48, 10) - cil(0.9, 14).translate((0, 0, -2))).translate((*SUBIDA, CULATA - 11))
     return mf.Manifold.batch_boolean([restrictor.transform(matriz(l)) for l in (1, -1)] + [(cil(8.4, 17) - cil(6.6, 30).translate((0, 0, -5))).translate((x, -TY, CULATA - 9.8)).transform(matriz(l))
                                       for l in (1, -1) for x in EXTREMOS], mf.OpType.Add)
 
@@ -617,7 +627,8 @@ def bancada_inferior(paso):
     corte += [mf.Manifold.cube((500, 40, 60), True).translate((0, s * (ASIENTO + 19.9), 20.3)) for s in (-1, 1)]   # guías laterales, hasta la cara del cárter
     corte += [cil(5.9, 90).translate((x, y, -80)) for x in BANCADAS for y in TORNILLOS_BANCADA]
     corte += [cil(11.5, 20).translate((x, y, -76)) for x in BANCADAS for y in TORNILLOS_BANCADA]
-    cuerpo = m.malla().simplify(0.05).as_original()
+    flecha = mf.CrossSection([[(-9, 0), (-1, -6), (-1, -2.5), (8, -2.5), (8, 2.5), (-1, 2.5), (-1, 6)]])     # marca de "frente" del manual, hacia -x
+    cuerpo = (m.malla().simplify(0.05) + mf.Manifold.extrude(flecha, 3.5).translate((BANCADAS[0] - 2, 0, -64.2))).as_original()
     pieza = max((cuerpo - mf.Manifold.batch_boolean(corte, mf.OpType.Add).as_original()).decompose(), key=lambda t: t.volume()), {cuerpo.original_id()}
     hexa = mf.Manifold.extrude(mf.CrossSection.circle(9.2, 6), 8)
     uno = perno(11, 1.25, 38, -33).rotate((180, 0, 0)) + cil(4.8, 61).translate((0, 0, -56.5)) + cil(10.6, 2).translate((0, 0, -58.05)) + hexa.translate((0, 0, -66)) - letras("10", 7, 2).rotate((180, 0, 0)).translate((0, 0, -65.5))   # clase, dato del usuario
