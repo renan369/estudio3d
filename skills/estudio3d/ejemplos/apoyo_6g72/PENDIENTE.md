@@ -160,7 +160,7 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Corrige un error: el eje estaba vertical. Va a lo ancho, con la leva hacia el salpicadero y el sensor hacia el radiador.
 - Del manual 1992-1996: perfil a escala de la lámina Z03L0122 (17-32), a 0,199 mm por píxel con la boca de 72; soporte del cable con dos ojales (17-31; sus tornillos a 56 mm caen en dos valles del pleno); mangueras de agua y de vacío, y junta con saliente arriba (13A-288).
 - De stealth316.com/2-3s-tb.htm (motor turbo, fotos): reparto a lo ancho, muelle, caja de ralentí aparte, codo de agua y brida de tres tornillos.
-- El fondo de la caja de ralentí queda 21 mm más alto que en la lámina hasta x 213, porque choca con la tapa de válvulas. Indicio de que esa tapa, de alto estimado, es demasiado alta o el pleno demasiado bajo.
+- El fondo de la caja de ralentí queda 11 mm más alto que en la lámina hasta x 213, porque choca con la tapa de válvulas (decimosexta tanda).
 - Estimado: interior de la caja (pasos, cápsula de cera), motor de ralentí por dentro, recorridos, sitio de las dos espigas en la caja del termostato y final del cable, que queda cortado.
 - La caja resonadora se corrió 47 mm hacia el filtro para dejar sitio al motor de ralentí. Su sitio sigue estimado.
 - Sin hacer: el tubo de vacío metálico que sujetan dos tornillos del cuerpo (13A-288, pieza 7), porque no se ve su recorrido.
@@ -170,3 +170,10 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - En la página de encender, la mariposa abre con el mando de velocidad: cerrada a 20 y a 74° a 200. La leva y el disco giran, el muelle se retuerce y el alma del cable se desenrolla y entra en su funda. Ángulos y relación, ilustrativos.
 - El disco cerraba inclinado al revés: al abrir pasaba por la vertical. Corregido.
 - `mariposa`, `disco_mariposa`, `resorte_mariposa` y `alma_acelerador` son los tipos nuevos de `enciende_6g72.py`. Giro de 0 a 72° probado contra las 22 piezas vecinas, sin choques. En 3D Builds y en el visor siguen quietas.
+
+## Decimosexta tanda: alto de la tapa y sitio de la mariposa (28-12-2026)
+
+- Nadie publica el alto de la tapa de válvulas. Medido en el corte 11E-7 (DOHC sin turbo) con los cuatro ejes de levas como escala (0,397 mm por píxel a 300 ppp, resto menor de 1 mm): 47 mm del eje de levas a la cara de arriba. El modelo tiene 48 y se queda. Descartados 37, 52-58 y 54-56. `sobre.py` pone el modelo encima de la lámina.
+- El mismo corte da el eje de la mariposa a z 397,5; estaba a 386. Subió 11,5 con la caja de ralentí, el cable, la toma y la caja de aire, el resonador y sus mangueras. La tuerca del eje y el bloque de arriba caen sobre el dibujo.
+- La y de la mariposa (-250) sigue estimada: el corte no la acota, aunque el bloque de arriba coincide en ancho.
+- Roces de 1 a 3 mm³: caja de ralentí con tirante trasero y soporte del cable con el pleno.

@@ -40,5 +40,5 @@ elif modo=='vent':
 elif modo=='mari':
     P=x.mariposa()[0]; [sale(n,P[n][0],34000 if n in('cuerpo_mariposa','caja_ralenti') else 9000) for n in P]
     P=x.agua()[0]; sale('caja_termostato',P['caja_termostato'][0],45000)
-    P={**el.mangueras_mariposa()[0],**el.ventilacion()[0]}; [sale(n,P[n],16000) for n in('mangueras_mariposa','abrazaderas_mariposa','resonador','abrazaderas_respiradero')]
-    P=el.aire()[0]; [sale(n,P[n],16000) for n in('manguera_aire','abrazaderas_aire')]; P=el.servicios()[0]; sale('mazo',P['mazo'],16000)
+    P={**el.mangueras_mariposa()[0],**el.ventilacion()[0]}; [sale(n,P[n],16000) for n in('mangueras_mariposa','abrazaderas_mariposa','resonador','abrazaderas_respiradero','manguera_respiradero')]
+    P=el.aire()[0]; [sale(n,P[n],16000) for n in P]; P=el.servicios()[0]; sale('mazo',P['mazo'],16000)

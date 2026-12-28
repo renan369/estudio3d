@@ -370,11 +370,11 @@ def servicios():
         ramal(*com, (60, 350, -250), (180, 370, -120), (256, 350, 120), (268, 330, 190), (262, 300, 200), (227, 272, 194), (227, 268, 196)),
         ramal(*com, (40, 356, -200), (4, 380, -80), (4, 372, 0), (4, 354, -2)),
         ramal(*com, (30, 300, -298), (30, 0, -298), (40, -260, -290), (2, -340, -120), (2, -320, -35), (2, -304, -35)),
-        ramal(*com, (110, 360, -290), (290, 300, -298), (350, 120, -294), (372, 0, -286), (396, -90, -270), (420, -170, 100), (420, -180, 420), (410, -224, 440)),
+        ramal(*com, (110, 360, -290), (290, 300, -298), (350, 120, -294), (372, 0, -286), (396, -90, -270), (420, -170, 100), (420, -180, 431), (410, -224, 451.5)),
         ramal(*com, (70, 356, -250), (200, 372, -100), (262, 345, 160), (262, 215, 215), (250, 150, 235), (244, 100, 262), (228, 70, 285), (204, 48, 285), (194, 44, 250), (170, 28, 234), (60, 28, 234), (26, 0, 238)),
         ramal((252.4, 84, 352.5), (272, 90, 352), (292, 116, 346), (300, 152, 300), (284, 192, 238), (262, 215, 215)),      # enchufe de los inyectores
-        ramal((237, -199.5, 386), (248, -196, 390), (262, -160, 402), (276, -90, 402), (286, 20, 386), (292, 90, 360), (292, 116, 346)),      # sensor de la mariposa
-        ramal((279, -264, 289), (279, -264, 274), (281, -246, 266), (283, -214, 270), (284, -182, 300), (284, -174, 360), (278, -140, 398), (276, -90, 402))])      # motor de ralentí
+        ramal((237, -199.5, 397.5), (248, -196, 400), (262, -160, 406), (276, -90, 402), (286, 20, 386), (292, 90, 360), (292, 116, 346)),      # sensor de la mariposa
+        ramal((279, -264, 300.5), (279, -264, 285), (281, -246, 275), (283, -214, 270), (284, -182, 300), (284, -174, 360), (278, -140, 398), (276, -90, 402))])      # motor de ralentí
     otros = une([m for n, (m, _) in mariposa()[0].items() if n in ("sensor_mariposa", "motor_ralenti")] + [m for a in (sensores()[0], tubos_escape()[0], aire()[0]) for n, m in a.items() if n in ("sensor_ciguenal", "sensor_leva", "sensor_golpeteo", "transistor", "sondas_lambda", "medidor_aire")])
     p["mazo"] -= otros + p["conector_computadora"] + p["cable_positivo"]
     return p, []
@@ -544,11 +544,11 @@ def mangueras_mariposa():
         pts = [tuple(q) for q in (a1 - u * mete, a1 - u * 6, a1 + u * recto, *medio, c1 + v * recto, c1 - v * 6, c1 - v * mete)]
         m = flexible(pts, r, dentro) - dirige(cil(borde, mete + 1), a1 - u * (mete + 0.5), u) - dirige(cil(borde, mete + 1), c1 - v * (mete + 0.5), v)
         return m, [dirige(aprieta(r), a1 - u * 10, u), dirige(aprieta(r), c1 - v * 10, v)]
-    m1, a1 = entre(AGUA_MARIPOSA[0], AGUA_TERMOSTATO[0], [(221, -168, 287), (222, -140, 284), (219, -105, 284), (216, -78, 282)], 8, 4, 5.7)
-    m2, a2 = entre(AGUA_MARIPOSA[1], AGUA_TERMOSTATO[1], [(251, -176, 283), (251, -146, 283)], 8, 4, 5.7)
+    m1, a1 = entre(AGUA_MARIPOSA[0], AGUA_TERMOSTATO[0], [(221, -168, 290), (222, -140, 285), (219, -105, 284), (216, -78, 282)], 8, 4, 5.7)
+    m2, a2 = entre(AGUA_MARIPOSA[1], AGUA_TERMOSTATO[1], [(251, -176, 288), (251, -146, 284)], 8, 4, 5.7)
     q = [((192, yt - 12 + k, zt + 49.7), (174.5, yt - 12 + k, zt + 49.7)) for k in (0, 18)]
     m3, _ = entre(*q, [(167, yt - 10, zt + 58), (166, yt - 3, zt + 65), (167, yt + 4, zt + 58)], 5, 2.4, 3.8, 9, 1)
-    m4, _ = entre(((190.8, yt - 36, zt + 24.7), (190.8, yt - 61, zt + 24.7)), TOMA_CUERPO, [(184, -334, 412), (164, -338, 410), (143, -335, 406)], 5, 2.4, 3.8, 11)
+    m4, _ = entre(((190.8, yt - 36, zt + 24.7), (190.8, yt - 61, zt + 24.7)), TOMA_CUERPO, [(184, -334, 422), (164, -338, 417), (143, -335, 408)], 5, 2.4, 3.8, 11)
     return {"mangueras_mariposa": m1 + m2 + m3 + m4, "abrazaderas_mariposa": une(a1 + a2)}, []
 
 
@@ -580,7 +580,7 @@ def ventilacion():
     yt, zm = MARIPOSA
     res = [punto(-1, -196 - a, *RESPIRO) for a in (3, 24)]
     xi, yi, zi = res[0]
-    res += [(250, yi - 2, zi + 4), (282, yi - 14, 376), (308, yi - 34, 385), (TOMA_AIRE, yt + 74, zm), (TOMA_AIRE, yt + 64, zm), (TOMA_AIRE, yt + 54, zm)]
+    res += [(250, yi - 2, zi + 4), (282, yi - 14, 376), (308, yi - 34, 390), (TOMA_AIRE, yt + 74, zm), (TOMA_AIRE, yt + 64, zm), (TOMA_AIRE, yt + 54, zm)]
     m1 = flexible(pcv, 7, 4, pcv[6:10]) - en(base, pcv[0], torneado([(0, 20), (4.65, 20), (4.65, 42), (0, 42)], 48)) - en(sale(0), sale(9), cil(4.75, 32.5, n=48))
     m3 = flexible(cruz, 8, 5, cruz[2:7])
     m2 = flexible(res, 8, 5)
@@ -592,8 +592,8 @@ def ventilacion():
     abraza += en(res[0], res[1], aprieta(8).rotate((0, 0, 180)).translate((0, 0, 6))) + lado(aprieta(8), 60)
     # las lengüetas de esas dos van hacia arriba: abajo están las tapas de leva
     # caja resonadora: dos mitades con nervios, cuello y abrazadera
-    x1, x2, y1, y2, z1, z2 = 297, 397, yt - 62, yt + 58, 270, 326
-    caj = caja(x1, x2, y1, y2, z1, z2, 14) + caja(x1 - 3, x2 + 3, y1 - 3, y2 + 3, 296, 300, 16) + une([caja(x1 + a, x1 + a + 6, y1 - 2, y2 + 2, z1 - 2, z2 + 2, 2.9) for a in (18, 38, 58, 76)])
+    x1, x2, y1, y2, z1, z2 = 297, 397, yt - 62, yt + 58, 281.5, 337.5
+    caj = caja(x1, x2, y1, y2, z1, z2, 14) + caja(x1 - 3, x2 + 3, y1 - 3, y2 + 3, 307.5, 311.5, 16) + une([caja(x1 + a, x1 + a + 6, y1 - 2, y2 + 2, z1 - 2, z2 + 2, 2.9) for a in (18, 38, 58, 76)])
     caj -= caja(x1 + 2.5, x2 - 2.5, y1 + 2.5, y2 - 2.5, z1 + 2.5, z2 - 2.5, 11.5)
     cuello = lambda r, a, c: cil(r, c - a, n=64).translate((CUELLO_CAJA, yt, z2 + a))
     caj += cuello(23.6, -1, 15) - cuello(21.05, -0.5, 40)
