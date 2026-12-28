@@ -280,8 +280,10 @@ def pleno():
     # rótulo: marco en relieve, «ECI MULTI» en su recuadro y 3000, para leerlo desde la bancada derecha
     alto = lambda s: mf.Manifold.extrude(s, 2.2).translate((0, 0, 449.55))
     marco = lambda a, c, g: mf.CrossSection.square((a, c), True).offset(-3).offset(3, mf.JoinType.Round, quality=24) - mf.CrossSection.square((a - 2 * g, c - 2 * g), True).offset(-2).offset(2, mf.JoinType.Round, quality=24)
-    rotulo = alto(marco(300, 50, 3.2).translate((0, -209))) + alto(marco(118, 30, 2.4).translate((78, -209))) + alto(letras("ECI MULTI", 15).rotate(180).translate((78, -209)))
-    rotulo += alto(letras("3000", 27).rotate(180).translate((-60, -209)))
+    losa = lambda x, y, a, c: mf.CrossSection.square((a, c), True).translate((x, y))                    # en el sentido de lectura (fotos)
+    dibujo = marco(300, 50, 4.2) + losa(-87, 0, 114, 28) - losa(-87, 0, 109, 23) + letras("ECI", 13, 1.15).translate((-121, 0)) + losa(-68, 0, 65, 17.5) - letras("MULTI", 11.5, 1.15).translate((-68, 0))
+    dibujo += losa(-26, 0, 3, 43) + losa(60, 16.5, 170, 3) + losa(60, -16.5, 170, 3) + letras("3000", 22, 2.15).translate((60, 0))
+    rotulo = alto(dibujo.rotate(180).translate((0, -209)))
     # tornillos: cinco con sus arandelas y dos tuercas en los espárragos de las puntas
     t = [tor(8, (366 if y > 0 else 432) - Z_BOCA + 0.5, 16).translate((x, y, Z_BOCA - 0.5)) for x, y in TORNILLOS_BOCA]
     t += [(perno(8, 1.25, 16, 0.05, -13.5) + cil(3.9, 24, n=32).translate((0, 0, -0.1))).translate((*p, Z_BOCA - 0.5)) + tuerca(8, 3.95).translate((*p, 360.45)) for p in PUNTAS]
@@ -393,8 +395,8 @@ def dbrida_escape(X, Z, borde):
     d = np.float32(1e9)
     for c in CILINDROS:
         d = suave(d, np.hypot(np.maximum(np.abs(X - c) - 11, 0), Z - 30) - 15 - borde, 4)
-    for a, z0, _ in ESPARRAGOS:
-        d = suave(d, np.hypot(X - a, Z - z0) - 4 - borde, 14)
+    for a, z0, _ in ESPARRAGOS:                                           # orejas en triángulo macizo hasta la franja de las bocas (fotos)
+        d = suave(d, dtubo((X, 0 * X, Z), np.array([(a, 0, z0, 4 + borde), (a, 0, 30, 14 + borde)])), 6)
     return suave(d, dcuadro(X, Z - 28, 150, 4 + borde, 4), 6)
 
 
@@ -484,7 +486,7 @@ def agua():
         return f
     mas = [(lambda x, y, z: dtubo((x, y, z), der), 8), (lambda x, y, z: dtubo((x, y, z), izq), 8), (lambda x, y, z: dtubo((x, y, z), bajo), 8), (oreja(1, pr[0]), 5), (oreja(-1, pl[0]), 5),
            (lambda x, y, z: dprisma(np.hypot(y, z - ca[2]) - ra - 4, x, 214, 253, 3), 8), (lambda x, y, z: dprisma(dcuadro(x - 232, y, 20, 32, 10), z, 246, 268, 2), 8)]
-    TRES = [(39 * math.cos(a), ca[2] + 39 * math.sin(a)) for a in np.radians((0, 125, 235))]
+    TRES = [(39 * math.cos(a), ca[2] + 39 * math.sin(a)) for a in np.radians((180, 55, 305))]
     mas += [(lambda x, y, z, k=k: dprisma(np.hypot(y - k[0], z - k[1]) - 8.5, x, 232, 253, 2), 5) for k in TRES]
     sondas = [((222, 62, 246), (0.0, 0.2, 0.98)), ((226, 88, 246), (0.0, 0.1, 0.99)), ((234, -64, 248), (0.1, -0.1, 0.99))]
     mas += [(lambda x, y, z, a=a, u=u: dtubo((x, y, z), np.array([(*(np.array(a) - np.array(u) * 6), 10.5), (*(np.array(a) + np.array(u) * 10), 10)])), 5) for a, u in sondas]
@@ -506,11 +508,11 @@ def agua():
     caja = corta(m, corte)
     # termostato y su tapa, con la boca de manguera de lado
     termo = barra(29.5, 252.1, 254, 0, 228, 96) + barra(20, 246, 252.2, 0, 228, 72) + barra(10, 232, 246.1, 0, 228, 48) + barra(4, 254, 262, 0, 228, 32)
-    toma = curva([(262, 0, 228, 27), (272, -6, 230, 25), (276, -26, 234, 21), (276, -52, 238, 19.5), (276, -92, 243, 19.5)], 5)
-    tapa = fragua(1.2, ((248, 304), (-104, 60), (172, 286)), [(lambda x, y, z: dtubo((x, y, z), toma), 8), (lambda x, y, z: dprisma(suave(np.hypot(y, z - 228) - 35, np.min([np.hypot(y - k[0], z - k[1]) - 9 for k in TRES], axis=0), 14), x, 250, 263, 2), 6),
-                                                                                    (lambda x, y, z: dtubo((x, y, z), np.array([(276, -86, 242.3, 21), (276, -89, 242.6, 21)])), 1)],
+    toma = curva([(260, 0, 228, 30), (270, 5, 227, 28), (276, 26, 224, 22), (277, 52, 220, 19.5), (277, 94, 213, 19.5)], 5)      # sale hacia la bancada derecha y cae un poco (fotos)
+    tapa = fragua(1.2, ((248, 306), (-60, 106), (172, 286)), [(lambda x, y, z: dtubo((x, y, z), toma), 8), (lambda x, y, z: dprisma(suave(np.hypot(y, z - 228) - 35, np.min([np.hypot(y - k[0], z - k[1]) - 9 for k in TRES], axis=0), 14), x, 250, 263, 2), 6),
+                                                                                    (lambda x, y, z: dtubo((x, y, z), np.array([(277, 86, 214.4, 21), (277, 89, 213.9, 21)])), 1)],
                   [(lambda x, y, z: dtubo((x, y, z), toma - np.array([0, 0, 0, 4.0])), 2)])
-    tapa, crudo2 = corta(tapa, [mf.Manifold.cube((40, 200, 200)).translate((212.1, -110, 130)), barra(29.8, 240, 254.4, 0, 228, 96), a_lo_largo(cil(30, 40), np.array([276, -98.0, 243.8]), np.array([0, -0.99, 0.12]))] +
+    tapa, crudo2 = corta(tapa, [mf.Manifold.cube((40, 200, 200)).translate((212.1, -110, 130)), barra(29.8, 240, 254.4, 0, 228, 96), a_lo_largo(cil(30, 40), np.array([277, 98.0, 212.3]), np.array([0, 0.986, -0.167]))] +
                          [barra(4.4, 240, 320, *k, 32) for k in TRES] + [barra(8.6, 263, 330, *k, 48) for k in TRES])
     fija += [hacia_x(tor(8, 11, 16), 1).translate((252, *k)) for k in TRES]
     # cuello de salida al radiador, con su tapón de presión

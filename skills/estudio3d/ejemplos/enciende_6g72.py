@@ -1,0 +1,90 @@
+"""Junta el motor completo y móvil del 3D Builds en un motor.json ligero para la página que lo enciende (pagina_6g72.html).
+
+Uso: python enciende_6g72.py proyecto motor_viejo.json salida carpeta_stl...
+proyecto: el del 3D Builds, con main.asm.txt; motor_viejo.json: el de pagina_6g72.py, de donde salen válvulas, muelles y balancines."""
+import base64
+import json
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import trimesh
+
+from pagina_6g72 import malla
+
+TOPE = dict(bloque=26000, culata=24000, multiple_inferior=12000, pleno=11000, tapa_valvulas=11000, tapa_valvulas_2=11000, escape=8000, escape_2=8000, ciguenal=14000,
+            ciguenal_bruto=12000, tornillos=6000, tornillos_exterior=8000, correa=9000, volante=6000, piston=6000, biela=6000, carter=6000, muelles_embrague=2500,
+            panal_radiador=9000, bomba_agua=7000, caja_bomba_aceite=6000, caja_termostato=6000, tubos_escape=3500, mazo=5000)
+TAPA = """bloque culata tapa_valvulas tapa_valvulas_2 bancada carter tapas_de_leva tapas_de_leva_2 multiple_inferior pleno tapa_pleno protector protector_2 escape escape_2
+rotulo_pleno letras_tapa emblema_tapa tornillos_exterior tornillos_cubiertas tirante_pleno tapones_agua junta esparragos tornillos rieles guia_varilla varilla tapon_aceite cojinetes cojinetes_bajos
+tornillos_bancada capuchones junta_tapa junta_tapa_2 aros_junta juntas_admision junta_escape junta_escape_2 tapones_galeria guias_y_tapones retenes retenes_2
+cuerpo_mariposa colador tapon_carter soporte_sensor tornillos_soporte soporte_filtro casquillos_guia tubo_agua""".split()
+BANCO = """manguera_alta manguera_baja manguera_reserva deposito_reserva radiador panal_radiador marco_ventilador ventilador caja_filtro filtro_aire patas_filtro deposito bomba_gasolina filtro_gasolina bateria bornes_bateria computadora
+conector_computadora tablero bombin llave tablero_banco postes_banco""".split()
+TOPE.update(aceite=5000, anticongelante=8000)
+VALVULAS = ("valvula", "muelle", "balancin", "taque")
+
+
+def main(proyecto, viejo, salida, *stl):
+    M, datos = Path(proyecto), json.load(open(viejo))
+    asm = (M / "main.asm.txt").read_text()
+    usa = dict(re.findall(r'  use (\w+) = part\("(\w+)\.part"\)', asm))
+    padre, giro = {}, {}
+    for tipo, p, mp, h, mh, resto in re.findall(r"joint \w+ = (\w+)\((\w+)\.(\w+), (\w+)\.(\w+)(.*)\)", asm):
+        padre[h] = (tipo, p, mp, mh, resto)
+    marcos = {n: [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", o)[:3]] for n, o in re.findall(r"frame (ej\w*) = place\(origin: \[(.*?)\]", (M / "bloque.part.txt").read_text())}
+
+    def mueve(n):
+        """(eje, vueltas por vuelta de cigüeñal, pieza de la que cuelga) o None si está quieta."""
+        while n in padre:
+            tipo, p, mp, _, resto = padre[n]
+            if tipo != "fixed":
+                r = re.search(r"ratio: (-?[\d.]+)", resto)
+                return marcos.get(mp, [0, 0, 0]), float(r[1]) if r else 1.0, n
+            n = p
+        return None
+
+    piezas, hechas = [p for p in datos["piezas"] if p["tipo"] in VALVULAS], {}
+    total = 0
+    for n, archivo in usa.items():
+        if re.match(r"(valvulas|balancines|muelles$|muelles_2|taques)", n):
+            continue
+        base = re.sub(r"_\d$", "", n)
+        local = base in ("piston", "segmentos_piston", "biela", "casquillos_biela")
+        if archivo in hechas:
+            if not local:
+                hechas[archivo]["dos"] = True        # la misma pieza, girada media vuelta en la otra culata
+                assert padre[n][3] == "giro", n
+            continue
+        m = trimesh.load(next(Path(s) / f"{archivo}.stl" for s in stl if (Path(s) / f"{archivo}.stl").exists()))
+        v, f = malla(m, TOPE.get(archivo, 2600))
+        color = re.search(r'color "(#\w+)"', (M / f"{archivo}.part.txt").read_text())[1]
+        titulo = re.search(r'part "(.*?)"', (M / f"{archivo}.part.txt").read_text())[1]
+        a, e = v.min(0), np.ptp(v, 0) / 65535
+        ancho = np.uint16 if len(v) < 65536 else np.uint32
+        b64 = lambda x: base64.b64encode(x.tobytes()).decode()
+        p = dict(tipo="fija", n=archivo, t=titulo, capa="tapa" if archivo in TAPA else "banco" if archivo in BANCO else "dentro", color=color, min=a.round(4).tolist(), paso=e.tolist(),
+                 bits=ancho().itemsize * 8, v=b64(np.round((v - a) / e).astype(np.uint16)), f=b64(f.astype(ancho)))
+        if local:
+            p["tipo"] = "piston" if "piston" in base else "biela"
+        elif q := mueve(n):
+            p["tipo"], (p["eje"], p["razon"], clave) = "gira", q
+            if clave in ("llave", "ventilador", "pinon_arranque"):
+                p["tipo"] = clave
+            if padre[n][1].startswith("leva_") or n.startswith("leva_"):      # las levas van en ejes propios
+                p["local"] = n != "aspa_leva"
+        hechas[archivo] = p
+        piezas.append(p)
+        total += len(f)
+    datos["piezas"] = piezas
+    assert {"piston", "biela", "gira", "llave", "ventilador", "pinon_arranque"} <= {p["tipo"] for p in piezas}
+    Path(salida, "motor.json").write_text(json.dumps(datos, separators=(",", ":"), ensure_ascii=False))
+    print(len(piezas), "piezas", total, "triángulos", Path(salida, "motor.json").stat().st_size / 1e6, "MB")
+    for p in piezas:
+        if p["tipo"] == "gira":
+            print(p["n"], p["eje"], p["razon"], p.get("local"))
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

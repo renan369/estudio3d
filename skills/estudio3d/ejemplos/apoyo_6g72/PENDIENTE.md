@@ -25,7 +25,10 @@ Estimado, sin dato: sitio de la bobina, recorrido de los cables, tirante del ple
 Fotos del usuario del 28-12-2026: múltiple inferior visto recto desde arriba (6 bocas en fila, 3 y 2 tornillos alternos, un espárrago en cada punta, 4 brazos), escapes de fundición sin turbo (brida de 2 espárragos), caja del termostato y tubo.
 Datos del usuario, de catálogo y sin medir: tornillos de culata M12x1,25 (ya era así en el modelo), polea del cigüeñal 153,4 (puesto), polea lisa de la bomba 70 (puesto; la lámina 11E-60 da 73), pleno con M8, mariposa de 60 con 4 M8, escape con 2 M10, tubo de agua de unos 34 a 35.
 Sin resolver: sitio del filtro y su soporte, estimados. El agujero (-116, 41) del bloque queda sin tornillo.
-La página de girar el motor aún no lleva las poleas ni los árboles corregidos.
+Comparado con las fotos (28-12-2026) y corregido: salida de agua hacia el otro lado, orejas de la brida de escape, letras y rombos solo en la tapa derecha, rótulo del pleno, soporte del filtro, polea de la bomba, sellos rojos de los rodillos. Sin resolver: cárter de una o de dos piezas (las fotos muestran los dos).
+`fluidos_6g72.py`: aceite (3,7 l en el cárter) y anticongelante (6,2 l: camisas, tubo, mangueras y radiador; falta el de las culatas) y depósito de reserva. Nivel y reserva estimados.
+`enciende_6g72.py` + `pagina_6g72.html`: página ligera (9 MB) que enciende el motor completo con un botón. El 3D Builds pesa mucho más y el usuario dijo que ahí no enciende; causa sin confirmar.
+`apoyo_6g72/cambia.py` saca los STL ligeros de lo corregido y `choca4.py` los cruza con todo el motor.
 
 ## Estimado, sin dato de fábrica
 

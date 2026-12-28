@@ -171,23 +171,36 @@ def aire():
 
 # ---------- agua ----------
 
+RADIADOR = (-200, 300, -460, -300, 170)                 # x1, x2, y, z1, z2
+# recorrido de las dos mangueras, del motor al radiador
+ALTA = [(235.4, 64, 314.6), (236, 86, 318), (242, 108, 311), (264, 134, 298), (296, 128, 290), (318, 90, 290), (326, 0, 290), (328, -120, 270), (322, -260, 200), (300, -350, 165), (280, -390, 148), (280, -430, 148)]
+BAJA = [(277, 66, 217.7), (277, 94, 213), (278, 112, 209), (294, 146, 192), (330, 146, 170), (346, 100, 150), (346, 0, 130), (340, -110, 110), (318, -200, 70), (300, -250, 0), (290, -290, -150), (286, -340, -260), (280, -390, -278), (280, -430, -278)]
+
+
+def agua_radiador(holgura=0.1):
+    """Hueco de los dos depósitos y de sus bocas."""
+    x1, x2, y, z1, z2 = RADIADOR
+    h = 3 + holgura
+    m = une([caja(x1 - 10 + h, x2 + 10 - h, y - 26 + h, y + 26 - h, a + h, c - h, 7) for a, c in ((z1, z1 + 45), (z2 - 45, z2))])
+    return m + une([cil(14 - holgura, 60 - holgura, n=48).rotate((-90, 0, 0)).translate((x2 - 20, y, z)) for z in (z1 + 22, z2 - 22)])
+
+
 def radiador():
-    x1, x2, y, z1, z2 = -200, 300, -460, -300, 170
+    x1, x2, y, z1, z2 = RADIADOR
     tan = lambda a, b: caja(x1 - 10, x2 + 10, y - 26, y + 26, a, b, 10)
     dep = tan(z1, z1 + 45) + tan(z2 - 45, z2) + caja(x1 - 12, x1 - 0.05, y - 20, y + 20, z1 + 10, z2 - 10, 3) + caja(x2 + 0.05, x2 + 12, y - 20, y + 20, z1 + 10, z2 - 10, 3)
     tubos = une([caja(x, x + 3, y - 16, y + 16, z1 + 45.05, z2 - 45.05, 1.4) for x in range(x1 + 8, x2, 28)])
     aletas = une([mf.Manifold.cube((x2 - x1 - 1, 30, 1)).translate((x1 + 0.5, y - 15, z)) for z in np.arange(z1 + 50, z2 - 47, 12)])
     boca = lambda z: cil(17, 40, n=64).rotate((-90, 0, 0)).translate((x2 - 20, y + 20, z))
-    altas, bajas = (x2 - 20, y + 60, z2 - 22), (x2 - 20, y + 60, z1 + 22)
-    dep += boca(altas[2]) + boca(bajas[2]) + cil(24, 14, n=48).translate((0, y, z2)) + caja(x1 + 20, x1 + 60, y - 20, y + 20, TABLA, z1 + 1, 4) + caja(x2 - 60, x2 - 20, y - 20, y + 20, TABLA, z1 + 1, 4)
-    alta = [(235.4, 64, 314.6), (236, 86, 318), (242, 108, 311), (264, 134, 298), (296, 128, 290), (318, 90, 290), (326, 0, 290), (328, -120, 270), (322, -260, 200), (300, -350, 165), (altas[0], y + 70, altas[2]), (altas[0], y + 30, altas[2])]
-    baja = [(276, -64, 239.5), (276, -92, 243), (276, -110, 243), (278, -150, 236), (290, -200, 170), (292, -240, 40), (290, -290, -150), (286, -340, -260), (bajas[0], y + 70, bajas[2]), (bajas[0], y + 30, bajas[2])]
+    dep += boca(z2 - 22) + boca(z1 + 22) + cil(24, 14, n=48).translate((0, y, z2)) + caja(x1 + 20, x1 + 60, y - 20, y + 20, TABLA, z1 + 1, 4) + caja(x2 - 60, x2 - 20, y - 20, y + 20, TABLA, z1 + 1, 4)
+    dep -= agua_radiador(0)
+    alta, baja = ALTA, BAJA
     mangas = {}
     for n, p, ri in (("alta", alta, 17.6), ("baja", baja, 19.6)):
         r = ri + 3.6
         mangas[n] = manguera(p, r, 28, 9) - manguera(p, ri, 28, 9)
-    mangas["alta"] -= manguera([(232, 0, 302), (236, 90, 319.8)], 18.5, 32) + dep
-    mangas["baja"] -= manguera([(276, -52, 238), (276, -92, 243)], 20.1, 32) + manguera([(276, -86, 242.3), (276, -89, 242.6)], 21.3, 32) + dep
+    mangas["alta"] -= manguera([(232, 0, 302), (236, 90, 319.8)], 18.5, 32) + dep + agua_radiador(0)
+    mangas["baja"] -= manguera([(277, 52, 220), (277, 94, 213)], 20.1, 32) + manguera([(277, 85.5, 214.5), (277, 89.5, 213.8)], 21.4, 32) + dep + agua_radiador(0)
     xv, zv = VENT[0], VENT[2]
     fr = lambda m: m.rotate((-90, 0, 0)).translate((xv, y, zv))
     marco = caja(x1, x2, y + 27, y + 31, z1 + 2, z2 - 2, 6) + fr((cil(178, 45, n=128) - cil(172, 60, n=128).translate((0, 0, -1))).translate((0, 0, 30))) - fr(cil(172, 80, n=128))

@@ -164,7 +164,7 @@ def piezas():
     return {k: (m, set()) for k, m in p.items()}
 
 
-MATERIAL = {"poleas_leva": ("acero", "#8f8d88", 0.4), "polea_ciguenal": ("acero", "#77746e", 0.38), "chaveta": ("acero", "#c4c2bc", 0.25), "tornillos_polea": ("acero", "#3a3632", 0.45)}
+MATERIAL = {"poleas_leva": ("acero", "#8f8d88", 0.4), "polea_ciguenal": ("acero", "#77746e", 0.38), "chaveta": ("acero", "#c4c2bc", 0.25), "tornillos_polea": ("acero", "#b5b2aa", 0.35)}
 
 
 def main(carpeta="salida/poleas_6g72", muestras=64):

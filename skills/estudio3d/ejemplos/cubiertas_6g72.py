@@ -94,8 +94,8 @@ LLENADO = (-90.0, 64.0)                    # x, y de la boca de aceite, solo en 
 LOMO_TAPA = [(97, 118), (96.5, 152), (86, 175), (78, 180), (50, 180), (41, 175), (33, 152), (31, 118)]
 
 
-def letras(texto, alto):
-    """Rótulo centrado, de `alto` mm, con la letra que trae Pillow."""
+def letras(texto, alto, ancho=1.0):
+    """Rótulo centrado, de `alto` mm, con la letra que trae Pillow; `ancho` la ensancha."""
     from PIL import Image, ImageDraw, ImageFont
     from skimage.measure import find_contours
     im = Image.new("L", (160 * len(texto), 300))
@@ -105,7 +105,7 @@ def letras(texto, alto):
     medio, h = (todo.max(0) + todo.min(0)) / 2, np.ptp(todo[:, 1])
     area = lambda k: np.sum(k[:, 0] * np.roll(k[:, 1], -1) - k[:, 1] * np.roll(k[:, 0], -1))
     c = [k if area(c[0]) > 0 else k[::-1] for k in c]                      # el primero, el más alto, es un borde de fuera
-    return mf.CrossSection([((k - medio) * alto / h).tolist() for k in c]).simplify(0.04)
+    return mf.CrossSection([((k - medio) * alto / h).tolist() for k in c]).scale((ancho, 1)).simplify(0.04)
 
 
 def tapa_valvulas(llenado):
@@ -116,6 +116,8 @@ def tapa_valvulas(llenado):
         s = suave(s, dcaja((x, y, z), (0, 0, 130), (189, 50, 19), 4), 8)                            # canal de las bujías
         for c in CILINDROS:
             s = suave(s, dprisma(np.hypot(x - c, y) - 20.5, z, 118, 157, 2), 6)
+            s = suave(s, dcaja((x, y, z), (c + 20, -36, 148), (24, 9.5, 14), 3), 4)                 # escalón junto a la admisión (foto)
+            s = suave(s, dprisma(np.hypot(x - c - 31, y - 9) - 8, z, 140, 151, 1), 4)               # apoyo con tornillo al lado de cada bujía (foto)
         if llenado:
             s = suave(s, dprisma(np.hypot(x - LLENADO[0], y - LLENADO[1]) - 25, z, 150, 187, 2), 6)
         for y0, x0 in TAPA:
@@ -128,6 +130,7 @@ def tapa_valvulas(llenado):
             d = suave(d, dprisma(np.hypot(x - x0, y - y0 + np.sign(y0) * 2) - 7.4, z, 118, base + 7, 0.5), 2)
         for c in CILINDROS:
             d = suave(d, dprisma(np.hypot(x - c, y) - 20.5, z, 118, 157, 1), 2)
+            d = suave(d, dprisma(np.hypot(x - c - 31, y - 9) - 7, z, 134, 151, 1), 2)
         return d
     m = fundida(1.1, ((-198, 198), (-102, 102), (116, 192)), f)
     corte = [mf.Manifold.cube((500, 300, 60)).translate((-250, -150, base - 60))]
@@ -140,13 +143,28 @@ def tapa_valvulas(llenado):
             corte.append(mf.Manifold.cube((26, 20.8, 48.4), True).translate((s * 185, l * LEVA_Y, ALTO)))
     corte += [cil(7.9, 60, n=48).translate((x, y - np.sign(y) * 2, base + 7)) for y, x in TAPA]
     corte += [barra(22.4, c + k * 19.5 - 8, c + k * 19.5 + 8, l * LEVA_Y, ALTO) for c in CILINDROS for k in (-1, 1) for l in (-1, 1)]
+    corte += [rosca(6, 1, 14).translate((c + 31, 9, 151)) + cil(8.2, 20).translate((c + 31, 9, 151)) for c in CILINDROS]
     if llenado:
         corte.append(cil(18, 60).translate((*LLENADO, 160)))
     m, crudo = mecaniza(m, corte)
-    lee = lambda t, x, y: mf.Manifold.extrude(letras(t, 15).rotate(180).translate((x, y)), 3).translate((0, 0, 178.3))
-    m += lee("MITSUBISHI", 0, -64) + (lee("V6 DOHC 24V", 60, 64) if llenado else mf.Manifold())
     junta = mf.Manifold.extrude(m.slice(base + 0.3), 0.94).translate((0, 0, ALTO + 0.03))
     return m, crudo, junta
+
+
+def rotulos():
+    """Letras pulidas y tres rombos de la tapa derecha; la izquierda va lisa (fotos)."""
+    alza = lambda s, x, y: mf.Manifold.extrude(s.rotate(180).translate((x, y)), 4.2).translate((0, 0, 178.3))
+    v6, resto = letras("V6", 19, 1.25), letras("DOHC 24V", 11.5, 1.35)
+    a, c = [k.bounds()[2] - k.bounds()[0] for k in (v6, resto)]
+    linea = mf.CrossSection.square((a + c + 6, 1.6)).translate((-a / 2, -10.2))
+    x0 = 100 - a / 2                                              # la V empieza hacia el volante y el rótulo acaba antes del tapón
+    texto = alza(letras("MITSUBISHI", 14, 1.4), -8, -64) + alza(v6 + resto.translate((a / 2 + 5 + c / 2, -3.7)) + linea, x0, 64)
+    rombo = mf.CrossSection([[(0, 0), (4.6, 8), (0, 16), (-4.6, 8)]])
+    return cu.montar(texto, 1), cu.montar(alza(une2d([rombo.rotate(g) for g in (0, 120, 240)]).translate((0, -4)), 96, -64), 1)
+
+
+def une2d(v):
+    return mf.CrossSection.batch_boolean(v, mf.OpType.Add)
 
 
 def tapas():
@@ -157,6 +175,8 @@ def tapas():
         p[f"tapa_valvulas{n}"] = (cu.montar(m, l), crudo)
         p[f"junta_tapa{n}"] = (cu.montar(junta, l), set())
         t += [cu.montar(tornillo(6, 0, 0, -8.05, 13, 0).rotate((0, 90, 0)).translate((x, y - np.sign(y) * 2, ALTO)), l) for y, x in TAPA]
+        t += [cu.montar(tornillo(6, 0, 0, 0, 10, 0).rotate((0, 90, 0)).translate((c + 31, 9, 151.02)), l) for c in CILINDROS]
+    p["letras_tapa"], p["emblema_tapa"] = [(m - p["tapa_valvulas"][0], set()) for m in rotulos()]
     tapon = cil(31.5, 9, 30, n=96) - cil(27.5, 5, n=96).translate((0, 0, -1)) + cil(17.6, 16, n=64).translate((0, 0, -10)) + mf.Manifold.cube((50, 9, 9), True).translate((0, 0, 11))
     p["tapon_aceite"] = (cu.montar(tapon.translate((*LLENADO, 187.1)), 1), set())
     return p, t
@@ -174,7 +194,7 @@ def piezas():
     return p
 
 
-MATERIAL = {"carter": ("mate", "#23211f", 0.45), "tapon_carter": ("acero", "#a9a69f", 0.3), "colador": ("acero", "#8d8a83", 0.35), 
+MATERIAL = {"letras_tapa": ("acero", "#d4d3ce", 0.3), "emblema_tapa": ("mate", "#b3121d", 0.4), "carter": ("mate", "#23211f", 0.45), "tapon_carter": ("acero", "#a9a69f", 0.3), "colador": ("acero", "#8d8a83", 0.35), 
             "junta_tapa": ("goma", "#1a1a1c", 0.6), "junta_tapa_2": ("goma", "#1a1a1c", 0.6), "tapon_aceite": ("mate", "#141414", 0.5), "tornillos_cubiertas": ("acero", "#8d8a83", 0.35)}
 for _n in ("tapa_valvulas", "tapa_valvulas_2"):
     MATERIAL.update({_n: ("acero", "#8f8d88", 0.4), _n + "*": ("mate", "#3c3d40", 0.42)})
