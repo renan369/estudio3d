@@ -72,7 +72,7 @@ const sol=new T.DirectionalLight('#fff',1.3);sol.position.set(-500,-600,900);esc
 
 const M4=()=>new T.Matrix4(),mueve=(x,y,z)=>M4().makeTranslation(x,y,z),gx=a=>M4().makeRotationX(a),de=f=>M4().set(...f[0],...f[1],...f[2],0,0,0,1),por=(...m)=>m.reduce((a,b)=>a.multiply(b),M4());
 const bytes=(s,C)=>new C(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
-const vivas=[],todas=[],pistones=[];let llave=0,pinon=0,aspas=0;
+const vivas=[],todas=[],pistones=[];let llave=0,pinon=0,aspas=0,abre=0; // abre: giro de la mariposa, en radianes
 const mod=(a,b)=>((a%b)+b)%b;
 const tabla=(l,a,k)=>{const t=D.tabla[l],x=mod(a,720),i=x|0,f=x-i;return t[i][k]*(1-f)+t[(i+1)%720][k]*f};
 const fase=(n,l)=>(l*30+120*(n-1)-g)*R;
@@ -97,6 +97,8 @@ function monta(p){
   if(p.tipo==='piston'){const m=de(D.banco[l].cilindro),z=M4().makeRotationZ(l>0?0:Math.PI);pos.push(()=>por(m,mueve(l*c,0,altura(n,l)),z))}
   if(p.tipo==='biela')pos.push(()=>{const h=altura(n,l),y=D.manivela*Math.sin(fase(n,l)),z=D.manivela*Math.cos(fase(n,l));
    return por(mueve(D.centro+c-l*D.desfase,y,z),gx(-Math.atan2(h*l*.5-y,h*Math.cos(30*R)-z)))})}
+ if(p.tipo==='mariposa')pos.push(()=>por(mueve(...p.eje),M4().makeRotationY(abre),mueve(...p.eje.map(k=>-k))));
+ if(p.tipo==='torsion'||p.tipo==='cable'){pos.push(()=>M4());blandas.push({geo,p,v:v.slice(),de:NaN})}
  for(const b of bancos){
   if(p.tipo==='arbol'&&p.l===b.l)pos.push(()=>por(b.m,mueve(...p.eje),gx(b.l*g/2*R)));
   if(p.v_l)for(const[c,n]of b.n)for(const s of[-1,1]){
@@ -113,7 +115,20 @@ const FUERA=/^(mazo|cable|manguera|tubos_escape|panal|anticongelante|sonda|bujia
 const GAS=/^(inyectores|nucleo_iny|bobinas_iny|gomas_iny|enchufes_iny|conectores_iny|cables_iny|sujetadores|rieles|regulador|tubos_gas|lineas|retorno_gas|tuberias|abrazaderas_gas|filtro_gas|soporte_filtro_gas|manguera_vac|deposito$|bomba_gas)/;
 function viste(){const v=$('ver').value,gas=v==='gasolina',oleo=v==='aceite'||gas;for(const[o,p]of todas){o.visible=gas?GAS.test(p.n)||p.capa!=='banco'&&!FUERA.test(p.n)&&!/^(aceite|anticong)/.test(p.n):oleo?p.capa!=='banco'&&!FUERA.test(p.n):v!=='nada'||p.tipo!=='fija';const c=oleo?gas||!/^aceite/.test(p.n):v==='clara'&&p.capa!=='dentro'&&!!p.capa;const mov=p.tipo!=='fija';
  Object.assign(o.material,{transparent:c&&!mov,opacity:c&&!mov?(gas&&GAS.test(p.n)?.42:oleo?.05:p.capa==='tapa'?.06:.3):1,depthWrite:!c||mov});o.renderOrder=c&&!mov?1:0;o.material.needsUpdate=true}sucio=true}
+const blandas=[],T0=254*R,RC=34.4,LARGO=52,CANAL=[34.4, 34.7, 34.7, 34.1, 33.4, 32.4, 31.4, 29.9, 28.8, 27.8, 26.8, 25.0, 25]; // el alma se separa de la leva a 254°, a 34,4 mm del eje, y entra en la funda 52 mm después; CANAL: radio del alma en la leva cada 7°
+function dobla({p,geo,v},a){const o=geo.attributes.position,[ex,ey,ez]=p.eje;
+ let y0=1e9,y1=-1e9;if(p.tipo==='torsion')for(let i=1;i<v.length;i+=3){y0=Math.min(y0,v[i]);y1=Math.max(y1,v[i])}
+ const radio=f=>{const q=Math.min(CANAL.length-1.001,Math.max(0,(f-T0)/(7*R))),i=q|0;return CANAL[i]+(CANAL[i+1]-CANAL[i])*(q-i)};
+ const cae=radio(T0+a)-RC,arco=f=>RC*(f-T0)-(RC-25)*(f-T0)**2/(168*R); // arco: alma enrollada entre 254° y f
+ for(let i=0;i<v.length;i+=3){const x=v[i]-ex,z=v[i+2]-ez;let g_=a,X,Z;
+  if(p.tipo==='torsion')g_=a*(y1-v[i+1])/(y1-y0); // un extremo va con la leva y el otro queda fijo en el cuerpo
+  else{const f=mod(Math.atan2(z,x),2*Math.PI),r=Math.hypot(x,z),ux=Math.sin(T0),uz=-Math.cos(T0),recto=x*ux+z*uz;
+   if(f<T0||f>355*R){const d=arco(T0+a),k=cae*Math.max(0,1-(recto+d)/LARGO);o.setXYZ(i/3,ex+x+ux*d+Math.cos(T0)*k,v[i+1],ez+z+uz*d+Math.sin(T0)*k);continue}
+   if(f-a<T0){const d=arco(T0+a)-arco(f),k=cae*Math.max(0,1-d/LARGO)+r-radio(f);o.setXYZ(i/3,ex+Math.cos(T0)*(RC+k)+ux*d,v[i+1],ez+Math.sin(T0)*(RC+k)+uz*d);continue}}
+  const c=Math.cos(g_),s=Math.sin(g_);o.setXYZ(i/3,ex+x*c+z*s,v[i+1],ez+z*c-x*s)}
+ o.needsUpdate=true;geo.computeVertexNormals()}
 function pinta(){
+ for(const b of blandas)if(b.de!==abre){b.de=abre;dobla(b,abre)}
  for(const[o,pos]of vivas){pos.forEach((f,i)=>o.setMatrixAt(i,f()));o.instanceMatrix.needsUpdate=true}
  for(const o of pistones)for(let i=0;i<6;i++)o.setColorAt(i,lit?COLOR[Math.floor(mod(g-120*(D.cilindros[i][0]-1),720)/180)]:GRIS),o.instanceColor.needsUpdate=true;
  const a=mod(g,720);$('grados').textContent=Math.floor(a)+'°';$('vueltas').textContent=a<360?'primera vuelta':'segunda vuelta';
@@ -154,6 +169,7 @@ function avanza(dt){reloj+=dt;
  const va=lit&&(desde+=dt)>2;if(va&&lit===1){lit=2;$('pista').textContent='Motor encendido';letrero('Encendido');son.marcha.muted=false;son.arranque.pause()}
  const meta=lit?va?+$('rpm').value:16:0;rpm+=(meta-rpm)*Math.min(1,dt*(lit?4:2.5));if(!lit&&rpm<.3)rpm=0;
  const k=Math.min(1,dt*8);llave+=((lit?1:0)-llave)*k;pinon+=((lit&&!va?1:0)-pinon)*k;if(lit===2)aspas+=300*dt;
+ const pide=va?(+$('rpm').value-20)/180*74*R:0;if(Math.abs(pide-abre)>.002){abre+=(pide-abre)*k;ultimo=null}
  if(rpm)g+=rpm*6*dt;else if(!agarre&&Math.abs(vel)>2){g+=vel*dt;vel*=Math.exp(-dt*2.2)}
  esc.position.set(0,lit===2?1.5*Math.sin(reloj*90):0,lit===2?1.2*Math.sin(reloj*130):0); // el temblor del motor en marcha
  for(const h of humo){h.o.visible=lit===2;if(lit!==2)continue;h.f=(h.f+dt*.55)%1;h.o.position.set(h.b[0]+30+h.f*260,h.b[1],h.b[2]+h.f*h.f*170);h.o.scale.setScalar(50+h.f*170);h.o.material.opacity=.8*(1-h.f)}
@@ -177,6 +193,6 @@ $('ver').addEventListener('change',viste);
  const lector=r.body.getReader(),trozos=[];let n=0;for(;;){const{done,value}=await lector.read();if(done)break;trozos.push(value);n+=value.length;$('barra').value=Math.min(1,n/TOTAL)}
  D=JSON.parse(await new Blob(trozos).text());D.piezas.forEach(monta);gotea(D.flujo,'#ffb21e','aceite');gotea(D.gasolina,'#ff3b4e','gasolina');viste();$('carga').remove();$('play').disabled=false;if(!quieto){enciende();$('play').textContent='Pon el sonido';suena()} // el teléfono solo deja sonar tras un toque
 }catch(e){$('aviso').textContent='No se pudo cargar el motor. Recarga la página.';$('barra').remove();console.error(e)}})();
-window.motor={son,todas,avanza,parar,enciende,pon(x){parar();rpm=0;vel=0;g=x;pinta();ren.render(esc,cam)},altura,vivas,cam,orb,estado:()=>({lit,rpm,g})};
+window.motor={son,todas,avanza,parar,enciende,pon(x){parar();rpm=0;vel=0;g=x;pinta();ren.render(esc,cam)},altura,vivas,cam,orb,estado:()=>({lit,rpm,g,abre})};
 requestAnimationFrame(paso);
 }</script></body></html>

@@ -163,4 +163,10 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - El fondo de la caja de ralentí queda 21 mm más alto que en la lámina hasta x 213, porque choca con la tapa de válvulas. Indicio de que esa tapa, de alto estimado, es demasiado alta o el pleno demasiado bajo.
 - Estimado: interior de la caja (pasos, cápsula de cera), motor de ralentí por dentro, recorridos, sitio de las dos espigas en la caja del termostato y final del cable, que queda cortado.
 - La caja resonadora se corrió 47 mm hacia el filtro para dejar sitio al motor de ralentí. Su sitio sigue estimado.
-- Sin hacer: el tubo de vacío metálico que sujetan dos tornillos del cuerpo (13A-288, pieza 7), porque no se ve su recorrido. La mariposa no se mueve al acelerar.
+- Sin hacer: el tubo de vacío metálico que sujetan dos tornillos del cuerpo (13A-288, pieza 7), porque no se ve su recorrido.
+
+## Decimoquinta tanda: la mariposa se mueve (28-12-2026)
+
+- En la página de encender, la mariposa abre con el mando de velocidad: cerrada a 20 y a 74° a 200. La leva y el disco giran, el muelle se retuerce y el alma del cable se desenrolla y entra en su funda. Ángulos y relación, ilustrativos.
+- El disco cerraba inclinado al revés: al abrir pasaba por la vertical. Corregido.
+- `mariposa`, `disco_mariposa`, `resorte_mariposa` y `alma_acelerador` son los tipos nuevos de `enciende_6g72.py`. Giro de 0 a 72° probado contra las 22 piezas vecinas, sin choques. En 3D Builds y en el visor siguen quietas.

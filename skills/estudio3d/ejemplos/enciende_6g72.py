@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import trimesh
 
+import exterior_6g72 as ext
 from electrico_6g72 import flujo_gasolina
 from fluidos_6g72 import recorrido
 from pagina_6g72 import malla
@@ -31,6 +32,10 @@ TOPE.update(tornillos_banco=12400, tornillos_frente=7500, tornillos_exterior=160
             soporte_alternador=4400, soporte_direccion=4400, bomba_direccion=6000, tirante_pleno=3700, cuello_agua=5000, tapa_termostato=5000, protector=5000, protector_2=5000, manguera_pcv=4000, cuerpo_mariposa=8000, caja_ralenti=6000, mariposa=3000, resorte_mariposa=4400, motor_ralenti=4000, aguja_ralenti=3300, tornillos_mariposa=3100, mangueras_mariposa=7000, abrazaderas_mariposa=3000, manguera_cruzada=3500, manguera_respiradero=3500, valvula_pcv=3000, rieles=9000, inyectores=9000, gomas_inyector=9000, nucleo_inyector=5000, bobinas_inyector=5000, enchufes_inyector=3300, cables_inyector=4500, tubos_gasolina=5000, regulador=4000,
             leva_admision_der=6000, leva_admision_izq=6000, leva_escape_der=6000, leva_escape_izq=6000, segmentos_piston=4000, brazo_tensor=5000, lineas_gasolina=4500, retorno_gasolina=4500, tuberias_gasolina=3500, abrazaderas_gasolina=5000, cable_positivo=4000, manguera_compresor=3500, tubos_compresor=6000, mangueras_direccion=4000, tubos_direccion=3700, guia_varilla=3000)
 VALVULAS = ("valvula", "muelle", "balancin", "taque")
+
+
+# qué hace cada pieza al acelerar: gira entera, se retuerce o se desenrolla de la leva
+MARIPOSA = {"mariposa": "mariposa", "disco_mariposa": "mariposa", "resorte_mariposa": "torsion", "alma_acelerador": "cable"}
 
 
 def main(proyecto, viejo, salida, *stl):
@@ -81,6 +86,8 @@ def main(proyecto, viejo, salida, *stl):
                 p["tipo"] = clave
             if padre[n][1].startswith("leva_") or n.startswith("leva_"):      # las levas van en ejes propios
                 p["local"] = n != "aspa_leva"
+        if archivo in MARIPOSA:
+            p["tipo"], p["eje"] = MARIPOSA[archivo], [ext.EJE_MARIPOSA, *ext.MARIPOSA]
         hechas[archivo] = p
         piezas.append(p)
         total += len(f)

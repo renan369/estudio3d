@@ -420,9 +420,9 @@ def mariposa():
     cazo = (23.5, -8.5)
     leva = perfil(chapa, -72.8 - 4, -72.8 + 5) - perfil(canal.translate((xe, 0)), -73.6, -70.4) - y_(4.35, -80, -69, xe + cazo[0], cazo[1]) + y_(7, -80, -66.9, xe, 0) + mf.Manifold.extrude(mf.CrossSection.circle(6.4, 6), 3.5).rotate((90, 0, 0)).translate((xe, -80, 0))
     palo = perfil(mf.CrossSection.batch_hull([mf.CrossSection.circle(2.2, 24).translate((xe + 5, 12)), mf.CrossSection.circle(2.2, 24).translate((222, 15))]), -68, -65) + perfil(mf.CrossSection.square((3, 8), True).translate((221.5, 15)), -68, -39)
-    eje = y_(4, -80, 46.8, xe, 0) - mf.Manifold.cube((9, 60, 1.75), True).rotate((0, 82, 0)).translate((xe + 0.05, 0, 0)) - mf.Manifold.cube((3, 10, 9), True).translate((xe - 4, 48, 0)) - mf.Manifold.cube((3, 10, 9), True).translate((xe + 4, 48, 0))
-    vis = une([hacia_x(cil(1.5, 5.5, n=20).translate((0, 0, -1.9)) + cil(2.9, 1.4, n=32).translate((0, 0, 3.6)), 1).translate((0, k, 0)) for k in (-15, 15)]).rotate((0, -8, 0)).translate((xe, 0, 0))
-    disco = cil(29.55, 1.7, n=160).translate((0, 0, -0.85)).rotate((0, 82, 0)).translate((xe + 0.05, 0, 0)) - vis
+    eje = y_(4, -80, 46.8, xe, 0) - mf.Manifold.cube((9, 60, 1.75), True).rotate((0, 98, 0)).translate((xe + 0.05, 0, 0)) - mf.Manifold.cube((3, 10, 9), True).translate((xe - 4, 48, 0)) - mf.Manifold.cube((3, 10, 9), True).translate((xe + 4, 48, 0))
+    vis = une([hacia_x(cil(1.5, 5.5, n=20).translate((0, 0, -1.9)) + cil(2.9, 1.4, n=32).translate((0, 0, 3.6)), 1).translate((0, k, 0)) for k in (-15, 15)]).rotate((0, 8, 0)).translate((xe, 0, 0))
+    disco = cil(29.55, 1.7, n=160).translate((0, 0, -0.85)).rotate((0, 98, 0)).translate((xe + 0.05, 0, 0)) - vis
     giro = eje + leva + palo + vis
     muelle = manguera([(xe + 12.6 * math.cos(t), -65.2 + 0.18 * t, 12.6 * math.sin(t)) for t in np.linspace(math.pi / 2, math.pi / 2 + 2 * math.pi * 8.6, 190)], 0.68, 8, 1) - cuerpo - giro
     # sensor de posición, con su enchufe
