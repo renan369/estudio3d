@@ -45,3 +45,5 @@ Leer antes de cambiar los scripts o de medir una foto. Al arreglar un error, añ
 | Una correa tardaba 35 s en hacerse | restar dos contornos de cientos de puntos, y `extrude` buscando caras que unir | Cara con el hueco puesto y `Solid.extrude` |
 | En la silla exportada, unas piezas llevaban la imagen de otras, aunque las medidas daban bien | al borrar una capa UV, Blender sigue usando la vieja | `update_tag()` después; probar con varias piezas y **mirar** el archivo ya importado |
 | En `chasis_3000gt.py`, una chapa cerrada salía abierta en un solo punto | el fin de la vuelta era `a + (b - a)`, a 1e-14 del principio, y el triangulador hacía dos vértices | Copiar el extremo exacto en `_densa`; lo encontró la comprobación de malla abierta de `carroceria_3000gt.py` |
+| Se pisó una línea de código al cambiar otra con `sed` por número | el archivo se había corrido con un cambio anterior | Reemplazar por texto exacto y exigir que aparezca una sola vez |
+| Un nervio con agujeros dentro se descartaba con un aviso | `panel` no admite agujeros dentro de un nervio | Hacer ese relieve en `f`, con `lineas` en sus bordes (ver `discos` en `salpicadero`) |
