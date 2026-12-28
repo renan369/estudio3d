@@ -201,6 +201,6 @@ ren.setAnimationLoop(()=>{orb.update();if(!sucio)return;sucio=false;
 {const s=sol.shadow.camera;s.left=s.bottom=-16;s.right=s.top=16;s.near=1;s.far=60}
 // con un motor.glb al lado (en una web, no abriendo el archivo a mano) se carga solo
 $('aviso').textContent='Abre tu archivo para empezar';
-if(location.protocol!=='file:')fetch('motor.glb',{method:'HEAD'}).then(r=>r.ok&&abre('motor.glb')).catch(fallo);
+if(location.protocol!=='file:'){$('aviso').textContent='Cargando el modelo…';fetch('motor.glb').then(async r=>r.ok?abre(URL.createObjectURL(await r.blob())):$('aviso').textContent='Abre tu archivo para empezar').catch(fallo)}
 window.visor={THREE,cam,orb,get piezas(){return piezas},elige,despieza};
 </script></body></html>
