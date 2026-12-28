@@ -48,6 +48,7 @@ BOCA_U = 16                                # las bocas de agua quedan hacia el e
 PLACA_AGUA = [(20, 30), (-9, -31)]         # tornillos de cada boca: hacia fuera y hacia arriba, desde su centro
 RESALTES = [(27, 98, 13), (-58, 90, 10)]    # y, z, radio: machones con rosca junto a la tira
 PATA = [(-122, 90), (-150, 80), (-151, 122), (-133, 136)]
+PATA_M10 = [(-150, 80), (-122, 90)]        # soporte del rodillo guía; el segundo, estimado
 CAMPANA = [(-173, 9), (-141, 125), (-45, 203), (45, 203), (141, 125), (173, 9)]
 ARCO = [(-32, 172), (-16, 158), (16, 158), (32, 172)]
 RETEN = [(8, 70), (-50, 42), (50, 42), (-68, 18), (68, 18)]  # tornillos de la tapa del retén trasero
@@ -262,7 +263,7 @@ def fundir_centro(m):
     # pata delantera: marco con alma fina
     zp = ((-F, -F + 34), (-190, -80), (60, 170))
     m.mas(zp, lambda x, y, z: dprisma(dtrazo(y, z, PATA + PATA[:1], 7), x, -F - 4, -F + 28, 2.5), 6)
-    for y0, z0 in PATA[1:3]:
+    for y0, z0 in PATA[1:3] + PATA_M10[1:]:
         m.mas(zp, lambda x, y, z: dprisma(np.hypot(y - y0, z - z0) - 12, x, -F - 4, -F + 28, 2), 5)
 
 
@@ -456,7 +457,7 @@ def cortes_centro():
     c += [cart.translate((x, y, FALDON)) for x in TORNILLOS_CARTER for y in (-104, 104)]
     c += [cil(r, 22 if r > 5 else 9).translate((x, y, FALDON - 2)) for x, y, r in HUECOS_CARTER]
     corta = hacia_x(rosca(8, 1.25, 12), -1)
-    c += [corta.translate((-F, y, z)) for y, z in BOMBA_AGUA[1:5] + [RESALTES[1][:2]] if y] + [corta.translate((-F, y, z)) for y, z in BOMBA_ACEITE]
+    c += [corta.translate((-F, y, z)) for y, z in BOMBA_AGUA[1:5] + [RESALTES[1][:2]] if y and (y, z) != RESALTES[0][:2]] + [corta.translate((-F, y, z)) for y, z in BOMBA_ACEITE]
     c += [camp.translate((F, y, z)) for y, z in CAMPANA]
     c += [hacia_x(cil(17, 8), 1).translate((F - 7, y, z)) for y, z in TAPAS_TRAS] + [hacia_x(rosca(6, 1, 12), 1).translate((F, y, z)) for y, z in RETEN]
     for l in (1, -1):
@@ -471,7 +472,9 @@ def cortes_centro():
                 c += [boca, cil(agujero, 52).rotate((-90 * l, 0, 0)).translate((x, l * (hasta - 50), z0))]  # varilla del aceite: llega al cárter
             elif r > 20:
                 c.append(cil(16, 16).rotate((-90 * l, 0, 0)).translate((x, l * (hasta - 14), z0)))
-    c += [hacia_x(cil(5.2, 40), 1).translate((-F - 5, y, z)) for y, z in PATA[1:3]]
+    c += [hacia_x(cil(5.2, 40), 1).translate((-F - 5, y, z)) for y, z in PATA[2:3]]
+    c += [hacia_x(rosca(10, 1.25, 18), -1).translate((-F, *RESALTES[0][:2]))]                    # eje del brazo del tensor (42 Nm: M10)
+    c += [hacia_x(rosca(10, 1.25, 20), -1).translate((-F, y, z)) for y, z in PATA_M10]
     return dict(planos=planos, seco=c, aceite=aceite, retorno=retorno)
 
 

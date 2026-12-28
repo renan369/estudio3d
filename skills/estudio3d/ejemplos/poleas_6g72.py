@@ -27,7 +27,7 @@ HUNDIDO, LOMO = 0.686, 1.93                # de la línea de paso a la cresta de
 MARCA = -40.0                              # diente marcado del cigüeñal, en grados desde la vertical hacia +y (11E-60)
 # rodillos y bomba de agua: (y, z, radio), de la lámina 11E-60
 BOMBA, GUIA, TENSOR = (-11.9, 188.5, 36.5), (-145.6, 129.2, 33.2), (-14.2, 83.6, 29.4)
-EJE_TENSOR = (31.4, 104.9)                 # tornillo sobre el que gira el brazo del tensor
+EJE_TENSOR = (27.0, 98.0)                  # tornillo del brazo: el agujero del bloque medido en las fotos (la lámina da 31, 105)
 
 
 def radio(dientes):
