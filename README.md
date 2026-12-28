@@ -18,7 +18,7 @@ Se descargan de [Poly Haven](https://polyhaven.com) (CC0). Hace falta red hacia 
 
 ## Usar
 
-Pídele a Claude algo como «diseña una lámpara de vidrio», «hazme un engranaje de 24 dientes» o «pasa esta foto a 3D» (pieza sobre una hoja A4 de color), o dale un enlace de YouTube. Los detalles están en `skills/estudio3d/SKILL.md`.
+Pídele a Claude algo como «diseña una lámpara de vidrio», «hazme un engranaje de 24 dientes» o «pasa esta foto a 3D» (pieza sobre una hoja A4 de color), o dale un enlace de YouTube. También hace videos: «despieza este motor», «ponlo a girar con rayos X», «una taza con humo», «agua cayendo en un vaso», en horizontal o vertical. Y se entiende con 3D Builds de Claude: «trae mi motor de 3D Builds y anímalo». Los detalles están en `skills/estudio3d/SKILL.md`.
 
 La skill `optimizar` mide qué es lo más lento y lo acelera sin perder calidad: «busca optimizaciones».
 

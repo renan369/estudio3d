@@ -17,3 +17,13 @@ Leer antes de cambiar los scripts o de medir una foto. Al arreglar un error, añ
 | Un error de `yt-dlp` se escapó | hay varias clases: `DownloadError` no cubre `ExtractorError` | Atrapar la clase base, `YoutubeDLError` |
 | YouTube pide «confirmar que no eres un robot» | rechaza conexiones de la nube | No saltárselo; usar la computadora de la persona o pedir el archivo |
 | Wikimedia responde 429 | demasiadas descargas seguidas | No insistir; usar otra fuente |
+| `animar(..., "LINEAR")` aceleraba y frenaba igual | Blender ignora la preferencia al crear las claves por código | Poner la interpolación en cada clave |
+| En vertical la pieza se salía por los lados | `camara` solo miraba el lado ancho | Usar el ángulo del lado corto |
+| El agua y el humo de Blender cerraban el programa | Mantaflow viene roto en `bpy` 5.2 y 5.3 (`setConst`) | Usar `fluidos.py`; al subir de versión, volver a probarlo |
+| El agua crecía un 30 % | las partículas se apiñaban y solo se corregía la falta | Corregir la densidad en los dos sentidos |
+| El humo se comprimía junto a los bordes abiertos | media presión en la cara del borde | Probar que la divergencia queda casi en 0 |
+| La tela se arrugaba como coral | la distancia consigo misma era mayor que sus cuadros | Atarla al tamaño del cuadro |
+| Un cuerpo blando quedaba aplastado en suelos finos | Blender supone 20 cm de grosor por dentro | `thickness_inner` de 2 cm en `obstaculo` |
+| Un blando firme se hundía si su malla era fina | los muelles son por arista | Mover una jaula de 64 puntos, no la malla |
+| Los rayos X tapaban lo de dentro en un bloque de motor real | se sumaban decenas de paredes | Solo cuentan las dos primeras |
+| El bloque de 3D Builds no se podía leer | los STL grandes van en `indexed-stl`, no en base64 simple | `_stl` lee los dos; probar con archivos reales, no solo propios |

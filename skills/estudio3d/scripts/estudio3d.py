@@ -2,9 +2,11 @@
 
 Unidades: metros en la escena, milímetros en el CAD (`pieza` convierte). Z es arriba.
 """
+import json
 import math
 import subprocess
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 import bpy
@@ -434,7 +436,8 @@ def pieza(nombre, solido, mat=None, pos=(0, 0, 0), rot=(0, 0, 0), carpeta=None, 
 def limites(objetos=None):
     """(mínimo, máximo) en el mundo, con modificadores aplicados."""
     dg = bpy.context.evaluated_depsgraph_get()
-    objetos = objetos or [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name not in ("Fondo", "Niebla")]
+    objetos = objetos or [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.hide_render
+                           and o.name not in ("Fondo", "Niebla")]
     if not objetos:
         raise ValueError("No hay objetos en la escena")
     puntos = [o.matrix_world @ Vector(c) for o in (x.evaluated_get(dg) for x in objetos) for c in o.bound_box]
@@ -493,7 +496,7 @@ def camara(desde=(-0.6, -1.0, 0.45), objetos=None, lente=70, aire=1.1, desenfoqu
     centro, r = (a + b) / 2, (b - a).length / 2
     d = bpy.data.cameras.new("Camara")
     d.lens = lente
-    ang = 2 * math.atan(d.sensor_width / 2 / lente * min(1, min(tam) / tam[0]))
+    ang = 2 * math.atan(d.sensor_width / 2 / lente * min(tam) / max(tam))  # el sensor cubre siempre el lado largo
     dist = r * aire / math.sin(ang / 2)
     d.clip_start, d.clip_end = dist / 100, dist * 100
     if desenfoque:
@@ -509,6 +512,7 @@ def camara(desde=(-0.6, -1.0, 0.45), objetos=None, lente=70, aire=1.1, desenfoqu
 # ---------- exterior y acabado de cine ----------
 
 CINE = (1536, 642)  # formato 2.39:1, para camara(tam=CINE)
+VERTICAL, CUADRADO = (1080, 1920), (1080, 1080)  # historias y reels; publicaciones
 
 
 def cielo(cenit="#2b6cb0", horizonte="#f6d7b0", fuerza=1.0):
@@ -582,12 +586,27 @@ def cine(niebla=0.05, brillo=0.6):
 
 def animar(o, propiedad, claves, curva="BEZIER"):
     """animar(o, "location", {1: (0,0,0), 48: (2,0,0)}). Rotación en grados. curva: BEZIER o LINEAR."""
-    bpy.context.preferences.edit.keyframe_new_interpolation_type = curva
     for cuadro, valor in claves.items():
         if propiedad == "rotation_euler":
             valor = [math.radians(x) for x in valor]
         setattr(o, propiedad, valor)
         o.keyframe_insert(propiedad, frame=cuadro)
+    # la preferencia de Blender solo rige en su interfaz: desde código las claves salen siempre BEZIER
+    dato = o.id_data
+    ruta = o.path_from_id(propiedad) if o != dato else propiedad
+    for capa in dato.animation_data.action.layers:
+        for tira in capa.strips:
+            for f in (f for bolsa in tira.channelbags for f in bolsa.fcurves if f.data_path == ruta):
+                for k in f.keyframe_points:
+                    if k.co.x in claves:
+                        k.interpolation = curva
+
+
+def movil(o):
+    """El objeto que hay que mover para llevarse `o` entero: su eje, si `movimiento.rotar` le puso uno."""
+    while o.parent and o.parent.get("giro"):
+        o = o.parent
+    return o
 
 
 def girar(objetos, cuadros=96):
@@ -597,7 +616,7 @@ def girar(objetos, cuadros=96):
     bpy.context.collection.objects.link(eje)
     eje.location = (a + b) / 2
     bpy.context.view_layer.update()
-    for o in objetos:
+    for o in dict.fromkeys(movil(o) for o in objetos):
         o.parent = eje
         o.matrix_parent_inverse = eje.matrix_world.inverted()
     animar(eje, "rotation_euler", {1: (0, 0, 0), cuadros + 1: (0, 0, 360)}, "LINEAR")
@@ -659,9 +678,26 @@ def _motor(muestras):
     esc.view_settings.look = "AgX - Medium High Contrast"
 
 
-def render(ruta, muestras=96, arcilla=False):
+@contextmanager
+def _sin_fondo(activo):
+    """Fondo transparente; el suelo de `estudio` desaparece pero deja su sombra."""
+    esc, suelo = bpy.context.scene, bpy.data.objects.get("Fondo")
+    esc.render.film_transparent = activo
+    esc.render.image_settings.color_mode = "RGBA" if activo else "RGB"
+    if suelo:
+        suelo.is_shadow_catcher = activo
+    try:
+        yield
+    finally:
+        esc.render.film_transparent = False
+        if suelo:
+            suelo.is_shadow_catcher = False
+
+
+def render(ruta, muestras=96, arcilla=False, transparente=False):
     """PNG con trazado de rayos. 24 muestras para borrador, 96 normal, 512 final.
-    `arcilla`: todo en gris mate, para juzgar forma y luz antes de gastar tiempo en materiales."""
+    `arcilla`: todo en gris mate, para juzgar forma y luz antes de gastar tiempo en materiales.
+    `transparente`: sin fondo, con la sombra del suelo."""
     ruta = Path(ruta).resolve()
     ruta.parent.mkdir(parents=True, exist_ok=True)
     _motor(muestras)
@@ -669,7 +705,8 @@ def render(ruta, muestras=96, arcilla=False):
     capa = bpy.context.view_layer
     capa.material_override = material("mate", "#b0b0b0") if arcilla else None
     try:
-        bpy.ops.render.render(write_still=True)
+        with _sin_fondo(transparente):
+            bpy.ops.render.render(write_still=True)
     finally:
         capa.material_override = None
     return ruta
@@ -697,7 +734,8 @@ def revisar(ruta):
 def superpuestas(objetos=None, margen=1e-4):
     """Parejas de objetos con caras en el mismo plano y mirando igual: son las que dan manchas negras."""
     dg = bpy.context.evaluated_depsgraph_get()
-    objetos = objetos or [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name not in ("Fondo", "Niebla")]
+    objetos = objetos or [o for o in bpy.context.scene.objects if o.type == "MESH" and not o.hide_render
+                           and o.name not in ("Fondo", "Niebla")]
     datos = []
     for o in objetos:
         ev = o.evaluated_get(dg)
@@ -722,19 +760,73 @@ def superpuestas(objetos=None, margen=1e-4):
     return sorted(malas)
 
 
-def video(ruta, cuadros=96, fps=24, muestras=24):
-    """MP4 (requiere ffmpeg)."""
-    ruta, esc = Path(ruta).resolve(), bpy.context.scene
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    _motor(muestras)
-    esc.frame_start, esc.frame_end, esc.render.fps = 1, cuadros, fps
+def _simular(cuadros):
+    """Recorre los cuadros en orden: al reanudar se saltan los ya hechos y la física, sin esto, empezaría a medias."""
+    esc, hay = bpy.context.scene, False
     if esc.rigidbody_world:
-        esc.rigidbody_world.point_cache.frame_end = cuadros
-    with tempfile.TemporaryDirectory() as tmp:
-        esc.render.filepath = f"{tmp}/"
-        bpy.ops.render.render(animation=True)
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", f"{tmp}/%04d.png",
-                        "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", str(ruta)], check=True)
+        esc.rigidbody_world.point_cache.frame_end, hay = cuadros, True
+    for o in esc.objects:
+        for m in o.modifiers:
+            if m.type in ("CLOTH", "SOFT_BODY"):
+                m.point_cache.frame_end, hay = cuadros, True
+        hay = hay or bool(o.particle_systems)
+    if hay:
+        for c in range(1, cuadros + 1):
+            esc.frame_set(c)
+        esc.frame_set(1)
+
+
+CODECS = {  # con fondo transparente, MP4 no sirve
+    (".mp4", False): ["-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p"],
+    (".mov", False): ["-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p"],
+    (".mov", True): ["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le"],
+    (".webm", True): ["-c:v", "libvpx-vp9", "-crf", "24", "-b:v", "0", "-pix_fmt", "yuva420p"],
+}
+
+
+def video(ruta, cuadros=96, fps=24, muestras=24, borrador=False, reanudar=False, sonido=None, transparente=False):
+    """Video con ffmpeg: .mp4, o .mov/.webm si es `transparente`. `sonido`: archivo de audio; se corta al acabar la imagen.
+    `borrador`: mitad de tamaño, 4 muestras y sin desenfoque de movimiento, para juzgar el ritmo.
+    Los cuadros se guardan en `<nombre>_cuadros` hasta terminar: si se corta, repetir con `reanudar=True` y la misma
+    escena (si se cambió algo, empezar de cero, o se mezclarán cuadros viejos y nuevos)."""
+    ruta, esc = Path(ruta).resolve(), bpy.context.scene
+    codec = CODECS.get((ruta.suffix.lower(), transparente))
+    if not codec:
+        raise ValueError("usar .mp4 o .mov; con fondo transparente, .mov o .webm")
+    if sonido and not Path(sonido).is_file():
+        raise ValueError(f"No existe el sonido {sonido}")
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    carpeta, r = ruta.with_name(f"{ruta.stem}_cuadros"), esc.render
+    carpeta.mkdir(exist_ok=True)
+    datos = json.dumps([r.resolution_x, r.resolution_y, fps, muestras, borrador, transparente])
+    ficha, hechos = carpeta / "ajustes.json", sorted(carpeta.glob("[0-9]*.png"))
+    if reanudar and hechos:
+        if not ficha.exists() or ficha.read_text() != datos:
+            raise ValueError("Los cuadros guardados son de otro tamaño, fps o calidad: repetir sin reanudar")
+        hechos = [max(hechos, key=lambda f: f.stat().st_mtime)]  # el último pudo quedar a medio escribir
+    for f in hechos:
+        f.unlink()
+    ficha.write_text(datos)
+    _motor(4 if borrador else muestras)
+    antes = r.resolution_percentage, r.use_motion_blur, r.use_overwrite
+    esc.frame_start, esc.frame_end, r.fps = 1, cuadros, fps
+    r.filepath, r.use_overwrite = f"{carpeta}/", False
+    if borrador:
+        r.resolution_percentage, r.use_motion_blur = 50, False
+    _simular(cuadros)
+    try:
+        with _sin_fondo(transparente):
+            bpy.ops.render.render(animation=True)
+    finally:
+        r.resolution_percentage, r.use_motion_blur, r.use_overwrite = antes
+    audio = ["-i", str(Path(sonido).resolve())] if sonido else []
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-start_number", "1",
+                    "-i", f"{carpeta}/%04d.png", *audio, "-frames:v", str(cuadros), "-t", str(cuadros / fps),
+                    "-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2", *codec, str(ruta)], check=True)
+    for f in [*carpeta.glob("[0-9]*.png"), ficha]:
+        f.unlink()
+    if not any(carpeta.iterdir()):
+        carpeta.rmdir()
     return ruta
 
 

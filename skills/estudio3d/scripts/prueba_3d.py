@@ -117,6 +117,14 @@ with tempfile.TemporaryDirectory() as t:
     negro.save()
     assert len(e.revisar(t / "n.png")) == 2
 
+    # LINEAR debe ser velocidad constante (antes se ignoraba y `girar` frenaba en cada vuelta)
+    e.nueva()
+    o = e.caja("o")
+    for curva, bien in (("LINEAR", True), ("BEZIER", False)):
+        e.animar(o, "location", {1: (0, 0, 0), 11: (10, 0, 0)}, curva)
+        bpy.context.scene.frame_set(3)
+        assert (abs(o.location.x - 2) < 1e-4) is bien, o.location.x
+
     # física, animación, render y video
     e.nueva()
     suelo = e.caja("suelo", (4, 4, 0.2), pos=(0, 0, -0.1))

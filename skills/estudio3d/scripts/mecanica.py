@@ -196,13 +196,25 @@ def arbol_levas(largo, eje, base, alzada, levas):
     return _barra(eje / 2, largo, largo / 2).fuse(*(cad.Pos(x, 0, 0) * cad.Rot(-g, 0, 0) * _placa(perfil, a) for x, a, g in levas))
 
 
+def posicion(fase, carrera, largo_biela):
+    """(y, z de la muñequilla, inclinación de la biela en radianes, z del bulón) con la muñequilla a `fase` grados."""
+    a = math.radians(fase)
+    y, z = carrera / 2 * math.sin(a), carrera / 2 * math.cos(a)
+    inclina = math.asin(y / largo_biela)
+    return y, z, inclina, z + largo_biela * math.cos(inclina)
+
+
+def largo_biela_habitual(diametro, carrera):
+    return 1.2 * carrera + 0.55 * diametro
+
+
 def tren(cilindros=4, diametro=86.0, carrera=86.0, angulo=0.0, largo_biela=None):
     """{nombre: sólido} del cigüeñal, bielas, bulones y pistones de un motor en línea, montados con el cigüeñal a
     `angulo` grados. Proporciones habituales, no las de un motor concreto; para eso, llamar a cada pieza con sus medidas."""
     if cilindros not in FASES:
         raise ValueError(f"cilindros debe ser uno de {list(FASES)}; para otros, usar ciguenal(fases=...)")
     _positivos(diametro=diametro, carrera=carrera)
-    d, r, l = diametro, carrera / 2, largo_biela or 1.2 * carrera + 0.55 * diametro
+    d, r, l = diametro, carrera / 2, largo_biela or largo_biela_habitual(diametro, carrera)
     paso, muneca, bulon, ancho, luz = 1.2 * d, 0.52 * d, 0.24 * d, 0.26 * d, 0.05
     contrapeso = r + 0.3 * d
     if l - r - 0.3 * d < contrapeso + 1:
@@ -211,10 +223,8 @@ def tren(cilindros=4, diametro=86.0, carrera=86.0, angulo=0.0, largo_biela=None)
     salida["ciguenal"] = cad.Rot(-angulo, 0, 0) * salida["ciguenal"]
     b, p, e = biela(l, muneca + luz, bulon + luz, ancho), piston(d, bulon + luz), _barra(bulon / 2, 0.8 * d)
     for i, f in enumerate(FASES[cilindros]):
-        a = math.radians(f + angulo)
-        y, z = r * math.sin(a), r * math.cos(a)
-        inclina, x = math.asin(y / l), i * paso
-        arriba = cad.Pos(x, 0, z + l * math.cos(inclina))
+        x, (y, z, inclina, alto) = i * paso, posicion(f + angulo, carrera, l)
+        arriba = cad.Pos(x, 0, alto)
         salida[f"biela{i + 1}"] = cad.Pos(x, y, z) * cad.Rot(math.degrees(inclina), 0, 0) * b
         salida[f"bulon{i + 1}"], salida[f"piston{i + 1}"] = arriba * e, arriba * p
     return salida
