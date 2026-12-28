@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import trimesh
 
+from electrico_6g72 import flujo_gasolina
 from fluidos_6g72 import recorrido
 from pagina_6g72 import malla
 
@@ -21,14 +22,14 @@ TAPA = """bloque culata tapa_valvulas tapa_valvulas_2 bancada carter tapas_de_le
 rotulo_pleno letras_tapa emblema_tapa tornillos_exterior tornillos_cubiertas tirante_pleno tapones_agua junta esparragos tornillos rieles guia_varilla varilla tapon_aceite cojinetes cojinetes_bajos
 tornillos_bancada capuchones junta_tapa junta_tapa_2 aros_junta juntas_admision junta_escape junta_escape_2 tapones_galeria guias_y_tapones retenes retenes_2
 cuerpo_mariposa colador tapon_carter soporte_sensor tornillos_soporte soporte_filtro casquillos_guia tubo_agua""".split()
-BANCO = """manguera_alta manguera_baja manguera_reserva deposito_reserva radiador panal_radiador marco_ventilador ventilador caja_filtro filtro_aire patas_filtro deposito bomba_gasolina filtro_gasolina bateria bornes_bateria computadora
+BANCO = """manguera_alta manguera_baja manguera_reserva deposito_reserva radiador panal_radiador marco_ventilador ventilador caja_filtro filtro_aire patas_filtro deposito bomba_gasolina filtro_gasolina soporte_filtro_gasolina tuberias_gasolina bateria bornes_bateria computadora
 conector_computadora tablero bombin llave tablero_banco postes_banco""".split()
 TOPE.update(polea_admision_der=9000, polea_admision_izq=9000, polea_escape_der=9000, polea_escape_izq=9000, aceite=5000, aceite_presion=16000, anticongelante=14000)
 # piezas a la vista: con menos triángulos las cabezas de los tornillos salen como puntas
 TOPE.update(tornillos_banco=12400, tornillos_frente=7500, tornillos_exterior=16000, tornillos_cubiertas=9000, tornillos=10000, polea_exterior=9000, polea_compresor=8400, alternador=7600, rotor_alternador=7300,
             compresor_aire=8000, polea_tensora=5000, polea_loca=5000, polea_direccion=5000, polea_tensora_direccion=4000, bobina=6100, capuchones=7000, cables_bujia=6000, manguera_alta=5000, manguera_baja=5000,
-            soporte_alternador=4400, soporte_direccion=4400, bomba_direccion=6000, tirante_pleno=3700, cuello_agua=5000, tapa_termostato=5000, protector=5000, protector_2=5000, rieles=6000, inyectores=6000,
-            leva_admision_der=6000, leva_admision_izq=6000, leva_escape_der=6000, leva_escape_izq=6000, segmentos_piston=4000, brazo_tensor=5000, lineas_gasolina=4500, cable_positivo=4000, manguera_compresor=3500, tubos_compresor=6000, mangueras_direccion=4000, tubos_direccion=3700, guia_varilla=3000)
+            soporte_alternador=4400, soporte_direccion=4400, bomba_direccion=6000, tirante_pleno=3700, cuello_agua=5000, tapa_termostato=5000, protector=5000, protector_2=5000, rieles=9000, inyectores=9000, gomas_inyector=9000, nucleo_inyector=5000, bobinas_inyector=5000, enchufes_inyector=3300, cables_inyector=4500, tubos_gasolina=5000, regulador=4000,
+            leva_admision_der=6000, leva_admision_izq=6000, leva_escape_der=6000, leva_escape_izq=6000, segmentos_piston=4000, brazo_tensor=5000, lineas_gasolina=4500, retorno_gasolina=4500, tuberias_gasolina=3500, abrazaderas_gasolina=5000, cable_positivo=4000, manguera_compresor=3500, tubos_compresor=6000, mangueras_direccion=4000, tubos_direccion=3700, guia_varilla=3000)
 VALVULAS = ("valvula", "muelle", "balancin", "taque")
 
 
@@ -83,7 +84,7 @@ def main(proyecto, viejo, salida, *stl):
         hechas[archivo] = p
         piezas.append(p)
         total += len(f)
-    datos["piezas"], datos["flujo"] = piezas, recorrido()
+    datos["piezas"], datos["flujo"], datos["gasolina"] = piezas, recorrido(), flujo_gasolina()
     assert {"piston", "biela", "gira", "llave", "ventilador", "pinon_arranque"} <= {p["tipo"] for p in piezas}
     Path(salida, "motor.json").write_text(json.dumps(datos, separators=(",", ":"), ensure_ascii=False))
     print(len(piezas), "piezas", total, "triángulos", Path(salida, "motor.json").stat().st_size / 1e6, "MB")

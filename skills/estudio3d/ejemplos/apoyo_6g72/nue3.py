@@ -31,3 +31,6 @@ elif modo=='alt':
     P=el.alternador()[0]; sale('rotor_alternador',P['rotor_alternador'],16000)
 elif modo=='elec':
     P=el.piezas(); [sale(n,P[n],16000) for n in P if n!='panal_radiador']
+
+elif modo=='gas':
+    P=x.inyeccion()[0]; [sale(n,P[n][0],40000) for n in P]; P=el.gasolina()[0]; [sale(n,P[n],16000) for n in P]

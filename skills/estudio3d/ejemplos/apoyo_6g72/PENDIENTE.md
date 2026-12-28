@@ -136,3 +136,11 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Tapas de válvulas: tres tornillos en el lado del escape. Dos fotos dan 135 y 25 desde el centro; van a 145 y 36 porque ahí los lóbulos de la leva dejan sitio. El tercero, estimado.
 - Sin usar: láminas de mangueras del turbo (intercooler), radiador con ventilador de aspas (motor longitudinal), bomba oxidada de otro diseño, bomba con brida abajo.
 - La lámina con MD132760 (10701) enseña un tubo de calefacción con pie y tornillo 10198; no es el tubo del valle (10034).
+
+## Duodécima tanda: líneas de gasolina e inyectores (28-12-2026)
+
+- Pedido: solo líneas e inyectores. El depósito y la bomba del banco siguen como estaban; no se hacen ni el depósito real de 75 l ni los vapores.
+- Del manual de servicio 1992-1996: bridas de dos orejas, juntas tóricas, pinzas, aisladores, tubo de unión, regulador derecho y cables (13A-286 y 13A-287), filtro con tornillos huecos (13F-8) y vacío del regulador (17-42).
+- Estimado: todas las medidas, el interior del inyector (aguja, resorte y bobina) y los recorridos. Las orejas van a 62° para librar el pleno.
+- El vacío entra por una toma en la cara trasera del pleno; en la lámina sale junto a la mariposa.
+- `mazo` lleva un ramal nuevo al enchufe de los inyectores. Página: vista «Ver la gasolina» con gotas rojas (`flujo_gasolina`).

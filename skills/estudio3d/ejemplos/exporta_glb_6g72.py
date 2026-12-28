@@ -12,7 +12,7 @@ import trimesh
 VALVULAS = {"valvula": "Válvula", "muelle": "Muelle de válvula", "balancin": "Balancín", "taque": "Taqué hidráulico"}
 
 # lo que es del banco de pruebas y no del motor
-FUERA = {"tubos_escape", "juntas_tubos_escape", "sondas_lambda", "manguera_aire", "abrazaderas_aire", "medidor_aire", "lineas_gasolina", "cable_positivo", "cable_negativo", "mazo",
+FUERA = {"tubos_escape", "juntas_tubos_escape", "sondas_lambda", "manguera_aire", "abrazaderas_aire", "medidor_aire", "lineas_gasolina", "retorno_gasolina", "tuberias_gasolina", "abrazaderas_gasolina", "cable_positivo", "cable_negativo", "mazo",
          "soportes_motor", "gomas_motor", "tornillos_banco", "transistor", "pletina_transistor", "anticongelante"}
 
 

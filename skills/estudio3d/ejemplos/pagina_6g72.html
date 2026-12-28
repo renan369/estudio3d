@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Enciende el motor 6G72</title>
-<meta name="claude:search" content="Motor V6 6G72 del Mitsubishi 3000GT SL de 1994 completo en 3D, animado. Se enciende con un botón, con motor de arranque y sonido, o se gira el volante con el dedo, y se mueven cigüeñal, bielas, pistones, árboles de levas, balancines y válvulas; se ven el aceite y el anticongelante, con el tiempo de cada cilindro. Simulador de motor de cuatro tiempos.">
+<meta name="claude:search" content="Motor V6 6G72 del Mitsubishi 3000GT SL de 1994 completo en 3D, animado. Se enciende con un botón, con motor de arranque y sonido, o se gira el volante con el dedo, y se mueven cigüeñal, bielas, pistones, árboles de levas, balancines y válvulas; se ven el aceite, el anticongelante y la gasolina, con el tiempo de cada cilindro. Simulador de motor de cuatro tiempos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;700&display=swap">
 <style>
@@ -45,7 +45,7 @@ button,select{font:inherit;color:var(--ink);background:var(--bg);border:1px soli
 <p id="pista">Gira el volante con el dedo</p>
 <button id="play" disabled>Enciende el motor</button>
 <label id="vel" for="rpm">Velocidad <output id="rpmtxt">90 vueltas/min</output><input id="rpm" type="range" min="20" max="200" value="90"></label>
-<select id="ver" aria-label="Qué se ve"><option value="clara">Transparente</option><option value="aceite">Ver el aceite</option><option value="nada">Solo lo móvil</option><option value="todo">Completo</option></select></div>
+<select id="ver" aria-label="Qué se ve"><option value="clara">Transparente</option><option value="aceite">Ver el aceite</option><option value="gasolina">Ver la gasolina</option><option value="nada">Solo lo móvil</option><option value="todo">Completo</option></select></div>
 <svg id="rueda" viewBox="-100 -100 200 200" role="slider" tabindex="0" aria-label="Volante: gira el cigüeñal" aria-valuemin="0" aria-valuemax="720" aria-valuenow="0"><g id="disco"></g></svg>
 </section>
 <script>addEventListener('error',e=>{const a=document.getElementById('aviso');if(a)a.textContent='Este teléfono no pudo mostrar el 3D. Mándale esto a Claude: '+(e.message||'faltó un archivo')},true)</script>
@@ -109,9 +109,10 @@ function monta(p){
  todas.push([o,p]);if(p.n==='piston')pistones.push(o);
  if(p.tipo!=='fija'&&p.tipo!=='taque')vivas.push([o,pos]);
 }
-const FUERA=/^(mazo|cable|manguera|tubos_escape|panal|anticongelante|sonda|bujia|protector|escape|alternador|correa_(alt|dir)|soporte_(alt|dir|tensora|delantero)|esparragos_soporte|compresor|bomba_dir|polea_(comp|loca|tensora|dir)|arranque|marco|tubo_gas|lineas)/;
-function viste(){const v=$('ver').value,oleo=v==='aceite';for(const[o,p]of todas){o.visible=oleo?p.capa!=='banco'&&!FUERA.test(p.n):v!=='nada'||p.tipo!=='fija';const c=oleo?!/^aceite/.test(p.n):v==='clara'&&p.capa!=='dentro'&&!!p.capa;const mov=p.tipo!=='fija';
- Object.assign(o.material,{transparent:c&&!mov,opacity:c&&!mov?(oleo?.05:p.capa==='tapa'?.06:.3):1,depthWrite:!c||mov});o.renderOrder=c&&!mov?1:0;o.material.needsUpdate=true}sucio=true}
+const FUERA=/^(mazo|cable|manguera|tubos_escape|panal|anticongelante|sonda|bujia|protector|escape|alternador|correa_(alt|dir)|soporte_(alt|dir|tensora|delantero)|esparragos_soporte|compresor|bomba_dir|polea_(comp|loca|tensora|dir)|arranque|marco|tubos_gas|lineas|retorno_gas|tuberias|abrazaderas_gas|soporte_filtro_gas|cables_iny|conectores_iny|manguera_vac)/;
+const GAS=/^(inyectores|nucleo_iny|bobinas_iny|gomas_iny|enchufes_iny|conectores_iny|cables_iny|sujetadores|rieles|regulador|tubos_gas|lineas|retorno_gas|tuberias|abrazaderas_gas|filtro_gas|soporte_filtro_gas|manguera_vac|deposito$|bomba_gas)/;
+function viste(){const v=$('ver').value,gas=v==='gasolina',oleo=v==='aceite'||gas;for(const[o,p]of todas){o.visible=gas?GAS.test(p.n)||p.capa!=='banco'&&!FUERA.test(p.n)&&!/^(aceite|anticong)/.test(p.n):oleo?p.capa!=='banco'&&!FUERA.test(p.n):v!=='nada'||p.tipo!=='fija';const c=oleo?gas||!/^aceite/.test(p.n):v==='clara'&&p.capa!=='dentro'&&!!p.capa;const mov=p.tipo!=='fija';
+ Object.assign(o.material,{transparent:c&&!mov,opacity:c&&!mov?(gas&&GAS.test(p.n)?.42:oleo?.05:p.capa==='tapa'?.06:.3):1,depthWrite:!c||mov});o.renderOrder=c&&!mov?1:0;o.material.needsUpdate=true}sucio=true}
 function pinta(){
  for(const[o,pos]of vivas){pos.forEach((f,i)=>o.setMatrixAt(i,f()));o.instanceMatrix.needsUpdate=true}
  for(const o of pistones)for(let i=0;i<6;i++)o.setColorAt(i,lit?COLOR[Math.floor(mod(g-120*(D.cilindros[i][0]-1),720)/180)]:GRIS),o.instanceColor.needsUpdate=true;
@@ -137,14 +138,14 @@ function letrero(t){$('letrero').textContent=t;$('letrero').className=t==='Apaga
 // humo de los dos escapes mientras el motor está encendido
 const nube=document.createElement('canvas');nube.width=nube.height=64;{const c=nube.getContext('2d'),q=c.createRadialGradient(32,32,2,32,32,32);q.addColorStop(0,'rgba(120,120,126,.8)');q.addColorStop(1,'rgba(120,120,126,0)');c.fillStyle=q;c.fillRect(0,0,64,64)}
 const humos=new T.CanvasTexture(nube),humo=[...Array(16)].map((_,i)=>{const o=new T.Sprite(new T.SpriteMaterial({map:humos,transparent:true,depthWrite:false}));o.visible=false;esc.add(o);return{o,f:i/16,b:BOCAS[i%2]}});
-// gotas que siguen el recorrido del aceite: colador, filtro, galería, taqués, levas y vuelta al cárter
-let gotas=null,rutas=[];
-function engrasa(){const PASO=26;let n=0;
- for(const l of D.flujo){const q=l.map(p=>new T.Vector3(...p)),d=[0];for(let i=1;i<q.length;i++)d.push(d[i-1]+q[i].distanceTo(q[i-1]));const k=Math.max(1,Math.round(d[d.length-1]/PASO));rutas.push({q,d,k});n+=k}
- gotas=new T.InstancedMesh(new T.SphereGeometry(3.4,10,8),new T.MeshStandardMaterial({color:new T.Color('#ffb21e').convertSRGBToLinear(),emissive:new T.Color('#ffb21e').convertSRGBToLinear(),emissiveIntensity:.55,roughness:.2}),n);gotas.frustumCulled=false;esc.add(gotas)}
+// gotas que siguen el recorrido: el aceite (colador, filtro, galería, taqués, levas y vuelta al cárter) y la gasolina (bomba, filtro, rieles, inyectores y retorno)
+const chorros=[];
+function gotea(lineas,color,vista){const PASO=26,rutas=[];let n=0;
+ for(const l of lineas){const q=l.map(p=>new T.Vector3(...p)),d=[0];for(let i=1;i<q.length;i++)d.push(d[i-1]+q[i].distanceTo(q[i-1]));const k=Math.max(1,Math.round(d[d.length-1]/PASO));rutas.push({q,d,k});n+=k}
+ const c=()=>new T.Color(color).convertSRGBToLinear(),o=new T.InstancedMesh(new T.SphereGeometry(3.4,10,8),new T.MeshStandardMaterial({color:c(),emissive:c(),emissiveIntensity:.55,roughness:.2}),n);o.frustumCulled=false;esc.add(o);chorros.push({o,rutas,vista})}
 let corrido=0;const lugar=new T.Vector3();
-function corre(){let i=0;for(const{q,d,k}of rutas){const L=d[d.length-1],s=L/k,x0=mod(corrido,s);for(let j=0;j<k;j++){const x=x0+j*s;let t=1;while(t<d.length-1&&d[t]<x)t++;lugar.lerpVectors(q[t-1],q[t],(x-d[t-1])/(d[t]-d[t-1]||1));gotas.setMatrixAt(i++,M4().makeTranslation(lugar.x,lugar.y,lugar.z))}}
- gotas.instanceMatrix.needsUpdate=true;gotas.visible=$('ver').value!=='nada'}
+function corre(){const v=$('ver').value;for(const{o,rutas,vista}of chorros){let i=0;for(const{q,d,k}of rutas){const L=d[d.length-1],s=L/k,x0=mod(corrido,s);for(let j=0;j<k;j++){const x=x0+j*s;let t=1;while(t<d.length-1&&d[t]<x)t++;lugar.lerpVectors(q[t-1],q[t],(x-d[t-1])/(d[t]-d[t-1]||1));o.setMatrixAt(i++,M4().makeTranslation(lugar.x,lugar.y,lugar.z))}}
+ o.instanceMatrix.needsUpdate=true;o.visible=v===vista||v!=='nada'&&v!=='aceite'&&v!=='gasolina'}}
 let reloj=0;
 function paso(t){requestAnimationFrame(paso);const real=(t-antes)/1000;antes=t;
  if(lit===2&&real<1){lento=lento*.9+real*.1;if(lento>.05&&nitidez>.8){nitidez*=.75;lento=.03;mide()}} // teléfono lento: menos puntos, más fluido
@@ -157,7 +158,7 @@ function avanza(dt){reloj+=dt;
  esc.position.set(0,lit===2?1.5*Math.sin(reloj*90):0,lit===2?1.2*Math.sin(reloj*130):0); // el temblor del motor en marcha
  for(const h of humo){h.o.visible=lit===2;if(lit!==2)continue;h.f=(h.f+dt*.55)%1;h.o.position.set(h.b[0]+30+h.f*260,h.b[1],h.b[2]+h.f*h.f*170);h.o.scale.setScalar(50+h.f*170);h.o.material.opacity=.8*(1-h.f)}
  if(lit)sucio=true;
- if(gotas&&(rpm||sucio)){corrido+=dt*Math.min(160,rpm*2);corre()}
+ if(chorros.length&&(rpm||sucio)){corrido+=dt*Math.min(160,rpm*2);corre()}
  if(!D)return;if(g!==ultimo){pinta();ultimo=g;sucio=true}
  if(sucio){ren.render(esc,cam);sucio=false}}
 $('rpm').addEventListener('input',()=>{$('rpmtxt').textContent=$('rpm').value+' vueltas/min';lleva()});
@@ -174,7 +175,7 @@ $('ver').addEventListener('change',viste);
 (async()=>{try{
  const r=await fetch('motor.json');if(!r.ok)throw new Error(r.status);
  const lector=r.body.getReader(),trozos=[];let n=0;for(;;){const{done,value}=await lector.read();if(done)break;trozos.push(value);n+=value.length;$('barra').value=Math.min(1,n/TOTAL)}
- D=JSON.parse(await new Blob(trozos).text());D.piezas.forEach(monta);engrasa();viste();$('carga').remove();$('play').disabled=false;if(!quieto){enciende();$('play').textContent='Pon el sonido';suena()} // el teléfono solo deja sonar tras un toque
+ D=JSON.parse(await new Blob(trozos).text());D.piezas.forEach(monta);gotea(D.flujo,'#ffb21e','aceite');gotea(D.gasolina,'#ff3b4e','gasolina');viste();$('carga').remove();$('play').disabled=false;if(!quieto){enciende();$('play').textContent='Pon el sonido';suena()} // el teléfono solo deja sonar tras un toque
 }catch(e){$('aviso').textContent='No se pudo cargar el motor. Recarga la página.';$('barra').remove();console.error(e)}})();
 window.motor={son,todas,avanza,parar,enciende,pon(x){parar();rpm=0;vel=0;g=x;pinta();ren.render(esc,cam)},altura,vivas,cam,orb,estado:()=>({lit,rpm,g})};
 requestAnimationFrame(paso);

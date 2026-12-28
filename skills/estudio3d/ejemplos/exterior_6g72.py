@@ -281,6 +281,7 @@ def pleno():
     corte += [(rosca(8, 1.25, 11) + cil(14, 20, n=48)).rotate((90, 0, 0)).translate((xk, -309, 367)) for xk in TIRANTE_ARRIBA]
     corte += [mf.Manifold.cube((14.6, 12.2, 14.6), True).translate((x, SELLO + k * 17.02, z)) for x, z in UNION for k in (-1, 1)]
     cuerpo, crudo = corta(m, corte)
+    cuerpo += barra(3, 162, 180, *TOMA_VACIO, 32) - barra(1.8, 170, 190, *TOMA_VACIO, 24)       # toma de vacío del regulador
     # rótulo: marco en relieve, «ECI MULTI» en su recuadro y 3000, para leerlo desde la bancada derecha
     alto = lambda s: mf.Manifold.extrude(s, 2.2).translate((0, 0, 449.55))
     marco = lambda a, c, g: mf.CrossSection.square((a, c), True).offset(-3).offset(3, mf.JoinType.Round, quality=24) - mf.CrossSection.square((a - 2 * g, c - 2 * g), True).offset(-2).offset(2, mf.JoinType.Round, quality=24)
@@ -360,46 +361,140 @@ def mariposa():
             "sensor_mariposa": (p(sensor + ralenti), set()), "junta_mariposa": (p(junta - barra(30.4, 150, 300) - une(hueco[1:5])), set())}, t
 
 
-def inyeccion():
-    """Seis inyectores, dos rieles, el tubo que los une y el regulador de presión."""
-    metal, plastico, goma, rieles, clips, t = [], [], [], [], [], []
+# bridas de dos orejas de los rieles: una hacia el valle y abajo, otra hacia fuera y arriba, que es por donde libran el pleno
+OREJA = (15.5 * math.cos(math.radians(62)), 15.5 * math.sin(math.radians(62)))
+REGULADOR = (190.0, -RIEL[0])                                                    # x, y de su eje, derecho como en la lámina 13A-286
+TOMA_VACIO = (-110.0, 400.0)                                                     # y, z de la toma del pleno
+ENTRADA = [(129.0, RIEL[0], RIEL[1]), (146, 44.6, 363), (158, 48, 364), (172, 55, 366), (188, 57, 371)]    # tubo de entrada, con su brida
+
+
+def brida_riel(l, x1, x2, r=13.0):
+    """Brida de dos orejas con sus dos agujeros, entre x1 y x2."""
+    y, z = l * RIEL[0], RIEL[1]
+    p = mf.CrossSection.batch_hull([mf.CrossSection.circle(r, 64).translate((y, z))] + [mf.CrossSection.circle(5.8, 40).translate((y + k * l * OREJA[0], z + k * OREJA[1])) for k in (1, -1)])
+    p -= mf.CrossSection.batch_boolean([mf.CrossSection.circle(3.05, 32).translate((y + k * l * OREJA[0], z + k * OREJA[1])) for k in (1, -1)], mf.OpType.Add)
+    return mf.Manifold.extrude(p, x2 - x1).transform(np.array([[0, 0, 1, x1], [1, 0, 0, 0], [0, 1, 0, 0]], float))
+
+
+def puntas_riel(l):
+    """Los dos extremos de cada riel, pasados los brazos de sujeción."""
+    return (-163.0, 129.0) if l > 0 else (-138.0, 161.0)
+
+
+def espiga(l, x, s):
+    """Lo que entra en la punta del riel con su junta tórica, y la placa que se atornilla: x es la cara del riel y s hacia dónde sale."""
+    y, z = l * RIEL[0], RIEL[1]
+    a = lambda p, q: sorted((x + s * p, x + s * q))
+    m = brida_riel(l, *a(0.05, 4)) + barra(8.85, *a(-9, 0.1), y, z, 64) - (barra(10, *a(-6.3, -3.7), y, z, 64) - barra(6.6, *a(-6.3, -3.7), y, z, 64))
+    aro = hacia_x(mf.CrossSection.circle(1.2, 20).translate((7.85, 0)).revolve(64), 1).translate((x - s * 5, y, z))
+    pernos = [hacia_x(cil(5.75, 1.4, n=40) + mf.Manifold.extrude(mf.CrossSection.circle(10 / math.sqrt(3), 6), 4).translate((0, 0, 1.3)), s).translate((x + s * 4.05, y + k * l * OREJA[0], z + k * OREJA[1])) + barra(2.8, *a(-7.5, 4.1), y + k * l * OREJA[0], z + k * OREJA[1], 32) for k in (1, -1)]
+    return m, aro, pernos
+
+
+def inyector():
+    """Cuerpo hueco, aguja con su núcleo y resorte, bobina y gomas, en z desde el asiento (13A-286). Lo de dentro es estimado."""
     largo = np.linalg.norm(np.subtract(RIEL, PUNTA_INY))
+    t = largo - 10
+    fuera = torneado([(0, -24), (3.0, -24), (3.6, -23), (3.6, -2), (5, 0), (5, 6), (8.2, 7), (8.2, 13), (10.2, 14), (10.8, 15), (10.8, 33), (9, 36), (6.2, 37), (6.2, 54), (6.2, t - 8.5), (6.9, t - 8), (6.9, t - 6.6),
+                      (5.2, t - 6.5), (5.2, t - 3), (6.9, t - 2.9), (6.9, t - 1), (6, t), (0, t)], 72)
+    hueco = torneado([(0, -25), (0.5, -25), (0.5, -22.6), (2.1, -20.5), (2.1, 8), (4.2, 9), (4.2, 26), (2.4, 27), (2.4, t - 9), (3.6, t - 8), (3.6, t + 1), (0, t + 1)], 40)
+    camara = torneado([(5.4, 16), (9.4, 16), (9.4, 32), (5.4, 32)], 64)          # donde va la bobina
+    aguja = torneado([(0, -22.3), (0.4, -22.2), (1.7, -20.2), (1.7, -17), (1.1, -16), (1.1, 9.5), (4.0, 10), (4.0, 19), (0, 19)], 40)
+    resorte = manguera([(1.75 * math.cos(a), 1.75 * math.sin(a), 19.3 + 1.5 * a / (2 * math.pi)) for a in np.linspace(0, 10 * math.pi, 61)], 0.4, 8, 1.0)
+    bobina = torneado([(5.5, 16.1), (9.3, 16.1), (9.3, 31.9), (5.5, 31.9)], 64) - une([torneado([(8.9, 17 + 2 * k), (9.6, 16.4 + 2 * k), (9.6, 17.6 + 2 * k)], 64) for k in range(8)])
+    toma = mf.CrossSection.circle(1.4, 20).translate((6.75, t - 4.75)).revolve(56)     # junta tórica (12)
+    fuelle = torneado([(6.25, 55.2), (10.6, 55.2), (11, 56), (11, 57), (8.6, 57.6), (8.6, 58.6), (11, 59.2), (11, 60.6), (10.6, 61.3), (6.25, 61.3)], 64)   # goma acanalada (13)
+    asiento = torneado([(5.05, 5.1), (10.9, 5.1), (10.9, 6.9), (10.9, 12), (8.25, 12), (8.25, 7), (5.05, 6)], 64)                                          # aislador de abajo (11)
+    # enchufe inclinado y, dentro, los dos contactos; el conector del cable entra en él
+    gira = lambda m: m.translate((0, 0, -42.8)).rotate((20, 0, 0)).translate((0, 0, 42.8))
+    boca = mf.Manifold.cube((13, 20, 11), True).translate((0, 17, 42.8)) - mf.Manifold.cube((10, 14, 8), True).translate((0, 22, 42.8))
+    enchufe = gira(boca) + cil(10, 12.8, n=48).translate((0, 0, 37.1)) - cil(6.25, 60, n=64).translate((0, 0, 20)) + une([gira(mf.Manifold.cube((0.8, 9, 2.4), True).translate((k, 18, 42.8))) for k in (-2.5, 2.5)])
+    conector = gira(mf.Manifold.cube((9.6, 11, 7.6), True).translate((0, 22, 42.8)) - une([mf.Manifold.cube((1.1, 14, 2.8), True).translate((k, 20, 42.8)) for k in (-2.5, 2.5)])
+                    + mf.Manifold.cube((13, 8, 11), True).translate((0, 31.1, 42.8)) + mf.Manifold.cube((4, 9, 1.2), True).translate((0, 29, 49)))
+    # pinza de chapa (9): horquilla en el cuello y dos patas que agarran el reborde de la copa del riel
+    pata = lambda k: mf.Manifold.cube((7, 1.2, 11.6)).translate((-3.5, 14.0, 53.6)) + mf.Manifold.cube((7, 2.4, 1.2)).translate((-3.5, 12.8, 64.0))
+    pinza = cil(9.5, 1.2, n=48).translate((0, 0, 53.6)) + mf.Manifold.cube((7, 30.4, 1.2)).translate((-3.5, -15.2, 53.6)) - cil(6.35, 9, n=48).translate((0, 0, 50)) - mf.Manifold.cube((14, 9.4, 9)).translate((0, -4.7, 50))
+    pinza += pata(1) + pata(1).rotate((0, 0, 180))
+    return fuera - hueco - camara, aguja + resorte, bobina, toma + fuelle + asiento, enchufe, conector, pinza
+
+
+def inyeccion():
+    """Seis inyectores, dos rieles, el tubo que los une, la entrada, el regulador de presión y los cables, según las láminas 13A-286 y 13A-287."""
+    p = {n: [] for n in ("inyectores", "nucleo_inyector", "bobinas_inyector", "gomas_inyector", "enchufes_inyector", "conectores_inyector", "sujetadores_inyector", "rieles", "cables_inyector", "tubos_gasolina")}
+    t = []
+    largo = np.linalg.norm(np.subtract(RIEL, PUNTA_INY))
+    y0, z = RIEL
+    piezas = inyector()
     for l in (1, -1):
         xs = [en_motor(l, l * c, 0, 0)[0] for c in CILINDROS]
-        y, z = l * RIEL[0], RIEL[1]
-        x1, x2 = min(xs) - 34, max(xs) + 34
-        riel = barra(10.5, x1, x2, y, z, 72) + barra(13, x1, x1 + 5, y, z, 72) + barra(13, x2 - 5, x2, y, z, 72)
+        y = l * y0
+        x1, x2 = puntas_riel(l)
+        riel = barra(10.5, x1, x2, y, z, 72)
+        for a, c in ((x1, x1 + 8), (x2 - 8, x2)):
+            riel += brida_riel(l, a, c) + barra(13, min(a, x2 - 16), max(c, x1 + 16), y, z, 72)
         for x in xs:
             a, u = eje_inyector(l, x)
-            pon = lambda m: a_lo_largo(m, a, u)
-            metal.append(pon(torneado([(0, -24), (3.6, -24), (3.6, -2), (5, 0), (5, 6), (8.2, 7), (8.2, 13), (10.8, 14), (10.8, 34), (9, 36), (6.2, 37), (6.2, largo - 18), (7, largo - 17), (7, largo - 11), (5, largo - 10), (0, largo - 10)])))
-            goma.append(pon(torneado([(5.05, 5.1), (10.9, 5.1), (10.9, 6.9), (10.9, 12), (8.25, 12), (8.25, 7), (5.05, 6)])) + pon(mf.CrossSection.circle(1.4, 20).translate((8.05, largo - 14)).revolve(56)) - metal[-1])
-            enchufe = mf.Manifold.cube((13, 24, 11), True).translate((0, 18, 49)) - mf.Manifold.cube((10, 14, 8), True).translate((0, 26, 49)) + cil(10, 9, n=48).translate((0, 0, 44.5))
-            plastico.append(pon(enchufe.rotate((0, 0, 70 if l > 0 else -110))) - metal[-1])
-            copa = pon(cil(12.2, 20, n=64).translate((0, 0, largo - 19.5)))
-            riel += copa
-        for x in xs:
-            a, u = eje_inyector(l, x)
-            riel -= a_lo_largo(cil(9.5, 12, n=64).translate((0, 0, largo - 19.6)) + cil(5.5, 12, n=48).translate((0, 0, largo - 9)), a, u)
+            giro = 70 if l > 0 else -110
+            for n, m, g in zip(("inyectores", "nucleo_inyector", "bobinas_inyector", "gomas_inyector", "enchufes_inyector", "conectores_inyector", "sujetadores_inyector"), piezas, (0, 0, 0, 0, giro, giro, 0)):
+                p[n].append(a_lo_largo(m.rotate((0, 0, g)), a, u))
+            riel += a_lo_largo(cil(12.2, 20, n=64).translate((0, 0, largo - 19.5)) + cil(12.75, 2, n=64).translate((0, 0, 61.6)), a, u)
         for xb, k in BRAZOS:
             if k == l:
                 brazo = mf.Manifold.batch_hull([cil(9.5, 30, n=64).translate((xb, l * 64, 341)), cil(7, 18, n=48).translate((xb, y, 354))])
-                riel = riel + brazo - cil(4.4, 80, n=32).translate((xb, l * 64, 320)) - cil(9, 20, n=48).translate((xb, l * 64, 371))
-                casq = cil(9, 4.9, n=64).translate((xb, l * 64, 336.05)) - cil(4.4, 80, n=32).translate((xb, l * 64, 320))
-                goma.append(casq)
+                hueco = cil(4.4, 80, n=32).translate((xb, l * 64, 320))
+                riel = riel + brazo - hueco - cil(9, 20, n=48).translate((xb, l * 64, 371))
+                p["gomas_inyector"].append(torneado([(4.45, 336.05), (9, 336.05), (9, 337.4), (7.6, 338), (7.6, 339), (9, 339.6), (9, 340.95), (4.45, 340.95)], 64).translate((xb, l * 64, 0)))     # aisladores (8)
                 t.append(tor(8, 35, 15).translate((xb, l * 64, 336)))
-        riel -= barra(6, x1 + 8, x2 - 8, y, z)
-        rieles.append(riel)
-        if l > 0:
-            fin = x1
-        # el regulador va en la punta trasera del riel izquierdo
-        else:
-            reg = barra(12, x2 + 0.05, x2 + 10, y, z, 64) + hacia_x(cil(17, 5, n=72) + cil(20, 3, n=72).translate((0, 0, 5)) + cil(17, 14, 13, 72).translate((0, 0, 8)) + cil(3, 14, n=24).translate((0, 0, 21)), 1).translate((x2 + 10, y, z)) + cil(5, 24, n=40).rotate((180, 0, 0)).translate((x2 + 5, y, z - 8))
-            fin2 = x1
-    tubo = manguera([(fin - 4, 44.6, 363), (fin - 14, 44.6, 363), (-190, 36, 360), (-196.5, 14, 356), (-196.5, -14, 356), (-190, -36, 360), (min(fin2 - 14, -170), -44.6, 363), (fin2 - 14, -44.6, 363), (fin2 - 4, -44.6, 363)], 5)
-    tubo += une([barra(13, f - 4.05, f - 0.05, s * 44.6, 363, 64) for f, s in ((fin, 1), (fin2, -1))])
-    entrada = manguera([(en_motor(1, 0, 0, 0)[0] + 142 + 4, 44.6, 363), (140, 44.6, 363), (152, 50, 364), (168, 58, 356)], 5) + barra(12, 121.05, 126, 44.6, 363, 64)
-    return {"inyectores": (une(metal), set()), "enchufes_inyector": (une(plastico), set()), "gomas_inyector": (une(goma), set()), "rieles": (une(rieles), set()), "regulador": (reg, set()), "tubos_gasolina": (tubo + entrada - une(rieles), set())}, t
+        for x in xs:
+            a, u = eje_inyector(l, x)
+            riel -= a_lo_largo(cil(8.2, 12, n=64).translate((0, 0, largo - 19.6)) + cil(5.5, 12, n=48).translate((0, 0, largo - 9)), a, u)
+        orejas = [barra(3.05, a, a + 10, y + k * l * OREJA[0], z + k * OREJA[1], 32) for k in (1, -1) for a in (x1 - 1, x2 - 9)]
+        limpio = barra(6, x1 - 1, x2 + 1, y, z) + barra(9, x1 - 1, x1 + 10, y, z, 64) + barra(9, x2 - 10, x2 + 1, y, z, 64) + une(orejas)
+        p["rieles"].append(riel - limpio)
+    pegado = lambda l, x, s: [q.append(v) for q, v in ((p["tubos_gasolina"], espiga(l, x, s)[0]), (p["gomas_inyector"], espiga(l, x, s)[1]))] and t.extend(espiga(l, x, s)[2])
+    # tubo que pasa la gasolina de un riel al otro (6)
+    f1, f2 = puntas_riel(1)[0], puntas_riel(-1)[0]
+    pegado(1, f1, -1)
+    pegado(-1, f2, -1)
+    cruce = [(f1 - 2, y0, z), (f1 - 13, y0, z), (-188, 38, 361), (-196, 24, 352), (-197, 8, 350), (-197, -8, 356), (-192, -26, 361), (-180, -40, 363), (-166, -y0, z), (f2 - 2, -y0, z)]
+    pegado(1, puntas_riel(1)[1], 1)
+    entrada = [(ENTRADA[0][0] + 2, *ENTRADA[0][1:])] + ENTRADA[1:]
+    sigue = lambda q, d: [tuple(np.array(q[0], float) + (np.array(q[0], float) - np.array(q[1], float)) * d / np.linalg.norm(np.subtract(q[0], q[1])))] + q
+    tubos = une(p["tubos_gasolina"]) + manguera(cruce, 5) + manguera(entrada, 5)
+    tubos -= manguera(sigue(sigue(cruce, 16)[::-1], 16), 3.6, 20) + manguera(sigue(sigue(entrada, 16)[::-1], 8), 3.6, 20)
+    p["tubos_gasolina"] = [tubos]
+    # regulador (4): derecho, con la espiga a un lado, la cápsula arriba y el retorno abajo
+    espi, aro, pernos = espiga(-1, puntas_riel(-1)[1], 1)
+    p["gomas_inyector"].append(aro)
+    t += pernos
+    xr, yr = REGULADOR
+    reg = espi + barra(8, 164.9, xr, yr, z, 64) + torneado([(0, 331), (7, 331), (8, 332), (8, 344), (13, 346), (13, 371), (18.5, 371.5), (18.5, 376.5), (16, 377), (14, 379), (14, 396), (12, 399), (2.6, 399), (2.6, 412), (3.1, 412.5), (2.4, 415), (0, 415)], 72).translate((xr, yr, 0))
+    u = np.array([0.5, -math.sqrt(0.75), 0])
+    pico = np.array([xr, yr, 338.0])
+    reg += manguera([tuple(pico), tuple(pico + 26 * u)], 4, 24) + mf.Manifold.sphere(4.6, 24).translate(tuple(pico + 23 * u))
+    reg -= barra(6, 150, xr, yr, z) + manguera([tuple(pico), tuple(pico + 40 * u)], 2.8, 20) + cil(4, 25, n=32).translate((xr, yr, 338)) + cil(1.4, 20, n=20).translate((xr, yr, 397))
+    # cables de los inyectores (5): un ramal por riel y un enchufe detrás
+    for l in (1, -1):
+        yt, zt = l * 81, 352.0
+        xs = [en_motor(l, l * c, 0, 0)[0] for c in CILINDROS]
+        for x in xs:
+            a, _ = eje_inyector(l, x)
+            g, k = math.radians(70 if l > 0 else -110), math.radians(20)
+            q = lambda r: np.array([-math.sin(g) * r * math.cos(k), math.cos(g) * r * math.cos(k), 42.8 + r * math.sin(k)])
+            b = math.atan2(eje_inyector(l, x)[1][1], eje_inyector(l, x)[1][2])
+            pon = lambda v: (a[0] + v[0], a[1] + v[1] * math.cos(b) + v[2] * math.sin(b), a[2] - v[1] * math.sin(b) + v[2] * math.cos(b))
+            for d in (-1.6, 1.6):
+                e = np.array([math.cos(g) * d, math.sin(g) * d, 0])
+                fin = pon(q(44) + e)
+                p["cables_inyector"].append(manguera([pon(q(33) + e), fin, (fin[0] - l * 6, l * 78, 350), (fin[0] - l * 16 + d, yt, zt)], 1.1, 8, 4))
+        ini = min(xs) - 60 if l > 0 else min(xs) + 40
+        cola = [(178, 81, 353), (196, 84, 353), (212, 84, 352.5)] if l > 0 else [(170, -81, 353), (184, -80, 362), (202, -72, 366), (213, -54, 364), (214, -30, 364), (213, 10, 364), (210, 55, 360), (207, 74, 354), (213, 81, 352.5)]
+        p["cables_inyector"].append(manguera([(ini, yt, zt), (0, yt, zt), (150, yt, zt)] + cola, 3.6 if l > 0 else 3.4, 16))
+    p["conectores_inyector"].append(mf.Manifold.cube((20, 18, 14), True).translate((222, 84, 352.5)) + mf.Manifold.cube((18, 21, 17), True).translate((240, 84, 352.5)) + mf.Manifold.cube((14, 6, 2), True).translate((230, 84, 361.7)))
+    r = {n: une(v) for n, v in p.items()}
+    r["cables_inyector"] -= r["conectores_inyector"]
+    r["regulador"] = reg
+    return {n: (m, set()) for n, m in r.items()}, t
 
 
 # ---------- escape ----------
