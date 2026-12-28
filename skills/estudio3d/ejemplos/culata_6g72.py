@@ -405,6 +405,60 @@ PASADOR = {(-1, 1): -45, (-1, -1): 65, (1, -1): 100, (1, 1): 0}
 MARCA_LEVA = {-1: ("J", "I"), 1: ("K", "E")}   # sin turbo desde 1993: letra del hexágono y letra de las tapas (11E-89)
 
 
+# reglaje de fábrica sin turbo (manual, 11E-13): grados de cigüeñal desde el PMS de encendido en que abre y cierra cada válvula
+REGLAJE = {-1: (360 - 16, 540 + 55), 1: (180 - 48, 360 + 15)}
+ALZADA = {-1: 8.5, 1: 8.0}                 # alzada de válvula (dato del usuario); el balancín multiplica la de la leva
+ALTO_LEVA, RODILLO = 34.91, 7.95           # altura de leva desde 1993 (manual) y radio del rodillo
+GIRO = 40.0                                # posición del cigüeñal, en grados desde el PMS del cilindro 1
+
+
+def alzada(l, a):
+    """Milímetros que abre la válvula del lado `l` a `a` grados de cigüeñal tras el PMS de encendido de su cilindro."""
+    abre, cierra = REGLAJE[l]
+    t = ((a - abre) % 720) / (cierra - abre)
+    return ALZADA[l] * math.sin(math.pi * t) ** 2 if t < 1 else 0.0       # shortcut: ley seno², cambiar si aparece la curva de fábrica
+
+
+def balancin(l, s, base):
+    """(centro del rodillo, giro en radianes) del balancín con la válvula abierta `s` mm y una leva de radio `base`; y, z del lado `l`."""
+    v = asiento(0, 1, l) + eje(l) * (LADOS[l][5] + 3.2)
+    p, q, c = np.array([l * TAQUE[0], TAQUE[1] - 3]), v[1:], np.array([l * LEVA_Y, ALTO])
+    d, r0 = eje(l)[1:], c - (base + RODILLO + 0.02) * eje(l)[1:]
+    k = math.atan2(q[1] - p[1], q[0] - p[0]) - math.atan2(d[1], d[0])
+    k = (k + math.pi) % (2 * math.pi) - math.pi
+    a = math.copysign(math.acos(math.cos(k) - s / np.hypot(*(q - p))), k) - k
+    w = r0 - p
+    return p + (w[0] * math.cos(a) - w[1] * math.sin(a), w[0] * math.sin(a) + w[1] * math.cos(a)), a
+
+
+def radio_base(l):
+    """Radio del círculo base que, con la alzada de la válvula y el brazo del balancín, da la altura de leva del manual."""
+    r = 14.0
+    for _ in range(30):
+        r += (ALTO_LEVA - r - np.hypot(*(balancin(l, ALZADA[l], r)[0] - (l * LEVA_Y, ALTO))) + RODILLO + 0.02) / 2
+    return r
+
+
+def perfil_leva(l, sentido):
+    """Leva conjugada del balancín de rodillo, con la punta en +y. `sentido`: signo del giro del árbol en el plano yz."""
+    r, c, (abre, cierra) = radio_base(l), np.array([l * LEVA_Y, ALTO]), REGLAJE[l]
+    v = balancin(l, ALZADA[l], r)[0] - c
+    punta, paso = math.atan2(v[1], v[0]), []
+    for t in range(-180, 180):                    # t: grados de árbol desde la alzada máxima
+        v = balancin(l, alzada(l, (abre + cierra) / 2 + 2 * t), r)[0] - c
+        a = math.atan2(v[1], v[0]) - punta - sentido * math.radians(t)
+        paso.append((np.hypot(*v) * math.cos(a), np.hypot(*v) * math.sin(a)))
+    leva = mf.CrossSection([paso[::sentido * (-1)]]).offset(-RODILLO - 0.02, mf.JoinType.Round, quality=64)
+    y0, _, y1, _ = leva.bounds()
+    assert abs(y1 - y0 - ALTO_LEVA) < 0.15, f"leva de {y1 - y0:.2f} mm en vez de {ALTO_LEVA}"
+    return leva, punta
+
+
+def cilindro(c, salida):
+    """Número de cilindro de la cámara `c` de la culata cuyos árboles salen por `salida`."""
+    return 2 * CILINDROS.index(-salida * c) + (1 if salida < 0 else 2)
+
+
 def alma(l, salida):
     """Tramos en bruto del árbol, medidos en la foto: cinturas, hexágono junto a la primera leva y collarín trasero."""
     onda = lambda u0, u1, r0, r1: [(r0 + (r1 - r0) * (1 - math.cos(math.pi * t)) / 2, u0 + (u1 - u0) * t) for t in np.linspace(0, 1, 9)]
@@ -418,51 +472,55 @@ def alma(l, salida):
     return hacia_x(m.rotate((0, 0, 90 * salida)), salida).as_original()
 
 
-def distribucion(salida=-1):
-    """`salida`: extremo (-1 o 1) por el que asoman los árboles hacia las poleas; el otro lleva tapas ciegas."""
+def distribucion(salida=-1, giro=None):
+    """`giro`: posición del cigüeñal, GIRO si falta. `salida`: extremo (-1 o 1) por el que asoman los árboles hacia las poleas; el otro lleva tapas ciegas."""
     p = {n: [] for n in ("retenes", "valvulas", "asientos", "guias", "muelles", "platillos", "taques", "balancines", "arboles", "tapas_leva", "tornillos", "tornillos_culata", "esparragos", "tapones", "pasadores")}
-    crudos = set()
+    crudos, giro = set(), GIRO if giro is None else giro
+    tras_pms = {c: giro - 120 * (cilindro(c, salida) - 1) for c in CILINDROS}    # enciende 1-2-3-4-5-6
+    base = {l: radio_base(l) for l in (-1, 1)}
     for c, sx, l in VALVULAS:
         a, d = asiento(c, sx, l), eje(l)
+        baja = alzada(l, tras_pms[c])
         _, rc, rs, rp, lg, lv = LADOS[l]
         pon = lambda m, s: a_lo_largo(m, a + d * s, d)
         margen = 1.0 if l < 0 else 1.5
         rv = 3.28 if l < 0 else 3.27
         hueco = cil(9, 1.6, n=48).translate((0, 0, -1)) if l < 0 else mf.Manifold.sphere(14, 96).translate((0, 0, -10.7))  # admisión: rebaje plano; escape: copa
-        p["valvulas"].append(pon(cil(rc, margen) + cil(rc, 3.2, rc - 3.2).translate((0, 0, margen)) + cil(rc - 3.2, 9, rv).translate((0, 0, margen + 3.2)) + cil(rv, lv) - hueco, 0))
+        p["valvulas"].append(pon(cil(rc, margen) + cil(rc, 3.2, rc - 3.2).translate((0, 0, margen)) + cil(rc - 3.2, 9, rv).translate((0, 0, margen + 3.2)) + cil(rv, lv) - hueco, -baja))
         p["asientos"].append(pon(cil(rs, 5) - cil(rp, 20).translate((0, 0, -5)) - cil(rc + 1.05, 4.25, rc - 3.2).translate((0, 0, margen - 1)) - cil(rc + 1.05, 6).translate((0, 0, margen - 6.9)), 1))
         p["guias"].append(pon(cil(6.04, lg) - cil(3.31, lg + 2).translate((0, 0, -1)), 71 - lg))
         p["platillos"].append(pon(cil(13.6, 1.6) - cil(6.2, 3).translate((0, 0, -1)), MUELLE + 0.05))
-        p["muelles"].append(pon(muelle(11.2, 1.8, 37.9, 6.5), MUELLE + 1.7))
-        p["platillos"].append(pon(cil(9.2, 3.6) + cil(12.5, 1.6).translate((0, 0, 3.5)) - cil(3.3, 9).translate((0, 0, -1)), MUELLE + 1.7 + 37.9 - 3.4))
+        p["muelles"].append(pon(muelle(11.2, 1.8, 37.9 - baja, 6.5), MUELLE + 1.7))
+        p["platillos"].append(pon(cil(9.2, 3.6) + cil(12.5, 1.6, 10.4).translate((0, 0, 3.5)) - cil(3.3, 9).translate((0, 0, -1)), MUELLE + 1.7 + 37.9 - 3.4 - baja))
         # balancín con rodillo: de la rótula del taqué a la punta de la válvula, con la leva encima del rodillo
         x0, punta = a[0], a + d * lv
-        rod = np.array([l * LEVA_Y, ALTO]) - 21.0 * np.array([l * SA, CA])
+        rod = balancin(l, 0, base[l])[0]
         ty, tz = l * TAQUE[0], TAQUE[1]
         disco = lambda y, z, r, x1, x2: hacia_x(cil(r, x2 - x1, n=24), 1).translate((x1, y, z))
         cuerpo = None
         for x1, x2 in ((x0 - 8, x0 - 5.4), (x0 + 5.4, x0 + 8)):
-            for u, w in (((ty, tz + 2, 5), (rod[0], rod[1], 5)), ((rod[0], rod[1], 5), (punta[1] + d[1] * 3.2, punta[2] + d[2] * 3.2, 3))):
+            for u, w in (((ty, tz + 2, 5), (rod[0], rod[1], 5)), ((rod[0], rod[1], 4.2), (punta[1] + d[1] * 3.6, punta[2] + d[2] * 3.6, 2.6))):
                 k = mf.Manifold.batch_hull([disco(*u, x1, x2), disco(*w, x1, x2)])
                 cuerpo = k if cuerpo is None else cuerpo + k
         cuerpo += disco(punta[1] + d[1] * 3.2, punta[2] + d[2] * 3.2, 3, x0 - 8, x0 + 8) + disco(ty, tz + 2, 5, x0 - 8, x0 + 8)
         cuerpo -= mf.Manifold.sphere(5.1, 24).translate((x0, ty, tz - 3))
-        p["balancines"] += [cuerpo + disco(*rod, 2.6, x0 - 7, x0 + 7), disco(*rod, 7.95, x0 - 5, x0 + 5) - disco(*rod, 2.7, x0 - 6, x0 + 6)]
+        vira = lambda m: m.translate((0, -ty, 3 - tz)).rotate((math.degrees(balancin(l, baja, base[l])[1]), 0, 0)).translate((0, ty, tz - 3))
+        p["balancines"] += [vira(cuerpo + disco(*rod, 2.6, x0 - 7, x0 + 7)), vira(disco(*rod, RODILLO, x0 - 5, x0 + 5) - disco(*rod, 2.7, x0 - 6, x0 + 6))]
         p["taques"].append((cil(5.95, 33).translate((x0, ty, 75)) + mf.Manifold.sphere(5, 24).translate((x0, ty, tz - 3)) + cil(4, 6).translate((x0, ty, 106))))
     for l in (-1, 1):
         arbol = hacia_x(cil(15, 36.5), salida).translate((salida * 193.5, 0, 0)) + hacia_x(cil(12.95, 2), salida).translate((salida * 192, 0, 0)) + hacia_x(cil(12.95, 14), salida).translate((salida * 179, 0, 0))
         for x0 in APOYOS:
             arbol += hacia_x(cil(12.95, 21 if abs(x0) < 150 else 24), 1).translate((x0 - (10.5 if abs(x0) < 150 else 12), 0, 0))
-        for i, c in enumerate(CILINDROS):  # leva de 34,91: base de 26 y punta de radio 5
-            hacia = math.atan2(-CA, -l * SA) + math.radians((66, 186, 306)[i]) * (1 if l > 0 else -1)
-            leva = mf.CrossSection.batch_hull([mf.CrossSection.circle(13, 72), mf.CrossSection.circle(5, 32).translate((16.91 * math.cos(hacia), 16.91 * math.sin(hacia)))])
+        plana, punta = perfil_leva(l, -salida)     # visto de frente el motor gira a derechas, y el árbol con él, a la mitad
+        for c in CILINDROS:
+            leva = plana.rotate(math.degrees(punta) - salida * (tras_pms[c] - sum(REGLAJE[l]) / 2) / 2)
             for sx in (-1, 1):
                 # el plano xy del perfil pasa a ser el yz del motor
                 canto = mf.Manifold.batch_hull([mf.Manifold.extrude(leva.offset(-0.6, mf.JoinType.Round), 13), mf.Manifold.extrude(leva, 11.8).translate((0, 0, 0.6))])
                 arbol += canto.transform(np.array([[0, 0, 1, c + sx * VALVULA_X - 6.5], [1, 0, 0, 0], [0, 1, 0, 0]], float))
         arbol -= hacia_x(rosca(12, 1.25, 24), salida).translate((salida * 230, 0, 0)) + hacia_x(cil(9, 6), salida).translate((salida * 226, 0, 0))
-        arbol += hacia_x(cil(2.4, 14), salida).translate((salida * 222, 0, 11.5)).rotate((-PASADOR[salida, l], 0, 0))
-        bruto = alma(l, salida)
+        arbol += hacia_x(cil(2.4, 14), salida).translate((salida * 222, 0, 11.5)).rotate((-PASADOR[salida, l] - salida * giro / 2, 0, 0))
+        bruto = alma(l, salida).rotate((-salida * giro / 2, 0, 0)).as_original()
         crudos.add(bruto.original_id())
         arbol = arbol.as_original() + bruto
         p["retenes"] += [hacia_x(cil(18.95, 8) - cil(15.1, 20).translate((0, 0, -5)), salida).translate((salida * 196, l * LEVA_Y, ALTO)),

@@ -4,7 +4,7 @@ Uso: python tren_6g72.py [carpeta] [muestras] [paso_mm] [vistas...]   vistas: tr
 Ejes, los del motor: x hacia la caja de cambios, z arriba, origen en el centro del cigüeñal.
 Del manual: carrera 76, biela de 141, bulón de 22, apoyos de 60, muñequillas de 50 y casquillos axiales en el apoyo n.º 3.
 Medido en los cortes 11E-6 y 11E-7: brazos, contrapesos (radio y grosor), falda del pistón, tornillos de biela y largo de la punta.
-De las fotos: brida trasera, planos de la bomba de aceite, taladros de equilibrado, forma y bisel de los brazos y radios de los apoyos. Estimado: cabeza del pistón y taladros de aceite.
+De las fotos: brida trasera, planos de la bomba de aceite, taladros de equilibrado, forma y bisel de los brazos y radios de los apoyos. Cabeza del pistón: foto de uno sin turbo. Estimado: taladros de aceite.
 """
 import math
 import sys
@@ -15,15 +15,16 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import motor_6g72_fundido as b
+import culata_6g72 as cu
 from culata_6g72 import LADOS, SA, VALVULA_X, a_lo_largo, eje, perno
 from motor_6g72_fundido import (BANCADAS, CENTRO, CILINDROS, DESFASE, DIAMETRO, F, MUNON, Molde,
                                 cil, dcaja, dpoligono, dprisma, dtrazo, hacia_x, letras, matriz, rosca, suave)
 
 MANIVELA, BIELA, BULON, MUNEQUILLA = 38.0, 141.0, 11.0, 25.0
 CORONA = 31.2                              # del bulón a la cabeza: deja el pistón 0,3 mm por debajo del plano de junta
-GIRO = 40.0                                # posición del cigüeñal, en grados desde el PMS del cilindro 1
 MEDIA = 10.2                               # semiancho de la biela
 PERNOS = (-32.4, 32.4)                     # tornillos de biela a cada lado (11E-7)
+REBAJE, REBAJE_RECTO = 17.4, 21.0         # radio de los rebajes de válvula e y de su borde recto (foto)
 PESO = 80.0                                # radio de los contrapesos (11E-6)
 # cilindro n: los impares en la bancada +1, los pares en la -1; enciende 1-2-3-4-5-6 cada 120 grados
 CILINDRO = [(n, CILINDROS[(n - 1) // 2], 1 if n % 2 else -1) for n in range(1, 7)]
@@ -31,7 +32,7 @@ CILINDRO = [(n, CILINDROS[(n - 1) // 2], 1 if n % 2 else -1) for n in range(1, 7
 
 def fase(n, l):
     """Ángulo de la muñequilla del cilindro n, desde la vertical hacia +y."""
-    return math.radians(l * 30 + 120 * (n - 1) - GIRO)
+    return math.radians(l * 30 + 120 * (n - 1) - cu.GIRO)
 
 
 def codo(n, l):
@@ -197,10 +198,10 @@ def piston():
     s -= une([(cil(60, h, n=144) - cil(r - 4, h + 2, n=144).translate((0, 0, -1))).translate((0, 0, CORONA - z - h)) for z, h in ranuras])
     s -= une([barra(1.0, 30, 60, 0, CORONA - 19).rotate((0, 0, a)) for g in (90, 270) for a in range(g - 24, g + 25, 8)])   # desagües del segmento de aceite
     for l in (-1, 1):                         # rebajes de las cuatro válvulas
-        y, radio = l * LADOS[l][0], LADOS[l][1] + 1.6
-        for sx in (-1, 1):
-            s -= a_lo_largo(cil(radio, 40, n=72), (sx * VALVULA_X, y + l * 2, CORONA + radio * SA - 3.6), eje(l))
-    s -= mf.Manifold.extrude(mf.CrossSection([[(-41.5, 0), (-37, -3), (-37, 3)]]) + mf.CrossSection([[(-37.5, -1), (-32, -1), (-32, 1), (-37.5, 1)]]), 2).translate((0, 0, CORONA - 0.5))
+        for sx in (-1, 1):                    # iguales en los dos lados, casi tocándose y con el borde interior recto (foto del pistón sin turbo)
+            s -= a_lo_largo(cil(REBAJE, 40, n=72), (sx * VALVULA_X, l * 18, CORONA + (REBAJE_RECTO - 18) * math.tan(cu.ANGULO)), eje(l))
+    s += mf.Manifold.extrude(mf.CrossSection([[(-26, 0), (-16, -3.2), (-16, 3.2)]]), 0.75).translate((0, 0, CORONA - 0.5))     # triángulo hacia la distribución
+    s -= letras("72N", 6, 2).translate((3, -12, CORONA - 0.3))
     seg = []
     for i, (z, h) in enumerate(ranuras):
         aro = (cil(DIAMETRO / 2 - 0.02, h - 0.1, n=144) - cil(r - 3.6, h + 2, n=144).translate((0, 0, -1))).translate((0, 0, CORONA - z - h + 0.05))
@@ -219,7 +220,7 @@ def piezas(paso=1.0):
             for n, c, l in CILINDRO:
                 h = altura(n, l)
                 if grupo is vp:
-                    copias.append(m.translate((l * c, 0, h)).transform(matriz(l)))
+                    copias.append(m.rotate((0, 0, 0 if l > 0 else 180)).translate((l * c, 0, h)).transform(matriz(l)))   # la flecha siempre mira al frente
                 else:
                     y, z = codo(n, l)
                     by, bz = h * l * 0.5, h * math.cos(math.radians(30))
