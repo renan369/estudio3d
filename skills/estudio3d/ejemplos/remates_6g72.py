@@ -132,9 +132,11 @@ def embrague():
     corte = une([mf.Manifold.cube((30, 62, 12), True).translate((143, 0, 4)).rotate((0, 0, 60 * i + ROSCADOS[0] + 30)) for i in range(6)])
     tapa -= une(ventanas + huecos + [corte])
     remaches = une([cil(4.5, 2.4, 3.6, 32).translate((88, 0, 36.2)).rotate((0, 0, 20 * i)) for i in range(18)])
+    alto = lambda m: m.warp(lambda v: (v[0], v[1], v[2] if v[2] < 9.05 else 9.05 + 1.3 * (v[2] - 9.05)))      # 47 de alto, de catálogo (45 a 50)
+    tapa, prensa, dedos = alto(tapa + remaches - dedos), alto(prensa), alto(dedos)
     t = [pon(tor(8, 3.3, 12).translate((*p, 3.0))) for p in SUJETA]
     return {"disco_embrague": (pon(disco), set()), "forros_embrague": (pon(forros - disco), set()), "muelles_embrague": (pon(une(espiras) - disco), set()), "prensa_embrague": (pon(prensa), set()),
-            "diafragma": (pon(dedos), set()), "tapa_embrague": (pon(tapa + remaches - dedos), set())}, t
+            "diafragma": (pon(dedos), set()), "tapa_embrague": (pon(tapa), set())}, t
 
 
 # hacia_x lleva (x, y, z) a (z, y, -x): el ángulo de la pieza se elige para caer en los agujeros del volante

@@ -19,9 +19,9 @@ import motor_6g72_fundido as b
 from motor_6g72_fundido import cil, hacia_x
 from tren_6g72 import barra, une
 
-NIVEL = -88.0                                          # superficie del aceite, justo debajo de los contrapesos
+NIVEL = -81.5                                          # superficie del aceite: 4,3 l entre cárter y conductos (catálogo), justo debajo de los contrapesos
 D45 = np.array([0, 1, -1]) / 2 ** 0.5                   # hacia donde mira el tapón de vaciado
-RESERVA = (-300, -225, -485, -405, -60, 90)            # caja del depósito de reserva
+RESERVA = (-430, -355, -485, -405, -60, 90)            # caja del depósito de reserva
 
 
 def aceite():
@@ -48,7 +48,7 @@ def reserva():
     xm, ym = (x1 + x2) / 2, (y1 + y2) / 2
     bot += cil(20, 14, n=64).translate((xm, ym, z2 - 0.05)) + une([mf.Manifold.cube((1.2, 14, 2)).translate((x1 - 1.1, -434, z)) for z in (z1 + 40, z2 - 40)])
     bot += e.caja(xm - 20, xm + 20, ym - 15, ym + 15, e.TABLA, z1 + 1, 3)
-    man = e.manguera([(24, -460, 179.5), (34, -470, 196), (-60, -478, 210), (-200, -470, 180), (xm + 14, ym - 28, 130), (xm + 14, ym - 28, z2 - 10)], 4.5, 16, 8)
+    man = e.manguera([(24, -460, 179.5), (34, -470, 196), (-60, -478, 210), (-200, -470, 184), (-330, -470, 180), (xm + 14, ym - 28, 130), (xm + 14, ym - 28, z2 - 10)], 4.5, 16, 8)
     man -= e.radiador()[0]["radiador"]
     return bot - man, man, e.caja(x1 + 3.1, x2 - 3.1, y1 + 3.1, y2 - 3.1, z1 + 3.1, z2 - 45, 8)
 

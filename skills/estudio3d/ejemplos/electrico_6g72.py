@@ -16,7 +16,7 @@ TABLA = -318.0                                       # cara de arriba del tabler
 ALT, R_ALT, R_CIG = (212.0, 5.0), 28.0, 76.9         # eje del alternador y radios donde corre la correa
 G_ARR = 246.0                                        # el arranque va abajo a la izquierda, a esta vuelta desde arriba
 ARR = (151.6 * math.sin(math.radians(G_ARR)), 151.6 * math.cos(math.radians(G_ARR)))
-OREJAS = [(ARR[0] + s * 39 * -math.cos(math.radians(G_ARR)), ARR[1] + s * 39 * math.sin(math.radians(G_ARR))) for s in (-1, 1)]   # tornillos de la brida, a los lados
+OREJAS = [(ARR[0] + k * 40.7, ARR[1] - k * 40.7) for k in (-1, 1)]   # tornillos de la brida, a 115 uno de otro (catálogo) y girados para librar el bloque
 FASE_PINON = 17.6                                    # el diente entra en el hueco de la corona, medido contra su malla
 VIAJE_PINON = 11.0
 APOYOS_M = [(1, -34, [(-48, 22, 122), (-20, 37, 120)]), (1, 94, [(76, 20, 123), (112, 38, 122)]), (-1, -17, [(-50, 20, 124), (16, 20, 125)])]
@@ -46,20 +46,20 @@ def tornillo_lateral(l, x, z, cara, agarre):
 
 def alternador():
     y, z = ALT
-    c = barra(60, -250, -140, y, z) + barra(64, -232, -165, y, z) - barra(52, -246, -144, y, z)
-    rejas = [mf.Manifold.cube((9, 6, 40), True).translate((x, 0, 60)).rotate((a, 0, 0)).translate((0, y, z)) for x in (-241, -152) for a in range(0, 360, 24)]
-    rejas += [mf.Manifold.cube((12, 7, 26), True).translate((x, 0, 36)).rotate((a, 0, 0)).translate((0, y, z)) for x in (-248, -142) for a in range(0, 360, 36)]
-    c = c - une(rejas) - barra(9, -260, -130, y, z)
+    c = barra(61, -250, -110, y, z) + barra(65, -232, -135, y, z) - barra(52, -246, -114, y, z)      # 130 x 140, de catálogo
+    rejas = [mf.Manifold.cube((9, 6, 40), True).translate((x, 0, 60)).rotate((a, 0, 0)).translate((0, y, z)) for x in (-241, -122) for a in range(0, 360, 24)]
+    rejas += [mf.Manifold.cube((12, 7, 26), True).translate((x, 0, 36)).rotate((a, 0, 0)).translate((0, y, z)) for x in (-248, -112) for a in range(0, 360, 36)]
+    c = c - une(rejas) - barra(9, -260, -100, y, z)
     oreja = lambda a, x1, x2: en_x(mf.CrossSection.batch_hull([disco(*a, 12), disco(y + (a[0] - y) * 0.75, z + (a[1] - z) * 0.75, 20)]), x1, x2) - barra(54, -300, 0, y, z)
-    abajo, arriba = (y - 42, z - 62), (y - 20, z + 72)
+    abajo, arriba = (y - 46, z - 76), (y - 22, z + 87)                          # 165 entre orejas, de catálogo
     c += oreja(abajo, -232, -218) + oreja(abajo, -178, -165) + oreja(arriba, -232, -218)
     c -= barra(5.2, -300, -100, *abajo, 40) + barra(5.2, -300, -100, *arriba, 40)
-    c += caja(-150, -134, y + 18, y + 48, z - 14, z + 14)                      # regulador y conector, detrás
-    c += barra(4, -134, -122, y + 33, z, 32)                                  # borne B+
+    c += caja(-120, -104, y + 18, y + 48, z - 14, z + 14)                      # regulador y conector, detrás
+    c += barra(4, -104, -92, y + 33, z, 32)                                  # borne B+
     # rotor con la polea acanalada y el ventilador
     surcos = une([hacia_x(torneado([(R_ALT - 2.6, 0), (R_ALT + 0.5, -1.4), (R_ALT + 0.5, 1.4)], 72), 1).translate((x, y, z)) for x in np.arange(-291, -272, 3.56)])
     rot = barra(R_ALT - 0.1, -294, -271, y, z) - surcos + barra(R_ALT + 4, -297, -294.02, y, z) + barra(R_ALT + 4, -270.98, -268, y, z)
-    rot += barra(8.5, -303, -139, y, z, 48) + barra(14, -268.02, -251, y, z, 48) + en_x(disco(y, z, 13, 6), -308, -297)
+    rot += barra(8.5, -303, -109, y, z, 48) + barra(14, -268.02, -251, y, z, 48) + en_x(disco(y, z, 13, 6), -308, -297)
     rot += barra(42, -215, -180, y, z) + barra(47, -241, -238, y, z) + une([mf.Manifold.cube((8, 3, 22), True).translate((-234.5, 0, 34)).rotate((a, 0, 0)).translate((0, y, z)) for a in range(0, 360, 36)])
     dentro = mf.CrossSection.batch_hull([disco(0, 0, R_CIG, 192), disco(y, z, R_ALT + 0.05, 96)])
     correa = en_x(dentro.offset(3.6, mf.JoinType.Round, quality=128) - dentro, -293.2, -271.8)
@@ -70,7 +70,7 @@ def alternador():
     brazo += [caja(-187, -157, 131, 137, -12, 20, 3)]
     tensor = en_x(mf.CrossSection.batch_hull([disco(134, 34, 4), disco(134, 26, 4), disco(150, 60, 9)]) + mf.CrossSection.batch_hull([disco(150, 60, 9), disco(arriba[0], arriba[1], 13)]), -217.9, -212)
     tensor += caja(-217.9, -175, 131, 137, 24, 37, 2)
-    sop = une(base + brazo + [tensor]) - barra(5.2, -300, -100, *abajo, 40) - barra(5.2, -240, -200, *arriba, 40) - barra(64.6, -233, -164, y, z) - barra(60.6, -251, -139, y, z)
+    sop = une(base + brazo + [tensor]) - barra(5.2, -300, -100, *abajo, 40) - barra(5.2, -240, -200, *arriba, 40) - barra(65.6, -233, -134, y, z) - barra(61.6, -251, -109, y, z)
     sop -= une([cil(11, 25, n=48).rotate((-90, 0, 0)).translate((x, 136.99, z0)) for x, z0, _ in (P1, P2)])
     sop -= une([cil(5.2, 60, n=40).rotate((-90, 0, 0)).translate((x, 100, z0)) for x, z0, _ in (P1, P2)])
     eje = barra(5, -240, -150, *abajo, 40) + en_x(disco(*abajo, 9.8, 6), -247, -232.1) + en_x(disco(*abajo, 9.8, 6) - disco(*abajo, 5.05), -156.9, -149)
@@ -93,8 +93,8 @@ def pinon(fase=None):
 
 def arranque():
     y, z = ARR
-    c = barra(36, 44, 146, y, z) + barra(33, 38, 44, y, z) + barra(30, 146, 172, y, z) + barra(23, 172, 197, y, z) - barra(17, 184, 200, y, z)
-    c += barra(39, 60, 64, y, z) + barra(39, 138, 142, y, z)
+    c = barra(40, 36, 146, y, z) + barra(37, 30, 36, y, z) + barra(30, 146, 172, y, z) + barra(23, 172, 197, y, z) - barra(17, 184, 200, y, z)
+    c += barra(41.5, 50, 54, y, z) + barra(41.5, 138, 142, y, z)
     sol = (y - 46, z - 34)                                                    # solenoide, por fuera y abajo
     c += barra(22, 74, 150, *sol) + en_x(mf.CrossSection.batch_hull([disco(*sol, 22), disco(y, z, 30)]), 146, 172)
     c += en_x(mf.CrossSection.batch_hull([disco(*a, 10) for a in OREJAS] + [disco(y, z, 32)]), 181, 187.9) - barra(17, 170, 200, y, z) - une([barra(5.2, 170, 200, *a, 40) for a in OREJAS])
@@ -171,7 +171,8 @@ def aire():
 
 # ---------- agua ----------
 
-RADIADOR = (-200, 300, -460, -300, 170)                 # x1, x2, y, z1, z2
+RADIADOR = (-309, 409, -460, -300, 170)                 # x1, x2, y, z1, z2: panal de 718 x 380 x 16, de catálogo
+BOCA = 280                                              # x de las dos bocas
 # recorrido de las dos mangueras, del motor al radiador
 ALTA = [(235.4, 64, 314.6), (236, 86, 318), (242, 108, 311), (264, 134, 298), (296, 128, 290), (318, 90, 290), (326, 0, 290), (328, -120, 270), (322, -260, 200), (300, -350, 165), (280, -390, 148), (280, -430, 148)]
 BAJA = [(277, 66, 217.7), (277, 94, 213), (278, 112, 209), (294, 146, 192), (330, 146, 170), (346, 100, 150), (346, 0, 130), (340, -110, 110), (318, -200, 70), (300, -250, 0), (290, -290, -150), (286, -340, -260), (280, -390, -278), (280, -430, -278)]
@@ -182,16 +183,16 @@ def agua_radiador(holgura=0.1):
     x1, x2, y, z1, z2 = RADIADOR
     h = 3 + holgura
     m = une([caja(x1 - 10 + h, x2 + 10 - h, y - 26 + h, y + 26 - h, a + h, c - h, 7) for a, c in ((z1, z1 + 45), (z2 - 45, z2))])
-    return m + une([cil(14 - holgura, 60 - holgura, n=48).rotate((-90, 0, 0)).translate((x2 - 20, y, z)) for z in (z1 + 22, z2 - 22)])
+    return m + une([cil(14 - holgura, 60 - holgura, n=48).rotate((-90, 0, 0)).translate((BOCA, y, z)) for z in (z1 + 22, z2 - 22)])
 
 
 def radiador():
     x1, x2, y, z1, z2 = RADIADOR
     tan = lambda a, b: caja(x1 - 10, x2 + 10, y - 26, y + 26, a, b, 10)
     dep = tan(z1, z1 + 45) + tan(z2 - 45, z2) + caja(x1 - 12, x1 - 0.05, y - 20, y + 20, z1 + 10, z2 - 10, 3) + caja(x2 + 0.05, x2 + 12, y - 20, y + 20, z1 + 10, z2 - 10, 3)
-    tubos = une([caja(x, x + 3, y - 16, y + 16, z1 + 45.05, z2 - 45.05, 1.4) for x in range(x1 + 8, x2, 28)])
-    aletas = une([mf.Manifold.cube((x2 - x1 - 1, 30, 1)).translate((x1 + 0.5, y - 15, z)) for z in np.arange(z1 + 50, z2 - 47, 12)])
-    boca = lambda z: cil(17, 40, n=64).rotate((-90, 0, 0)).translate((x2 - 20, y + 20, z))
+    tubos = une([caja(x, x + 3, y - 8, y + 8, z1 + 45.05, z2 - 45.05, 1.4) for x in range(x1 + 8, x2, 40)])
+    aletas = une([mf.Manifold.cube((x2 - x1 - 1, 15, 1)).translate((x1 + 0.5, y - 7.5, z)) for z in np.arange(z1 + 50, z2 - 47, 16)])
+    boca = lambda z: cil(17, 40, n=64).rotate((-90, 0, 0)).translate((BOCA, y + 20, z))
     dep += boca(z2 - 22) + boca(z1 + 22) + cil(24, 14, n=48).translate((0, y, z2)) + caja(x1 + 20, x1 + 60, y - 20, y + 20, TABLA, z1 + 1, 4) + caja(x2 - 60, x2 - 20, y - 20, y + 20, TABLA, z1 + 1, 4)
     dep -= agua_radiador(0)
     alta, baja = ALTA, BAJA
@@ -231,8 +232,8 @@ def servicios():
     p["bornes_bateria"] = une([cil(9, 16, 8, 40).translate(a) + cil(14, 11, n=40).translate((a[0], a[1], a[2] + 3)) for a in (mas, menos)])
     sol = (ARR[0] - 55, ARR[1] - 34)
     rojo = manguera([(mas[0], mas[1] - 6, bz + 9), (mas[0], by - 30, bz + 8), (mas[0] + 10, by - 45, -200), (-370, 300, -300), (-250, 60, -300), (-110, -60, -300), (30, -110, -290), (50, -170, -190), (54, sol[0], sol[1] - 24), (70, sol[0], sol[1])], 7, 20, 8)
-    rojo += manguera([(mas[0] - 8, mas[1] - 6, bz + 9), (-405, 330, -60), (-330, 280, -30), (-160, 290, -30), (-112, ALT[0] + 48, 0), (-124, ALT[0] + 33, ALT[1])], 4.5, 16, 8)
-    p["cable_positivo"] = rojo - p["bornes_bateria"] - arranque()[0]["bornes_arranque"] - barra(22.2, 73.9, 90, *sol) - barra(4.02, -140, -120, ALT[0] + 33, ALT[1], 32)
+    rojo += manguera([(mas[0] - 8, mas[1] - 6, bz + 9), (-405, 330, -60), (-330, 280, -30), (-160, 290, -30), (-82, ALT[0] + 48, 0), (-94, ALT[0] + 33, ALT[1])], 4.5, 16, 8)
+    p["cable_positivo"] = rojo - p["bornes_bateria"] - arranque()[0]["bornes_arranque"] - barra(22.2, 73.9, 90, *sol) - barra(4.02, -110, -90, ALT[0] + 33, ALT[1], 32)
     p["cable_negativo"] = manguera([(menos[0], menos[1] - 6, bz + 9), (menos[0] + 4, by - 28, bz + 8), (-190, 320, -200), (-120, 250, -120), (-96, 212, -50), (-84, 184, 10), (-48, 153, 22)], 7, 20, 8) - p["bornes_bateria"]
     # computadora y tablero con la llave
     e = caja(-90, 90, 400, 540, TABLA + 8, TABLA + 46, 6) + une([mf.Manifold.cube((150, 3, 6)).translate((-75, 420 + 14 * i, TABLA + 45.9)) for i in range(7)]) + caja(-100, 100, 410, 440, TABLA, TABLA + 8.05, 3) + caja(-100, 100, 500, 530, TABLA, TABLA + 8.05, 3)

@@ -18,7 +18,7 @@ def banda(n, a, c, azar):
     return x / x.std()
 
 
-def marcha(seg=6, rpm=900):
+def marcha(seg=6, rpm=750):
     n, azar = int(seg * SR), np.random.default_rng(6)
     y, ruido = np.zeros(n), banda(n, 180, 1500, azar)
     golpes = round(seg * rpm / 20)               # tres explosiones por vuelta

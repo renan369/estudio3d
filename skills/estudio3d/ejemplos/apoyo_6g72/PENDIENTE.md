@@ -26,7 +26,7 @@ Fotos del usuario del 28-12-2026: múltiple inferior visto recto desde arriba (6
 Datos del usuario, de catálogo y sin medir: tornillos de culata M12x1,25 (ya era así en el modelo), polea del cigüeñal 153,4 (puesto), polea lisa de la bomba 70 (puesto; la lámina 11E-60 da 73), pleno con M8, mariposa de 60 con 4 M8, escape con 2 M10, tubo de agua de unos 34 a 35.
 Sin resolver: sitio del filtro y su soporte, estimados. El agujero (-116, 41) del bloque queda sin tornillo.
 Comparado con las fotos (28-12-2026) y corregido: salida de agua hacia el otro lado, orejas de la brida de escape, letras y rombos solo en la tapa derecha, rótulo del pleno, soporte del filtro, polea de la bomba, sellos rojos de los rodillos. Cárter de una pieza, como ya está en el modelo: el usuario cree que el suyo es así (28-12-2026), sin confirmar.
-`fluidos_6g72.py`: aceite (3,7 l en el cárter) y anticongelante (6,2 l: camisas, tubo, mangueras y radiador; falta el de las culatas) y depósito de reserva. Nivel y reserva estimados.
+`fluidos_6g72.py`: aceite (4,1 l en el cárter y 0,2 en los conductos) y anticongelante (6,9 l: camisas, tubo, mangueras y radiador; falta el de las culatas) y depósito de reserva. Nivel y reserva estimados.
 `enciende_6g72.py` + `pagina_6g72.html`: página ligera (9 MB) que enciende el motor completo con un botón. El 3D Builds pesa mucho más y el usuario dijo que ahí no enciende; causa sin confirmar.
 `fluidos_6g72.py` también llena los conductos a presión (11E-11) hasta los cinco apoyos de cada árbol de levas; `sonido_6g72.py` hace el arranque y la marcha.
 `visor_6g72.html`: visor suelto de .glb/.gltf (acabados, despiece, rayos X, nombre al tocar). `exporta_glb_6g72.py` hace el .glb con `motor.json` y las poses de `apoyo_6g72/poses.js`.
@@ -35,6 +35,13 @@ Comparado con las fotos (28-12-2026) y corregido: salida de agua hacia el otro l
 ## Estimado, sin dato de fábrica
 
 Espesores del volante y de la tapa del retén, módulo 2,54 de la corona, agua dentro de la culata, taladros de aceite del cigüeñal, contrapesos, curva exacta de leva y profundidad del equilibrado. Perfil del diente de las poleas (HTD 8M). Bulón de 57,15 mm y altura de compresión de 31,5 mm son de pistón JE.
+
+## Catálogo que pasó el usuario (28-12-2026), segunda tanda, sin fuente citada
+
+- Puesto: radiador de 718 x 380 x 16 (718 x 375 confirmado en tiendas de repuestos; el grueso no, dan de 25 a 42), alternador 130 x 140 con orejas a 165, arranque de 80 con tornillos a 115, embrague de 47 de alto, 4,3 l de aceite entre cárter y conductos, sonido de marcha a 750 vueltas/min.
+- Ya coincidía: biela 141, muñón 50, bulón 22, disco 225, bocas de 35, giro de seis cilindros. La altura de compresión sigue en 31,5: 38 + 141 + 31,5 = 210,5, la altura del bloque de 11E-117.
+- No se usa: volante de 120 dientes y 295 a 305 (la foto y LuK LFW227 dan 110 dientes; LuK, corona de 282; el modelo, 284,5) y cárter de 270 de ancho y 145 de fondo (los tornillos del corte 11E-7 dan 226; el fondo sale de la foto).
+- Falta: tirante delantero del pleno (existe, 11E-34 n.º 3, pero la lámina no dice dónde se atornilla abajo); filtro a 45 grados sin confirmar; agua de las culatas (hay 6,9 l de los 8,0).
 
 ## Compendio que pasó el usuario (28-12-2026), sin fuente citada: comprobar cada cota antes de usarla
 
