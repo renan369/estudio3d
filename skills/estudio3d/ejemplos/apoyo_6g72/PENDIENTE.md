@@ -7,13 +7,13 @@ Modelo del 6G72 DOHC sin turbo (3000GT SL de 1994, caja manual F5M33). Ejecutar 
 - `motor_6g72_fundido.py` (bloque), `culata_6g72.py`, `tren_6g72.py` (cigüeñal, bielas, pistones), `cola_6g72.py` (tapa del retén trasero y volante de 110 dientes).
 - Levas a tiempo con el cigüeñal (16/55 y 48/15), alzada 8,89 mm, válvulas asentadas, compresión medida de 10,0:1 (cámara 43,8 cm3, rebajes 3,3 cm3).
 
-## Pendiente, en este orden
+- Asientos sin roce con las válvulas; compresión 9,98:1. Sin choques en el ciclo completo, la vuelta del cigüeñal ni la cola (`prueba_ciclo_6g72.py`, `choca.py`, `v4_*.py`).
+- 3D Builds al día: motor (con tapa del retén y volante), culatas y tren.
+- Página para girar el motor con el dedo: `pagina_6g72.py` exporta `motor.json` y `pagina_6g72.html` es el `index.html`; junto a ellos van `three.min.js` y `OrbitControls.js` de three 0.128.
 
-1. `culata_6g72.py`, asientos en `distribucion`: cambiar `cil(rs, 5) - cil(rp, 20).translate` por `cil(rs, 5) - cil(max(rp, rc - 3.15), 20, n=96).translate`. Hoy la garganta roza las válvulas (51 mm3 en total) y por eso fallan `piezas()` y `prueba_ciclo_6g72.py`.
-2. Añadir a `prueba_ciclo_6g72.py`, para el argumento 0, que `t.compresion()[0]` quede a menos de 0,1 de 10.
-3. Pruebas: `prueba_ciclo_6g72.py` con 0, 180, 360 y 540 en paralelo; `choca.py`; `v4_*.py`; y que las piezas de `cola_6g72` no choquen con el bloque ni el cigüeñal (sin comprobar).
-4. Subir a 3D Builds los tres diseños (motor, culatas y tren) con las piezas cambiadas y añadir las de la cola al motor. Allí sigue la versión anterior a la compresión 10:1.
-5. Página interactiva pedida por el usuario: girar el cigüeñal con el dedo y ver moverse pistones, bielas, levas, balancines y válvulas. El movimiento exacto está en `tren.altura/codo/fase` y `culata.alzada/balancin`.
+## Pendiente
+
+Las piezas que faltan por modelar, abajo. Lo siguiente que más se nota: poleas y correa de distribución, que unen el cigüeñal con los árboles.
 
 ## Estimado, sin dato de fábrica
 

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Gira el motor 6G72</title>
+<meta name="claude:search" content="Motor V6 6G72 del Mitsubishi 3000GT SL de 1994 en 3D, animado. Se gira el volante con el dedo y se mueven cigüeñal, bielas, pistones, árboles de levas, balancines y válvulas, con el tiempo de cada cilindro. Simulador de motor de cuatro tiempos.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#1b1b1d);--ink:light-dark(#19191b,#f2f1ee);--soft:light-dark(#5b5b5e,#b5b4b0);--line:light-dark(#d3d2ce,#3b3b3f);--red:light-dark(#c8102e,#ff4b5f);--panel:light-dark(#fff,#262629)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.35 "Saira Semi Condensed",system-ui,sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+#vista{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+h1{position:absolute;left:16px;top:12px;margin:0;font-size:24px;line-height:1.05;font-weight:700;pointer-events:none}
+h1 small{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-top:4px;line-height:1.3}
+#carga{position:absolute;left:16px;right:16px;bottom:40%;text-align:center}
+#carga progress{width:min(320px,100%);accent-color:var(--red)}
+#mandos{background:var(--panel);border-top:1px solid var(--line);padding:10px 16px max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;justify-content:center}
+#cil{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0;padding:0;list-style:none;text-align:center;font-size:13px;line-height:1.2}
+#cil li{border-radius:6px;padding:4px 2px;font-size:14px;background:var(--bg);color:var(--soft)}
+#cil b{font-size:16px;margin-right:6px;color:var(--ink)}
+#cil .on,#cil .on b{background:var(--red);color:light-dark(#fff,#1b1b1d)}
+#rueda{width:clamp(150px,24vh,210px);aspect-ratio:1;touch-action:none;cursor:grab;border-radius:50%;display:block}
+#rueda:active{cursor:grabbing}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#lado{display:grid;gap:10px;justify-self:end;width:100%;max-width:460px}
+#lado p{margin:0}
+#grados{font-size:32px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#pista{color:var(--soft);font-size:15px}
+button,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%}
+#play{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+@media(min-width:700px){#mandos{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}#cil{grid-column:3;grid-row:1;max-width:460px;width:100%}#cil li{padding:14px 2px;font-size:16px}#lado,#rueda{grid-row:1}#lado{grid-column:1}#rueda{grid-column:2}h1{font-size:32px}h1 small{font-size:16px}}
+</style></head><body>
+<main id="vista"><canvas id="lienzo" aria-label="Motor en 3D"></canvas>
+<h1>Motor 6G72<small>3000GT SL 1994, sin turbo</small></h1>
+<div id="carga" role="status"><p id="aviso">Cargando el motor…</p><progress id="barra" max="1" value="0"></progress></div></main>
+<section id="mandos" aria-label="Mandos">
+<ol id="cil" aria-label="Tiempo de cada cilindro"></ol>
+<div id="lado"><p><span id="grados">0°</span> <span id="vueltas">del cigüeñal</span></p>
+<p id="pista">Gira el volante con el dedo</p>
+<button id="play">Parar</button>
+<select id="ver" aria-label="Qué se ve"><option value="clara">Transparente</option><option value="nada">Solo lo móvil</option><option value="todo">Completo</option></select></div>
+<svg id="rueda" viewBox="-100 -100 200 200" role="slider" tabindex="0" aria-label="Volante: gira el cigüeñal" aria-valuemin="0" aria-valuemax="720" aria-valuenow="0"><g id="disco"></g></svg>
+</section>
+<script src="three.min.js"></script><script src="OrbitControls.js"></script>
+<script>{
+const $=i=>document.getElementById(i),R=Math.PI/180,TOTAL=4600000,quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// g: grados de cigüeñal desde el PMS de encendido del cilindro 1; el ciclo completo son 720
+let g=40,auto=!quieto,vel=0,agarre=null,sucio=true,D=null;
+const NOMBRE=['Explosión','Escape','Admisión','Compresión'],RPM=15;
+$('cil').innerHTML=[1,2,3,4,5,6].map(n=>`<li><b>${n}</b><span></span></li>`).join('');
+$('disco').innerHTML=`<circle r="95" fill="none" stroke="var(--ink)" stroke-width="7" stroke-dasharray="2.7 2.727"/><circle r="91" fill="#77746f"/><circle r="79" fill="#d2d0ca"/><circle r="52" fill="#5c5a56"/>`+
+ [...Array(8)].map((_,i)=>{const a=(16+45*i)*R;return`<circle cx="${29*Math.cos(a)}" cy="${29*Math.sin(a)}" r="6.5" fill="#262422"/>`}).join('')+`<circle r="12" fill="#262422"/><path d="M0-90 9-66H-9Z" fill="#c8102e"/>`;
+
+const T=THREE,esc=new T.Scene(),cam=new T.PerspectiveCamera(32,1,10,6000);
+const ren=new T.WebGLRenderer({canvas:$('lienzo'),antialias:true,alpha:true});
+ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=.62;
+cam.up.set(0,0,1);cam.position.set(-900,-800,560);
+const orb=new T.OrbitControls(cam,$('lienzo'));orb.target.set(-5,0,125);orb.minDistance=250;orb.maxDistance=3500;orb.addEventListener('change',()=>sucio=true);orb.update();
+{ // luces de taller reflejadas en el metal
+ const s=new T.Scene(),caja=(c,i,p,e)=>{const m=new T.Mesh(new T.BoxGeometry(...e),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i)}));m.position.set(...p);s.add(m)};
+ s.background=new T.Color('#6d6d70');caja('#fff',7,[0,0,9],[9,3,.2]);caja('#fff',4,[-9,-4,3],[.2,5,5]);caja('#fff',2.5,[4,9,3],[6,.2,4]);caja('#222',1,[0,0,-9],[20,20,.2]);
+ const p=new T.PMREMGenerator(ren);esc.environment=p.fromScene(s,.03).texture}
+const sol=new T.DirectionalLight('#fff',1.3);sol.position.set(-500,-600,900);esc.add(sol);
+
+const M4=()=>new T.Matrix4(),mueve=(x,y,z)=>M4().makeTranslation(x,y,z),gx=a=>M4().makeRotationX(a),de=f=>M4().set(...f[0],...f[1],...f[2],0,0,0,1),por=(...m)=>m.reduce((a,b)=>a.multiply(b),M4());
+const bytes=(s,C)=>new C(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+const vivas=[],carcasa=[];
+const mod=(a,b)=>((a%b)+b)%b;
+const tabla=(l,a,k)=>{const t=D.tabla[l],x=mod(a,720),i=x|0,f=x-i;return t[i][k]*(1-f)+t[(i+1)%720][k]*f};
+const fase=(n,l)=>(l*30+120*(n-1)-g)*R;
+const altura=(n,l)=>{const d=fase(n,l)-l*30*R;return D.manivela*Math.cos(d)+Math.sqrt(D.biela**2-(D.manivela*Math.sin(d))**2)};
+
+function monta(p){
+ const q=bytes(p.v,Uint16Array),v=new Float32Array(q.length);for(let i=0;i<q.length;i++)v[i]=p.min[i%3]+q[i]*p.paso[i%3];
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(v,3));geo.setIndex(new T.BufferAttribute(bytes(p.f,p.bits===16?Uint16Array:Uint32Array),1));geo.computeVertexNormals();
+ const mat=new T.MeshStandardMaterial({color:new T.Color(p.color).convertSRGBToLinear(),metalness:.55,roughness:.42,side:T.DoubleSide});
+ const media=M4().set(-1,0,0,2*D.centro,0,-1,0,0,0,0,1,0,0,0,0,1),pos=[];      // la otra bancada es la misma, girada media vuelta
+ const bancos=[1,-1].map(l=>({l,...D.banco[l],m:de(D.banco[l].culata)}));
+ if(p.tipo==='fija')pos.push(()=>M4());
+ if(p.tipo==='culata')pos.push(()=>M4(),()=>media);
+ if(p.tipo==='tapas')pos.push(()=>p.l>0?M4():media);
+ if(p.tipo==='giro')pos.push(()=>gx((g-D.origen)*R));
+ for(const[n,c,l]of D.cilindros){
+  if(p.tipo==='piston'){const m=de(D.banco[l].cilindro),z=M4().makeRotationZ(l>0?0:Math.PI);pos.push(()=>por(m,mueve(l*c,0,altura(n,l)),z))}
+  if(p.tipo==='biela')pos.push(()=>{const h=altura(n,l),y=D.manivela*Math.sin(fase(n,l)),z=D.manivela*Math.cos(fase(n,l));
+   return por(mueve(D.centro+c-l*D.desfase,y,z),gx(-Math.atan2(h*l*.5-y,h*Math.cos(30*R)-z)))})}
+ for(const b of bancos){
+  if(p.tipo==='arbol'&&p.l===b.l)pos.push(()=>por(b.m,mueve(...p.eje),gx(b.l*g/2*R)));
+  if(p.v_l)for(const[c,n]of b.n)for(const s of[-1,1]){
+   const x=mueve(c+(s-1)*D.valvula_x,0,0),a=()=>g-120*(n-1),e=D.ejes[p.v_l];
+   if(p.tipo==='taque')pos.push(()=>por(b.m,x));
+   if(p.tipo==='valvula')pos.push(()=>{const k=-tabla(p.v_l,a(),0);return por(b.m,x,mueve(0,e[1]*k,e[2]*k))});
+   if(p.tipo==='muelle')pos.push(()=>por(b.m,x,mueve(...p.base),gx(-p.eje*R),M4().makeScale(1,1,1-tabla(p.v_l,a(),0)/D.muelle)));
+   if(p.tipo==='balancin')pos.push(()=>por(b.m,x,mueve(...p.pivote),gx(tabla(p.v_l,a(),1))))}}
+ const o=new T.InstancedMesh(geo,mat,pos.length);o.frustumCulled=false;pos.forEach((f,i)=>o.setMatrixAt(i,f()));esc.add(o);
+ if(p.capa==='carcasa')carcasa.push(o);
+ if(!['fija','culata','tapas','taque'].includes(p.tipo))vivas.push([o,pos]);
+}
+function viste(){const v=$('ver').value;for(const o of carcasa){o.visible=v!=='nada';const c=v==='clara';Object.assign(o.material,{transparent:c,opacity:c?.05:1,depthWrite:!c,side:c?T.FrontSide:T.DoubleSide});o.renderOrder=c?1:0;o.material.needsUpdate=true}sucio=true}
+function pinta(){
+ for(const[o,pos]of vivas){pos.forEach((f,i)=>o.setMatrixAt(i,f()));o.instanceMatrix.needsUpdate=true}
+ const a=mod(g,720);$('grados').textContent=Math.floor(a)+'°';$('vueltas').textContent=a<360?'primera vuelta':'segunda vuelta';
+ $('rueda').setAttribute('aria-valuenow',Math.round(a));$('disco').setAttribute('transform',`rotate(${mod(g,360)})`);
+ [...$('cil').children].forEach((li,i)=>{const k=Math.floor(mod(g-120*i,720)/180);if(li.dataset.k!=k){li.dataset.k=k;li.lastChild.textContent=NOMBRE[k];li.className=k?'':'on'}})}
+function mide(){const c=$('vista'),w=c.clientWidth,h=c.clientHeight;ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?Math.min(60,2*Math.atan(Math.tan(16*R)*Math.max(1,1.08*h/w))/R):32;cam.updateProjectionMatrix();sucio=true}
+const vigia=new ResizeObserver(mide);vigia.observe($('vista'));
+const parar=()=>{auto=false;$('play').textContent='Girar solo'};
+let antes=0,ultimo=null;
+function paso(t){requestAnimationFrame(paso);const dt=Math.min(.05,(t-antes)/1000);antes=t;
+ if(auto)g+=RPM*6*dt;else if(!agarre&&Math.abs(vel)>2){g+=vel*dt;vel*=Math.exp(-dt*2.2)}
+ if(!D)return;if(g!==ultimo){pinta();ultimo=g;sucio=true}
+ if(sucio){ren.render(esc,cam);sucio=false}}
+// volante: el ángulo del dedo alrededor del centro mueve el cigüeñal grado a grado
+const ang=e=>{const b=$('rueda').getBoundingClientRect();return Math.atan2(e.clientY-b.top-b.height/2,e.clientX-b.left-b.width/2)/R};
+$('rueda').addEventListener('pointerdown',e=>{$('rueda').setPointerCapture(e.pointerId);parar();vel=0;agarre={a:ang(e),t:e.timeStamp};$('pista').textContent='Suéltalo con impulso y sigue girando'});
+$('rueda').addEventListener('pointermove',e=>{if(!agarre)return;const a=ang(e),d=mod(a-agarre.a+180,360)-180,dt=(e.timeStamp-agarre.t)/1000;g+=d;if(dt>0)vel=vel*.6+Math.max(-900,Math.min(900,d/dt))*.4;agarre={a,t:e.timeStamp}});
+for(const n of['pointerup','pointercancel'])$('rueda').addEventListener(n,e=>{if(agarre&&(quieto||e.timeStamp-agarre.t>90))vel=0;agarre=null});
+$('rueda').addEventListener('keydown',e=>{const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5,PageUp:30,PageDown:-30}[e.key];if(d){e.preventDefault();parar();vel=0;g+=d}});
+$('play').addEventListener('click',()=>{if(auto)parar();else{auto=true;$('play').textContent='Parar'}vel=0});
+$('ver').addEventListener('change',viste);
+if(!auto)parar();
+(async()=>{try{
+ const r=await fetch('motor.json');if(!r.ok)throw new Error(r.status);
+ const lector=r.body.getReader(),trozos=[];let n=0;for(;;){const{done,value}=await lector.read();if(done)break;trozos.push(value);n+=value.length;$('barra').value=Math.min(1,n/TOTAL)}
+ D=JSON.parse(await new Blob(trozos).text());D.piezas.forEach(monta);viste();$('carga').remove()
+}catch(e){$('aviso').textContent='No se pudo cargar el motor. Recarga la página.';$('barra').remove();console.error(e)}})();
+window.motor={pon(x){parar();vel=0;g=x;pinta();ren.render(esc,cam)},altura,vivas,cam,orb};
+requestAnimationFrame(paso);
+}</script></body></html>
