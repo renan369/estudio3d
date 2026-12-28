@@ -31,7 +31,7 @@ def aceite():
 
     def hasta(z):
         """Lo que queda dentro de la chapa por debajo de z."""
-        s = mf.Manifold.cube((416, 200, 300)).translate((-212, -100, z - 300)) - carter
+        s = mf.Manifold.cube((432, 200, 300)).translate((-228, -100, z - 300)) - carter
         dentro = [k for k in s.decompose() if k.bounding_box()[2] > -204 and k.volume() > 1e4]      # el trozo de fuera llega al fondo del corte
         return une(dentro)
     s = hasta(NIVEL) - colador
@@ -71,7 +71,7 @@ def presion():
 def recorrido():
     """Líneas por donde corre el aceite, en los ejes del motor. Del colador a la galería principal es aproximado; lo demás sigue los taladros."""
     g = b.GALERIA
-    sale = [(-90, -2, -178), (-127, -11, -121), (-196, -28, -60), (-212, 40, 10), (-230, 140, 20), (-233, 136, -60), (-225, 125, 35), (-195, 40, 60), (-190, 0, b.ENTRADA), (-185, 0, g)]
+    sale = [(-90, -2, -178), (-122, -7, -121), (-193, -27, -106), (-196, -28, -60), (-212, 40, 10), (-230, 140, 20), (-233, 136, -60), (-225, 125, 35), (-195, 40, 60), (-190, 0, b.ENTRADA), (-185, 0, g)]
     lineas = [sale + [(180, 0, g)]] + [[(x0, 0, g), (x0, 0, 30)] for x0 in b.BANCADAS]
     for l in (1, -1):
         t = np.array(b.matriz(l), float)

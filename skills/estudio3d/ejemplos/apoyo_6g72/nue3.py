@@ -1,4 +1,4 @@
-import sys; modo=sys.argv[1]; sys.argv=['x','exterior','nada']
+import sys; modo=sys.argv[1]; sys.argv_real=sys.argv[-1]; sys.argv=['x','exterior','nada']
 W='/tmp/claude-0/s/708635598212/scratchpad'
 src=open(W+'/nuevo_stl.py').read(); exec(src[:src.index("if sys.argv[1]=='exterior'")]); S=S.parent/'stl4'
 import trimesh, electrico_6g72 as el, fluidos_6g72 as fl
@@ -15,7 +15,13 @@ elif modo=='cabeza':
     b.Molde.malla.__globals__['TOPE']=70000
     k=c.montar(c.culata(1.3)[0],1).as_original(); print('trozos',[round(q.volume()) for q in k.decompose()]); sale('culata',k,230000)
 elif modo=='tapas':
-    import cubiertas_6g72 as cb; P=cb.piezas(); [sale(n,P[n][0],33000) for n in('tapa_valvulas','tapa_valvulas_2','junta_tapa','junta_tapa_2','letras_tapa','emblema_tapa')]; sale('tornillos_cubiertas',P['tornillos_cubiertas'][0],16000)
+    import cubiertas_6g72 as cb; P=cb.piezas(); [sale(n,P[n][0],33000) for n in('tapa_valvulas','tapa_valvulas_2','junta_tapa','junta_tapa_2','letras_tapa','emblema_tapa','tapon_aceite')]; sale('tornillos_cubiertas',P['tornillos_cubiertas'][0],16000)
+elif modo=='roscas':
+    q=sys.argv_real; import importlib
+    M=importlib.import_module({'fr':'frente_6g72','cb':'cubiertas_6g72','co':'cola_6g72','x':'exterior_6g72'}[q]); P=M.piezas()
+    for n,t in {'fr':[('tapon_alivio',2500),('filtro_aceite',4500),('tornillo_ciguenal',4000),('tornillos_frente',24000)],'cb':[('tapon_carter',2000),('tornillos_cubiertas',36000)],'co':[('tornillos_reten',8000),('tornillos_volante',12000)],'x':[('tornillos_mariposa',4000),('tapon_agua',2000),('tornillos_exterior',60000)]+[(k,None) for k in P if k.startswith('sonda')]}[q]: sale(n,P[n][0] if isinstance(P[n],tuple) else P[n],t or 9000)
+elif modo=='polea':
+    import frente_6g72 as fr; P=fr.polea_exterior(); sale('tornillo_ciguenal',P['tornillo_ciguenal'][0],20000)
 elif modo=='bombas':
     P=f.bomba_agua()[0]; P={n:(v[0] if isinstance(v,tuple) else v) for n,v in P.items()}; [sale(n,P[n],24000) for n in P]
     Q=f.piezas(); sale('caja_bomba_aceite',Q['caja_bomba_aceite'][0],24000); [sale(n,Q[n][0],14000) for n in('rotor_interior','rotor_exterior')]

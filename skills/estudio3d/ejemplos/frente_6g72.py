@@ -383,7 +383,7 @@ def filtro():
     perfil = [(0, -83), (26, -83), (31.5, -80.5), (34, -76), (34, -2), (32.5, 1.0), (28, 1.9), (24, 1.9), (24, -0.5), (0, -0.5)]      # 68 x 85, de catálogo
     lata = seccion(perfil).revolve(144)
     lata -= une([cil(2.2, 16, n=12).translate((35.4, 0, -84)).rotate((0, 0, 24 * i)) for i in range(15)])
-    lata = (lata + perno(20, 1.5, 16, 1.6, -11).rotate((180, 0, 0)).translate((0, 0, 2))).translate((xf, yf, BASE - 2))
+    lata = (lata + cil(9, 1.2, n=48).translate((0, 0, -0.6)) + perno(20, 1.5, 16, 1.6, -11).rotate((180, 0, 0)).translate((0, 0, 2))).translate((xf, yf, BASE - 2))
     # interruptor de presión de aceite, encima del brazo
     sonda = (cil(12, 9, n=6) + cil(11, 9, n=48).translate((0, 0, 9)) + cil(6, 10, n=32).translate((0, 0, 18)) + cil(1.6, 9, n=16).translate((0, 0, 28)) + cil(4.8, 8.1, n=32).translate((0, 0, -8))).translate((x0 - 17, 128, 48.1))
     soporte = (soporte[0] - sonda, soporte[1])
@@ -406,7 +406,7 @@ def polea_exterior():
     cubo = gira([(0, x0), (26, x0), (30, -262), (44, -264), (47, -269), (62, -269), (62, -296), (57, -296), (56, -274), (31, -271.5), (0, -271.5)])
     cubo -= barra(7.4, -300, 0) + une([barra(4.2, -300, 0, 42 * math.cos(a), 42 * math.sin(a), 32) for a in np.radians([45, 135, 225, 315])])
     giro = lambda m: m.rotate((cu.GIRO, 0, 0))
-    tornillo_ = tornillo(14, 0, 0, -271.5, 34, -F - 67.5)
+    tornillo_ = tornillo(14, 0, 0, -278.5, 34, -F - 67.5) + barra(16, -278.5, -271.55)     # arandela gruesa (11E-6)
     return {"polea_exterior": (giro(cubo + llanta), set()), "goma_polea": (goma - giro(cubo + llanta), set()), "tornillo_ciguenal": (giro(tornillo_), set())}
 
 

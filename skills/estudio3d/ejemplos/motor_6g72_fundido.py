@@ -358,8 +358,9 @@ def rosca(d, paso, fondo, n=24):
 
 
 def perno(d, paso_, fondo, hasta, desde=-4):
-    """Vástago roscado que encaja en `rosca(d, paso_, fondo)`: misma hélice con 0,15 mm de holgura."""
-    return rosca(d - 0.3, paso_, fondo).trim_by_plane((0, 0, 1), hasta).trim_by_plane((0, 0, -1), -desde)
+    """Vástago roscado que encaja en `rosca(d, paso_, fondo)`: misma hélice con 0,15 mm de holgura, entre las dos alturas (en cualquier orden)."""
+    abajo, arriba = sorted((hasta, desde))
+    return rosca(d - 0.3, paso_, fondo).trim_by_plane((0, 0, 1), abajo).trim_by_plane((0, 0, -1), -arriba)
 
 
 TRAZOS = {"N": [[(0, 0), (0, 10), (6, 0), (6, 10)]], "0": [[(1.5, 0), (0, 2), (0, 8), (1.5, 10), (4.5, 10), (6, 8), (6, 2), (4.5, 0), (1.5, 0)]], "1": [[(1.5, 8), (3, 10), (3, 0)]], "2": [[(0, 8), (1, 10), (5, 10), (6, 8), (6, 6.5), (0, 0), (6, 0)]], "3": [[(0, 10), (6, 10), (2.8, 6), (6, 4), (5.5, 1), (3, 0), (0, 1.5)]],

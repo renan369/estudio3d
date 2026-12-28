@@ -23,8 +23,8 @@ from tren_6g72 import barra, une
 
 CHAPA = 2.2
 # perfil de lado (x, z), del corte 11E-6: hondo delante, bajo detrás
-PERFIL = [(-208.5, 30), (-208.5, -176), (-190, -196), (-120, -200), (-52, -194), (-35, -180), (19, -101), (150, -93), (188, -88), (203, -72), (203, 30)]
-TAPON, CAMPANA = np.array([-150.0, 88.0, -180.0]), (-90.0, -2.0)
+PERFIL = [(-208.5, 30), (-208.5, -90), (-222, -101), (-222, -160), (-216, -178), (-200, -191), (-180, -196), (-120, -200), (-52, -194), (-35, -180), (19, -101), (150, -93), (188, -88), (203, -72), (203, 30)]
+TAPON, CAMPANA = np.array([-150.0, 88.0, -180.0]), (-104.0, -2.0)
 D_TAPON = np.array([0, math.cos(math.pi / 6), -0.5])                     # mira hacia fuera, 30 grados abajo (11E-7)
 BAJO_CARTER = [(x, y) for x in TORNILLOS_CARTER for y in (-104, 104)] + CARTER_FRENTE + [(F + 8, -71), (F + 8, 71)]
 
@@ -55,16 +55,16 @@ def carter():
             s = np.maximum(s, -np.maximum(np.hypot(np.maximum(-np.sign(xb) * (x - xb), 0), y - yb) - 9.5, -45 - z))
         d = np.maximum(s, -(s + CHAPA))
         # deflector que frena el aceite
-        t = np.clip((-95 - x) / 75, 0, 1)                                    # boca en gota: redonda en la campana y estrecha hacia el tubo (foto desde arriba)
-        placa = np.maximum(s + 1, 45 - 24 * t - np.hypot(x - xc + 80 * t, y - yc + 24 * t))
+        t = np.clip((xc - x) / 75, 0, 1)                                    # boca en gota: redonda en la campana y estrecha hacia el tubo (foto desde arriba)
+        placa = np.maximum(s + 1, 45 - 24 * t - np.hypot(x - xc + 90 * t, y - yc + 24 * t))
         nervio = np.minimum(np.hypot(x + 20, np.maximum(np.abs(y + 5) - 52, 0)), np.hypot(x + 176, np.maximum(np.abs(y - 36) - 12, 0)))
         for xr, yr, g in ((-164, 74, 0.6), (-8, 70, -0.6), (-4, -68, 0.6), (-172, -72, -0.6)):      # desagües de las cuatro esquinas
             placa = np.maximum(placa, 4 - np.hypot(np.maximum(np.abs((x - xr) * math.cos(g) + (y - yr) * math.sin(g)) - 9, 0), (y - yr) * math.cos(g) - (x - xr) * math.sin(g)))
-        d = np.minimum(d, np.maximum(np.abs(z + 114 - 3 * np.clip((6 - nervio) / 3, 0, 1)) - 1.0, placa))
+        d = np.minimum(d, np.maximum(np.abs(z + 111 - 3 * np.clip((6 - nervio) / 3, 0, 1)) - 1.0, placa))
         p = (y - TAPON[1]) * D_TAPON[1] + (z - TAPON[2]) * D_TAPON[2]               # refuerzo del tapón de vaciado
         r = np.sqrt((x - TAPON[0]) ** 2 + ((y - TAPON[1]) * D_TAPON[2] - (z - TAPON[2]) * D_TAPON[1]) ** 2)
         return suave(d, dprisma(r - 13, p, -7, 4, 1.5), 3)
-    m = fundida(1.1, ((-212, 208), (-104, 104), (-206, 2)), f)
+    m = fundida(1.1, ((-227, 208), (-104, 104), (-206, 2)), f)
     borde = mf.CrossSection.square((420, 226), True).translate((-7, 0)).offset(-14, mf.JoinType.Miter).offset(14, mf.JoinType.Round, quality=64)
     dentro = mf.CrossSection.square((406, 188), True).translate((-1.5, 0)).offset(-14, mf.JoinType.Miter).offset(14, mf.JoinType.Round, quality=64)
     brida = mf.Manifold.extrude(borde - dentro, CHAPA).translate((0, 0, FALDON - 0.05 - CHAPA))
@@ -83,25 +83,31 @@ def carter():
 
 def colador():
     (cx, cy, cz), (xc, yc) = CHUPON, CAMPANA
-    eje = [(cx, cy, cz - 3), (cx + 2, cy, cz - 20), (-183, -26, -104), (-158, -20, -116), (-127, -11, -121), (-104, -4, -130), (xc - 2, yc, -146), (xc, yc, -168)]
-    grueso = (0, 0, 1, 2, 2, 2, 2, 2)                                     # el tubo pasa de 19 a 23 al alejarse de la bomba (11E-6 y 11E-7)
+    eje = [(cx, cy, cz - 3), (cx + 1, cy, cz - 20), (-193, -27, -106), (-178, -24, -115), (-150, -15, -119), (-122, -7, -121), (-100, -3, -130), (-91, yc, -146), (-88, yc, -172)]
+    grueso = (0, 0, 1, 2, 2, 2, 2, 2, 2)                                     # el tubo pasa de 19 a 23 al alejarse de la bomba (11E-6 y 11E-7)
     tubo = lambda r, p: une([mf.Manifold.batch_hull([mf.Manifold.sphere(r + g, 40).translate(u), mf.Manifold.sphere(r + h, 40).translate(v)]) for u, v, g, h in zip(p, p[1:], grueso, grueso[1:])])
     brida = mf.CrossSection.batch_hull([mf.CrossSection.circle(12.5, 64)] + [mf.CrossSection.circle(7.5, 40).translate((0, s * 19)) for s in (-1, 1)]) ^ mf.CrossSection.square((13.6, 80), True)
-    campana = seccion([(9.5, -160), (11.5, -160), (14, -168), (24, -175), (42, -180), (44, -182), (44, -186), (41.5, -186), (41.5, -182.5), (23, -177.5), (12, -170), (9.5, -164)]).revolve(128).translate((xc, yc, 0))
+    campana = seccion([(9.5, -160), (11.5, -160), (14, -168), (24, -175), (42, -180), (44, -182), (44, -186), (41.5, -186), (41.5, -182.5), (23, -177.5), (12, -170), (9.5, -164)]).revolve(128)
+    ladea = lambda m: m.translate((0, 0, 184)).rotate((0, -4.5, 0)).translate((xc, yc, -186.5))                 # la campana baja hacia delante (11E-6)
+    campana = ladea(campana - cil(12.2, 12, n=64).translate((0, 0, -171)) + cil(24, 1.6, n=96).translate((0, 0, -177.5)) + cil(12.2, 1.6, n=64).translate((0, 0, -171.5)))
     m = tubo(9.5, eje).trim_by_plane((0, 0, -1), 70.05) + mf.Manifold.extrude(brida, 4).translate((cx, cy, cz - 4.05)) + campana
-    m -= tubo(7.6, [(cx, cy, cz + 20)] + eje[1:-1] + [(xc, yc, -176)]) + une([cil(4.3, 20, n=32).translate((cx, cy + s * 19, cz - 12)) for s in (-1, 1)])
+    m -= tubo(7.6, [(cx, cy, cz + 20)] + eje[1:-1] + [(-87.5, yc, -182)]) + une([cil(4.3, 20, n=32).translate((cx, cy + s * 19, cz - 12)) for s in (-1, 1)])
     malla = cil(41.6, 0.8, n=96) - une([mf.Manifold.cube((2.6, 2.6, 3), True).translate((4 * i, 4 * j, 0.4)) for i in range(-10, 11) for j in range(-10, 11) if math.hypot(i, j) < 9.6])
-    m += malla.translate((xc, yc, -185.6))
+    m += ladea(malla.translate((0, 0, -185.6)))
     return {"colador": (m, set())}, [tornillo(8, 0, 0, -4.1, 14, 0).rotate((0, -90, 0)).translate((cx, cy + s * 19, cz)) for s in (-1, 1)]
 
 
 # ---------- tapas de válvulas (ejes de la culata) ----------
 
-LLENADO = (-90.0, 64.0)                    # x, y de la boca de aceite, solo en la bancada derecha (11E-6)
+LLENADO = (-95.0, 64.0)                    # x, y de la boca de aceite, solo en la bancada derecha (11E-6)
 # salidas de vapores, en ejes de la culata: la oreja del extremo +x mira al valle y lleva la PCV en la tapa derecha y la manguera cruzada en la izquierda (foto);
 # en el otro extremo la derecha recibe la cruzada y la izquierda da el respiradero a la manguera de aire
 OREJA_TAPA, CRUCE, RESPIRO = (207.0, -63.0, 167.0), (-182.0, -104.0, 158.0), (-64.0, 165.0)
-LOMO_TAPA = [(97, 118), (96.5, 152), (86, 175), (78, 180), (50, 180), (41, 175), (33, 152), (31, 118)]
+# mitad de cada tapa (lado, alto), de 11E-7 y 11E-6: la delantera es 12 mm más alta; la trasera va achaflanada hacia el valle, bajo el pleno
+LOMO_TAPA = {True: [(97, 118), (96.5, 160), (91, 180), (80, 190), (50, 191), (41, 185), (35, 170), (27, 148), (26, 118)],
+             False: [(97, 118), (95.5, 160), (89, 175), (83, 179), (40, 179), (34, 172), (28, 148), (27, 118)]}
+VALLE_TAPA = [(97, 118), (95.5, 146), (92, 162), (86, 169), (70, 179), (40, 179), (34, 172), (28, 148), (27, 118)]
+ALTO_TAPA = 191.0
 
 
 def letras(texto, alto, ancho=1.0):
@@ -122,14 +128,15 @@ def tapa_valvulas(llenado):
     base = ALTO + 1.0
 
     def f(x, y, z):
-        s = dprisma(dpoligono(np.abs(y), z, LOMO_TAPA) + 1.5 * np.exp(-((np.abs(x) - 54) / 5) ** 2) * (z > 165), x, -192.3, 192.3, 6)      # los dos lomos
+        s = dprisma(np.where(y > 0, dpoligono(np.abs(y), z, LOMO_TAPA[llenado]), dpoligono(np.abs(y), z, LOMO_TAPA[True] if llenado else VALLE_TAPA)) + 1.5 * np.exp(-((np.abs(x) - 54) / 5) ** 2) * (z > 165), x, -192.3, 192.3, 6)      # los dos lomos
+        s = -suave(-s, np.maximum((x if llenado else -x) + 172, 168 - z), 4)                  # hombro de delante, donde se sujeta la tapa de la correa (11E-6)
         s = suave(s, dcaja((x, y, z), (0, 0, 130), (189, 50, 19), 4), 8)                            # canal de las bujías
         for c in CILINDROS:
             s = suave(s, dprisma(np.hypot(x - c, y) - 20.5, z, 118, 157, 2), 6)
             s = suave(s, dcaja((x, y, z), (c + 20, -36, 148), (24, 9.5, 14), 3), 4)                 # escalón junto a la admisión (foto)
             s = suave(s, dprisma(np.hypot(x - c - 31, y - 9) - 8, z, 140, 151, 1), 4)               # apoyo con tornillo al lado de cada bujía (foto)
         if llenado:
-            s = suave(s, dprisma(np.hypot(x - LLENADO[0], y - LLENADO[1]) - 25, z, 150, 187, 2), 6)
+            s = suave(s, dprisma(np.hypot(x - LLENADO[0], y - LLENADO[1]) - 25, z, 150, ALTO_TAPA + 7, 2), 6)
         for y0, x0 in TAPA:
             y0 = y0 - np.sign(y0) * 2
             t = np.sign(y0) * (y - y0) if y0 else np.sign(x0) * (x - x0)     # bolsillo abierto hacia fuera
@@ -142,7 +149,7 @@ def tapa_valvulas(llenado):
             d = suave(d, dprisma(np.hypot(x - c, y) - 20.5, z, 118, 157, 1), 2)
             d = suave(d, dprisma(np.hypot(x - c - 31, y - 9) - 7, z, 134, 151, 1), 2)
         return d
-    m = fundida(1.1, ((-198, 198), (-102, 102), (116, 192)), f)
+    m = fundida(1.1, ((-198, 198), (-102, 102), (116, 203)), f)
     corte = [mf.Manifold.cube((500, 300, 60)).translate((-250, -150, base - 60))]
     corte += [cil(15, 80).translate((c, 0, 100)) for c in CILINDROS] + [cil(3.4, 60, n=32).translate((x, y - np.sign(y) * 2, 110)) for y, x in TAPA]
     for s in (-1, 1):
@@ -163,7 +170,7 @@ def tapa_valvulas(llenado):
 
 def rotulos():
     """Letras pulidas y tres rombos de la tapa derecha; la izquierda va lisa (fotos)."""
-    alza = lambda s, x, y: mf.Manifold.extrude(s.rotate(180).translate((x, y)), 4.2).translate((0, 0, 178.3))
+    alza = lambda s, x, y: mf.Manifold.extrude(s.rotate(180).translate((x, y)), 4.2).translate((0, 0, ALTO_TAPA - 1.7))
     v6, resto = letras("V6", 19, 1.25), letras("DOHC 24V", 11.5, 1.35)
     a, c = [k.bounds()[2] - k.bounds()[0] for k in (v6, resto)]
     linea = mf.CrossSection.square((a + c + 6, 1.6)).translate((-a / 2, -10.2))
@@ -200,8 +207,8 @@ def tapas():
         t += [cu.montar(tornillo(6, 0, 0, -8.05, 13, 0).rotate((0, 90, 0)).translate((x, y - np.sign(y) * 2, ALTO)), l) for y, x in TAPA]
         t += [cu.montar(tornillo(6, 0, 0, 0, 10, 0).rotate((0, 90, 0)).translate((c + 31, 9, 151.02)), l) for c in CILINDROS]
     p["letras_tapa"], p["emblema_tapa"] = [(m - p["tapa_valvulas"][0], set()) for m in rotulos()]
-    tapon = cil(31.5, 9, 30, n=96) - cil(27.5, 5, n=96).translate((0, 0, -1)) + cil(17.6, 16, n=64).translate((0, 0, -10)) + mf.Manifold.cube((50, 9, 9), True).translate((0, 0, 11))
-    p["tapon_aceite"] = (cu.montar(tapon.translate((*LLENADO, 187.1)), 1), set())
+    tapon = cil(34.5, 9, 33, n=96) - cil(30.5, 5, n=96).translate((0, 0, -1)) + cil(17.6, 16, n=64).translate((0, 0, -10)) + mf.Manifold.cube((50, 9, 9), True).translate((0, 0, 11))
+    p["tapon_aceite"] = (cu.montar(tapon.translate((*LLENADO, ALTO_TAPA + 7.1)), 1), set())
     return p, t
 
 

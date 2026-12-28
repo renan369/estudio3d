@@ -82,7 +82,7 @@ def volante():
     guias = une([hacia_x(cil(4, 12) + cil(4, 1, 3.2).translate((0, 0, 12)), 1).translate((HOMBRO - 5, *polar(125, a))) for a in GUIAS])
     m -= guias
     x = 29.25
-    tornillos = une([barra(8, x, x + 7, y, z, 6) + barra(9.5, x, x + 1.5, y, z) + barra(4.4, APOYO, x + 0.1, y, z) + hacia_x(perno(10, 1.25, 14, 0, -10), 1).translate((APOYO, y, z))
+    tornillos = une([barra(8, x, x + 7, y, z, 6) + barra(9.5, x, x + 1.5, y, z) + barra(4.4, APOYO, x + 0.1, y, z) + hacia_x(perno(10, 1.25, 16, 0, -10), 1).translate((APOYO, y, z))
                      for y, z in (polar(37.5, 16 + 45 * i) for i in range(8))])
     return {"volante": m, "volante_pulido": pulido, "corona": aro, "guias_volante": guias, "tornillos_volante": tornillos}
 

@@ -232,7 +232,7 @@ def multiple_inferior():
     boca = contorno(lambda x, y: dbrida_boca(x, y, 4.5), (-200, 200), (-50, 50)) - une2([contorno(lambda x, y, k=k: dcuadro(x - k, y - Y_BOCA, 22.3, 22.3, 14.3), (k - 30, k + 30), (-30, 28)) for k in BOCAS] +
                                                                                     [mf.CrossSection.circle(4.5, 32).translate(p) for p in TORNILLOS_BOCA + PUNTAS])
     juntas.append(mf.Manifold.extrude(boca, 0.9).translate((0, 0, Z_BOCA - 0.45)))
-    t = [cu.montar(cu.en_cara(tor(8, 13.0, 16).translate((l * (a - en_motor(l, 0, 0, 0)[0]), 4, 0))), l) for l in (1, -1) for a in TUERCAS[l]]
+    t = [cu.montar(cu.en_cara(tor(8, 13.0, 18).translate((l * (a - en_motor(l, 0, 0, 0)[0]), 4, 0))), l) for l in (1, -1) for a in TUERCAS[l]]
     return {"multiple_inferior": (cuerpo + boquilla, crudo), "juntas_admision": (une(juntas), set())}, t
 
 
@@ -357,7 +357,7 @@ def pleno():
     delantero += franja(0.3, 0.34, 0, 7, z0 + 26, 345) + franja(0.66, 0.7, 0, 7, z0 + 26, 345)
     delantero -= une([a_lo_largo(cil(4.4, 60, n=32).translate((0, 0, -30)), q0, fuera) for q0 in abajo] + [cil(4.4, 60, n=32).rotate((90, 0, 0)).translate((xk, -290, 367)) for xk in TIRANTE_ARRIBA])
     delantero -= une([a_lo_largo(cil(10, 30, n=48).translate((0, 0, 3.03)), q0, fuera) for q0 in abajo] + [cil(10, 30, n=48).rotate((90, 0, 0)).translate((xk, -314.2, 367)) for xk in TIRANTE_ARRIBA])
-    t += [a_lo_largo(tor(8, 3.1, 11), q0, fuera) for q0 in abajo] + [tor(8, 5.3, 9).rotate((90, 0, 0)).translate((xk, -309, 367)) for xk in TIRANTE_ARRIBA]
+    t += [a_lo_largo(tor(8, 3.1, 11), q0, fuera) for q0 in abajo] + [tor(8, 5.3, 11).rotate((90, 0, 0)).translate((xk, -309, 367)) for xk in TIRANTE_ARRIBA]
     tira += delantero
     return {"pleno": (cuerpo, crudo), "rotulo_pleno": (rotulo, set()), "tapa_pleno": (tapa, set()), "tirante_pleno": (tira, set())}, t
 

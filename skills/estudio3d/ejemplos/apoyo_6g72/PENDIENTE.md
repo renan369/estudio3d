@@ -186,3 +186,23 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Cárter: la parte honda se corre hacia el lado del radiador (2,5 y 8,5 mm de escalón). Tapón a 30 grados. En el dibujo todo el cárter está unos 6 mm hacia ese lado y el fondo 5 a 9 mm más arriba; no se cambia, porque el borde del bloque es simétrico en el modelo y el corte 11E-6 da el fondo actual.
 - Colador: campana de 88 (antes 72) y tubo de 23. Varilla: el tubo se acerca unos 10 mm.
 - `sobre2.py` pone cualquier pieza encima de la lámina.
+
+## Decimoctava tanda: corte de lado 11E-6
+
+Encima del dibujo con `lado.py` (0,397 mm por píxel; el corte pasa por la bancada derecha).
+
+Ya coincidían: cilindros, cigüeñal, válvulas, muelles, bujías, levas, junta de culata y bomba de agua.
+
+Corregido:
+- Tapa de válvulas derecha: 59 mm sobre el eje de levas (11E-6 y 11E-7 coinciden) y hombro bajo delante. La izquierda sigue en 47, achaflanada hacia el valle. Antes eran iguales.
+- Tapón de aceite: 69 mm de ancho y 5 mm más adelante.
+- Cárter: la olla sale hasta x = -222 por delante, desde z = -90, justo debajo del sensor del cigüeñal. Bandeja 3 mm más alta.
+- Colador: tubo según el dibujo; la campana, 14 mm más adelante y ladeada 4,5 grados.
+- Tornillo del cigüeñal: arandela gruesa.
+- `perno()`: recibía los límites al revés en varios archivos y la rosca salía vacía. Ahora acepta cualquier orden y los tornillos llevan rosca.
+- Culata regenerada: el agujero de un tornillo de la tapa seguía en el sitio viejo.
+
+Queda:
+- La polea exterior del cigüeñal va unos 5 mm más atrás que en el dibujo; moverla obliga a mover alternador, compresor y dirección.
+- El cárter del dibujo ya sale desde el labio; el modelo sale más abajo para librar el sensor (sitio del sensor, estimado).
+- Los tornillos de las poleas de leva (`tornillos_polea`) no se han regenerado con rosca.
