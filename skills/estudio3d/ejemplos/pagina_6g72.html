@@ -109,7 +109,7 @@ function monta(p){
  todas.push([o,p]);if(p.n==='piston')pistones.push(o);
  if(p.tipo!=='fija'&&p.tipo!=='taque')vivas.push([o,pos]);
 }
-const FUERA=/^(mazo|cable|manguera|tubos_escape|panal|anticongelante|sonda|bujia|protector|escape|alternador|correa_(alt|dir)|soporte_(alt|dir|tensora|delantero)|esparragos_soporte|compresor|bomba_dir|polea_(comp|loca|tensora|dir)|arranque|marco|tubos_gas|lineas|retorno_gas|tuberias|abrazaderas_gas|soporte_filtro_gas|cables_iny|conectores_iny|manguera_vac)/;
+const FUERA=/^(mazo|cable|manguera|tubos_escape|panal|anticongelante|sonda|bujia|protector|escape|alternador|correa_(alt|dir)|soporte_(alt|dir|tensora|delantero)|esparragos_soporte|compresor|bomba_dir|polea_(comp|loca|tensora|dir)|arranque|marco|tubos_gas|lineas|retorno_gas|tuberias|abrazaderas_gas|soporte_filtro_gas|cables_iny|conectores_iny|resonador|valvula_pcv|embolo_pcv)/;
 const GAS=/^(inyectores|nucleo_iny|bobinas_iny|gomas_iny|enchufes_iny|conectores_iny|cables_iny|sujetadores|rieles|regulador|tubos_gas|lineas|retorno_gas|tuberias|abrazaderas_gas|filtro_gas|soporte_filtro_gas|manguera_vac|deposito$|bomba_gas)/;
 function viste(){const v=$('ver').value,gas=v==='gasolina',oleo=v==='aceite'||gas;for(const[o,p]of todas){o.visible=gas?GAS.test(p.n)||p.capa!=='banco'&&!FUERA.test(p.n)&&!/^(aceite|anticong)/.test(p.n):oleo?p.capa!=='banco'&&!FUERA.test(p.n):v!=='nada'||p.tipo!=='fija';const c=oleo?gas||!/^aceite/.test(p.n):v==='clara'&&p.capa!=='dentro'&&!!p.capa;const mov=p.tipo!=='fija';
  Object.assign(o.material,{transparent:c&&!mov,opacity:c&&!mov?(gas&&GAS.test(p.n)?.42:oleo?.05:p.capa==='tapa'?.06:.3):1,depthWrite:!c||mov});o.renderOrder=c&&!mov?1:0;o.material.needsUpdate=true}sucio=true}

@@ -184,9 +184,13 @@ def multiple_inferior():
     for xb, l in BRAZOS:                                                  # brazos de los rieles
         mas.append((lambda x, y, z, xb=xb, l=l: dtubo((x, y, z), np.array([(xb, l * 22, 330, 8), (xb, l * 64, 327, 7)])), 7, (xb - 30, xb + 30)))
         mas.append((lambda x, y, z, xb=xb, l=l: dprisma(np.hypot(x - xb, y - l * 64) - 9.5, z, 314, 336, 2), 4, (xb - 30, xb + 30)))
-    mas.append((lambda x, y, z: dtubo((x, y, z), np.array([(-172, 0, 278, 8), (168, 0, 278, 8)])), 5))     # paso fundido a lo largo
+    mas.append((lambda x, y, z: dtubo((x, y, z), np.array([(-172, 0, 278, 8), (168, 0, 278, 8)])), 5))     # paso fundido a lo largo, reparte los vapores de la PCV
+    ramales = [(c + (xk - c) * 0.4, l * 26, 301) for _, l, c, xk in ejes]                                 # del paso a cada conducto
+    for xr, yr, zr in ramales:
+        mas.append((lambda x, y, z, p=(xr, yr, zr): dtubo((x, y, z), np.array([(p[0], 0, 278, 5), (*p, 5)])), 3, (xr - 20, xr + 20)))
     m = fragua(1.15, lim, mas, menos)
-    corte = [mf.Manifold.cube((600, 400, 60)).translate((-300, -200, Z_BOCA - 0.5)), barra(4, -200, 200, 0, 278)]
+    corte = [mf.Manifold.cube((600, 400, 60)).translate((-300, -200, Z_BOCA - 0.5)), barra(4, -166, 164, 0, 278)]
+    corte += [a_lo_largo(cil(2, math.hypot(yr, zr - 278), n=32), np.array((xr, 0, 278.0)), np.array((0, yr, zr - 278.0)) / math.hypot(yr, zr - 278)) for xr, yr, zr in ramales]
     for l in (1, -1):
         corte.append(cu.montar(cu.en_cara(mf.Manifold.cube((500, 200, 61)).translate((-250, -90, -60))) + cu.en_cara(mf.Manifold.cube((500, 60, 90)).translate((-250, 30.5, -1))), l))
         corte += [cu.montar(cu.a_lo_largo(cil(6.5, 40), (k, *cu.INYECTOR), (0, 1, -1)), l) for k in CILINDROS]
@@ -195,7 +199,10 @@ def multiple_inferior():
         a, u = eje_inyector(l, c)
         corte.append(a_lo_largo(cil(5.4, 60, n=48).translate((0, 0, -26)) + cil(11.3, 60, n=64).translate((0, 0, 5)), a, u))
     corte += [rosca(8, 1.25, 16).translate((*p, Z_BOCA - 0.5)) for p in TORNILLOS_BOCA + PUNTAS] + [rosca(8, 1.25, 15).translate((xb, l * 64, 336)) for xb, l in BRAZOS] + [cil(11, 14).translate((xb, l * 64, 336)) for xb, l in BRAZOS]
-    boquilla = barra(6.4, -188, -170, 0, 278) - barra(4, -190, -160, 0, 278)
+    xt, zt, ang = TOMA_PCV
+    toma = lambda q: q.rotate((ang - 90, 0, 0)).translate((xt, 0, zt))
+    boquilla = toma(cil(8.5, 12, n=64) + torneado([(0, 10), (4.1, 10), (4.1, 26), (4.7, 27), (4.7, 29), (3.6, 32), (0, 32)], 48)) - toma(cil(2.8, 40, n=40)) - barra(4, 100, 164, 0, zt)
+    corte.append(toma(cil(2.8, 40, n=40)))
     cuerpo, crudo = corta(m, corte)
     juntas = []
     X, Z = np.arange(-160, 160, 0.6), np.arange(0, 72, 0.6)
@@ -281,7 +288,8 @@ def pleno():
     corte += [(rosca(8, 1.25, 11) + cil(14, 20, n=48)).rotate((90, 0, 0)).translate((xk, -309, 367)) for xk in TIRANTE_ARRIBA]
     corte += [mf.Manifold.cube((14.6, 12.2, 14.6), True).translate((x, SELLO + k * 17.02, z)) for x, z in UNION for k in (-1, 1)]
     cuerpo, crudo = corta(m, corte)
-    cuerpo += barra(3, 162, 180, *TOMA_VACIO, 32) - barra(1.8, 170, 190, *TOMA_VACIO, 24)       # toma de vacío del regulador
+    cuerpo += barra(3, 162, 180, *TOMA_VACIO, 32)
+    cuerpo -= barra(1.8, 150, 190, *TOMA_VACIO, 24)
     # rótulo: marco en relieve, «ECI MULTI» en su recuadro y 3000, para leerlo desde la bancada derecha
     alto = lambda s: mf.Manifold.extrude(s, 2.2).translate((0, 0, 449.55))
     marco = lambda a, c, g: mf.CrossSection.square((a, c), True).offset(-3).offset(3, mf.JoinType.Round, quality=24) - mf.CrossSection.square((a - 2 * g, c - 2 * g), True).offset(-2).offset(2, mf.JoinType.Round, quality=24)
@@ -364,7 +372,8 @@ def mariposa():
 # bridas de dos orejas de los rieles: una hacia el valle y abajo, otra hacia fuera y arriba, que es por donde libran el pleno
 OREJA = (15.5 * math.cos(math.radians(62)), 15.5 * math.sin(math.radians(62)))
 REGULADOR = (190.0, -RIEL[0])                                                    # x, y de su eje, derecho como en la lámina 13A-286
-TOMA_VACIO = (-110.0, 400.0)                                                     # y, z de la toma del pleno
+TOMA_VACIO = (-198.0, 370.0)                                                     # y, z de la toma de vacío del pleno, junto a la mariposa (17-42)
+TOMA_PCV = (160.0, 278.0, 53.0)                                                  # x, z y grados sobre la horizontal de la toma del múltiple; el sitio sale de una foto
 ENTRADA = [(129.0, RIEL[0], RIEL[1]), (146, 44.6, 363), (158, 48, 364), (172, 55, 366), (188, 57, 371)]    # tubo de entrada, con su brida
 
 

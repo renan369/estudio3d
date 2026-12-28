@@ -96,6 +96,9 @@ def colador():
 # ---------- tapas de válvulas (ejes de la culata) ----------
 
 LLENADO = (-90.0, 64.0)                    # x, y de la boca de aceite, solo en la bancada derecha (11E-6)
+# salidas de vapores, en ejes de la culata: la oreja del extremo +x mira al valle y lleva la PCV en la tapa derecha y la manguera cruzada en la izquierda (foto);
+# en el otro extremo la derecha recibe la cruzada y la izquierda da el respiradero a la manguera de aire
+OREJA_TAPA, CRUCE, RESPIRO = (207.0, -63.0, 167.0), (-182.0, -104.0, 158.0), (-64.0, 165.0)
 LOMO_TAPA = [(97, 118), (96.5, 152), (86, 175), (78, 180), (50, 180), (41, 175), (33, 152), (31, 118)]
 
 
@@ -173,9 +176,22 @@ def une2d(v):
 
 
 def tapas():
+    from exterior_6g72 import torneado
     p, t = {}, []
     for l in (1, -1):
         m, crudo, junta = tapa_valvulas(l > 0)
+        xo, yo, zo = OREJA_TAPA
+        al_valle = lambda q, x, y, z: q.rotate((90, 0, 0)).translate((x, y, z))
+        espiga = lambda: torneado([(0, -3), (5.2, -3), (5.2, 14), (5.8, 15), (5.8, 17), (4.8, 20), (0, 20)], 48)        # para manguera de 10 mm
+        m += al_valle(cil(9.5, 18, n=64), *OREJA_TAPA).translate((0, 18, 0)) + barra(8.5, 190, xo, yo + 9, zo, 64)
+        m -= barra(3.8, 178, xo, yo + 9, zo, 40)
+        if l > 0:
+            m -= al_valle(cil(4.4, 14, n=48), xo, yo + 13, zo)                                            # rosca de la PCV
+            m += al_valle(cil(8, 14, n=64), CRUCE[0], -90, CRUCE[2]) + al_valle(espiga(), *CRUCE)
+            m -= al_valle(cil(3.8, 60, n=40), CRUCE[0], -80, CRUCE[2])
+        else:
+            m += al_valle(espiga(), *OREJA_TAPA) + barra(9, -196, -190, *RESPIRO, 64) + hacia_x(espiga(), -1).translate((-196, *RESPIRO))
+            m -= al_valle(cil(3.8, 60, n=40), xo, yo + 9, zo) + barra(3.8, -230, -180, *RESPIRO, 40)
         n = "" if l > 0 else "_2"
         p[f"tapa_valvulas{n}"] = (cu.montar(m, l), crudo)
         p[f"junta_tapa{n}"] = (cu.montar(junta, l), set())

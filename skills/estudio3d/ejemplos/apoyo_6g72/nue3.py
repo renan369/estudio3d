@@ -2,6 +2,7 @@ import sys; modo=sys.argv[1]; sys.argv=['x','exterior','nada']
 W='/tmp/claude-0/s/708635598212/scratchpad'
 src=open(W+'/nuevo_stl.py').read(); exec(src[:src.index("if sys.argv[1]=='exterior'")]); S=S.parent/'stl4'
 import trimesh, electrico_6g72 as el, fluidos_6g72 as fl
+if modo=='inferior': P=x.multiple_inferior()[0]; sale('multiple_inferior',P['multiple_inferior'][0],80000)
 if modo=='pleno':
     P=x.pleno()[0]; [sale(n,P[n][0],30000) for n in('pleno','tirante_pleno')]
 elif modo=='bobina':
@@ -34,3 +35,5 @@ elif modo=='elec':
 
 elif modo=='gas':
     P=x.inyeccion()[0]; [sale(n,P[n][0],40000) for n in P]; P=el.gasolina()[0]; [sale(n,P[n],16000) for n in P]
+elif modo=='vent':
+    P={**el.ventilacion()[0],**el.aire()[0]}; [sale(n,P[n],16000) for n in P if n in el.ventilacion.__globals__['GRUPOS']['ventilacion']()[0] or n=='manguera_aire']; P=el.gasolina()[0]; sale('manguera_vacio',P['manguera_vacio'],16000)

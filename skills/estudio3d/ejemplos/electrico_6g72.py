@@ -10,10 +10,12 @@ import culata_6g72 as cu
 import frente_6g72 as frente
 import poleas_6g72 as q
 from culata_6g72 import CILINDROS, a_lo_largo, cil
-from exterior_6g72 import ENTRADA, MARIPOSA, REGULADOR, RIEL, TOMA_VACIO, curva, eje_escape, eje_inyector, en_motor, manguera, tor, torneado, tuerca, une
+from cubiertas_6g72 import CRUCE, OREJA_TAPA, RESPIRO
+from exterior_6g72 import ENTRADA, MARIPOSA, REGULADOR, RIEL, TOMA_PCV, TOMA_VACIO, curva, eje_escape, eje_inyector, en_motor, manguera, tor, torneado, tuerca, une
 from motor_6g72_fundido import hacia_x
 from tren_6g72 import barra
 
+TOMA_AIRE, CUELLO_CAJA = 322.0, 300.0                 # x del respiradero y del cuello del resonador en la manguera de aire
 TABLA = -318.0                                       # cara de arriba del tablero
 ALT, R_ALT, R_CIG = (302.0, 140.0), 29.5, 75.2       # eje del alternador y radios donde corre la correa
 # y, z, radio: de cruzar dos fotos del motor completo (error de unos 4 píxeles); coinciden con la foto de frente. El tensor de la dirección, de la lámina de Stealth316
@@ -273,7 +275,9 @@ def tubos_escape():
 def aire():
     y, z = MARIPOSA
     hoja = lambda r: une([barra(r, 247, 352, y, z)] + [hacia_x(torneado([(r - 1, 0), (r + 5, 5), (r + 5, 7), (r - 1, 12)]), 1).translate((k, y, z)) for k in range(272, 330, 14)])
-    man = hoja(39) - hoja(36.7) - barra(36.7, 240, 356, y, z)
+    # tomas del respiradero, a un lado, y de la caja resonadora, debajo (15-9)
+    lado = lambda r, a, c: cil(r, c - a, n=48).rotate((-90, 0, 0)).translate((TOMA_AIRE, y + a, z))
+    man = hoja(39) + lado(5.2, 37.5, 60) + lado(5.8, 54, 57) + cil(21, 24, n=64).translate((CUELLO_CAJA, y, z - 60)) - hoja(36.7) - barra(36.7, 240, 356, y, z) - lado(3.6, 30, 62) - cil(18.5, 40, n=64).translate((CUELLO_CAJA, y, z - 62))
     abr = une([barra(41, a, a + 10, y, z) - barra(39.02, a - 1, a + 11, y, z) + caja(a + 1, a + 9, y - 8, y + 8, z + 40, z + 50, 2) for a in (250, 339)])
     maf = barra(36.4, 340, 372, y, z) + caja(362, 452, y - 48, y + 48, z - 44, z + 44, 8) - barra(33, 330, 460, y, z)
     panal = barra(32.95, 368, 382, y, z) - une([barra(3.2, 360, 390, y + a, z + b + (k % 2) * 4, 6) for k, a in enumerate(range(-28, 29, 8)) for b in range(-28, 29, 8)])
@@ -390,7 +394,7 @@ def recorridos_gasolina():
          "vuelta": [(xr + 6.5, yr - 11.3, 338), (xr + 13, yr - 22.5, 338), (214, -78, 342), (238, -84, 352), (270, -80, 356), (330, 0, 352), (366, 190, 300), (372, 330, 100), (372, 340, 20), (372, 343, -6)],
          "retorno": [(372, 342, 6), (372, 346, -40), (384, 362, -78), (420, 378, -86), (462, 388, -86)],
          "al_deposito": [(452, 386, -86), (500, 396, -80), (530, 410, -84), (546, 418, -104), (548, 420, -157)]}
-    c["vacio"] = [(xr, yr, 401), (xr, yr, 412), (190, -48, 426), (194, -74, 428), (194, -100, 412), (188, -110, 401), (178, -110, 400), (165, -110, 400)]
+    c["vacio"] = [(xr, yr, 401), (xr, yr, 412), (190, -52, 427), (190, -90, 428), (190, -130, 416), (190, -165, 392), (190, -190, 373), (180, -198, 370), (166, -198, 370)]
     return c
 
 
@@ -512,7 +516,68 @@ def lineas():
     return {"manguera_compresor": manga, "tubos_compresor": aire - a["compresor_aire"], "mangueras_direccion": retorno + presion - d["bomba_direccion"], "tubos_direccion": metal - d["bomba_direccion"]}, []
 
 
-GRUPOS = {"lineas": lineas, "alternador": alternador, "soporte_delantero": soporte_delantero, "direccion": direccion, "arranque": arranque, "sensores": sensores, "tubos_escape": tubos_escape, "aire": aire, "radiador": radiador, "servicios": servicios, "gasolina": gasolina, "banco": banco}
+def ventilacion():
+    """Válvula PCV y su manguera al múltiple, manguera cruzada entre tapas, respiradero a la manguera de aire y caja resonadora.
+
+    Forma: manual 11-21, 15-9 y 17-56, y fotos. Hexágono de 14 mm y mangueras de 8 y 10 mm por dentro: stealth316.com/2-krankvents.htm. El resto sale de proporciones de las fotos.
+    """
+    def punto(l, x, y, z):
+        t = np.array(cu.matriz(l), float)
+        return t[:, :3] @ (x, y, z + cu.CULATA + cu.JUNTA) + t[:, 3]
+
+    def en(p, q, m):
+        """Pone una pieza de eje z en p, mirando a q."""
+        d = np.subtract(q, p) / np.linalg.norm(np.subtract(q, p))
+        return m.rotate((0, math.degrees(math.acos(max(-1, min(1, d[2])))), math.degrees(math.atan2(d[1], d[0])))).translate(tuple(map(float, p)))
+    aprieta = lambda r: torneado([(r + 0.02, -4), (r + 1, -4), (r + 1, 4), (r + 0.02, 4)], 48) + mf.Manifold.cube((6, 5, 6), True).translate((r + 3, 0, 0))
+
+    def flexible(pts, r, hueco, funda=()):
+        """Manguera de puntas planas con su funda contra el roce, que también es goma."""
+        m = manguera(pts, r, 32) + (manguera(funda, r + 2.2, 32) if funda else mf.Manifold()) - manguera(pts, hueco, 32)
+        return m - une([en(a, 2 * np.array(a) - b, cil(r + 3, r + 2)) for a, b in ((pts[0], pts[1]), (pts[-1], pts[-2]))])
+    xo, yo, zo = OREJA_TAPA
+    cx, cy, cz = CRUCE
+    # válvula: rosca, hexágono de 14, cuello y espiga; dentro, el émbolo cónico con sus dos resortes
+    v = torneado([(0, -9)] + [q for k in range(7) for q in ((4.35, -8.8 + 1.25 * k), (3.75, -8.2 + 1.25 * k))] + [(4.35, 0), (7.6, 0.05), (7.6, 1), (0, 1)], 48)
+    v += mf.Manifold.extrude(mf.CrossSection.circle(14 / math.sqrt(3), 6), 24).translate((0, 0, 0.9)) ^ torneado([(0, 0), (7.4, 0), (8.2, 2), (8.2, 22), (6, 26), (0, 26)], 64)
+    v += torneado([(0, 24), (3.9, 24), (3.9, 36), (4.6, 37), (4.6, 39), (3.4, 41.5), (0, 41.5)], 48)
+    v -= torneado([(0, -10), (2.6, -10), (2.6, 2), (5, 3), (5, 21.5), (2.6, 23), (2.6, 43), (0, 43)], 40)
+    muelle = lambda r, a, c, n, h: manguera([(r * math.cos(t), r * math.sin(t), a + (c - a) * t / (2 * math.pi * n)) for t in np.linspace(0, 2 * math.pi * n, 12 * n + 1)], h, 8, 1)
+    emb = torneado([(0, 3.3), (4.4, 3.3), (4.4, 5), (2.4, 5.2), (2.4, 14), (1.3, 24), (0, 24.6)], 32) + muelle(3.7, 5.3, 21, 5, 0.4) + muelle(2.05, 22.5, 31, 4, 0.35)
+    base = punto(1, xo, yo, zo)
+    pcv = [punto(1, xo, yo - a, zo) for a in (27, 40, 50)]
+    xt, zt, ang = TOMA_PCV
+    sale = lambda k: (xt, k * math.cos(math.radians(ang)), zt + k * math.sin(math.radians(ang)))
+    pcv += [(172, 81, 385), (155, 69, 386), (142, 65, 372), (138, 64, 354), (140, 58, 336), (149, 43, 324), (157, 31, 315), sale(30), sale(13)]
+    ca, cc = [punto(1, cx, cy - a, cz) for a in (3, 18, 30)], [punto(-1, xo, yo - a, zo) for a in (30, 18, 3)]
+    cruz = ca + [(-206, 40, 376), (-203, 0, 379), (-196, -38, 379)] + cc
+    yt, zm = MARIPOSA
+    res = [punto(-1, -196 - a, *RESPIRO) for a in (3, 24)]
+    xi, yi, zi = res[0]
+    res += [(250, yi - 2, zi + 4), (282, yi - 14, 376), (308, yi - 34, 385), (TOMA_AIRE, yt + 74, zm), (TOMA_AIRE, yt + 64, zm), (TOMA_AIRE, yt + 54, zm)]
+    m1 = flexible(pcv, 7, 4, pcv[6:10]) - en(base, pcv[0], torneado([(0, 20), (4.65, 20), (4.65, 42), (0, 42)], 48)) - en(sale(0), sale(9), cil(4.75, 32.5, n=48))
+    m3 = flexible(cruz, 8, 5, cruz[2:7])
+    m2 = flexible(res, 8, 5)
+    grueso = cil(5.85, 20.5, n=48)                                         # hueco que abre la espiga en la manguera
+    m3 -= en(punto(1, *CRUCE), ca[1], grueso) + en(punto(-1, *OREJA_TAPA), cc[1], grueso)
+    lado = lambda m, dy: m.rotate((-90, 0, 0)).translate((TOMA_AIRE, yt + dy, zm))
+    m2 -= en(punto(-1, -196, *RESPIRO), res[1], grueso) + lado(cil(5.85, 40, n=48), 20.05)
+    abraza = en(pcv[0], pcv[1], aprieta(7).translate((0, 0, 4))) + en(sale(21), sale(30), aprieta(7)) + en(ca[0], ca[1], aprieta(8).translate((0, 0, 6))) + en(cc[2], cc[1], aprieta(8).rotate((0, 0, 180)).translate((0, 0, 6)))
+    abraza += en(res[0], res[1], aprieta(8).rotate((0, 0, 180)).translate((0, 0, 6))) + lado(aprieta(8), 60)
+    # las lengüetas de esas dos van hacia arriba: abajo están las tapas de leva
+    # caja resonadora: dos mitades con nervios, cuello y abrazadera
+    x1, x2, y1, y2, z1, z2 = 250, 350, yt - 62, yt + 58, 270, 326
+    caj = caja(x1, x2, y1, y2, z1, z2, 14) + caja(x1 - 3, x2 + 3, y1 - 3, y2 + 3, 296, 300, 16) + une([caja(x1 + a, x1 + a + 6, y1 - 2, y2 + 2, z1 - 2, z2 + 2, 2.9) for a in (18, 38, 58, 76)])
+    caj -= caja(x1 + 2.5, x2 - 2.5, y1 + 2.5, y2 - 2.5, z1 + 2.5, z2 - 2.5, 11.5)
+    cuello = lambda r, a, c: cil(r, c - a, n=64).translate((CUELLO_CAJA, yt, z2 + a))
+    caj += cuello(23.6, -1, 15) - cuello(21.05, -0.5, 40)
+    caj -= cuello(18.5, -10, 10) + cuello(21.05, -0.5, 40)
+    abraza += aprieta(23.6).rotate((0, 0, 90)).translate((CUELLO_CAJA, yt, z2 + 9))
+    abraza -= m1 + m2 + m3 + caj
+    return {"valvula_pcv": en(base, pcv[0], v), "embolo_pcv": en(base, pcv[0], emb), "manguera_pcv": m1, "manguera_cruzada": m3, "manguera_respiradero": m2, "resonador": caj, "abrazaderas_respiradero": abraza}, []
+
+
+GRUPOS = {"lineas": lineas, "alternador": alternador, "soporte_delantero": soporte_delantero, "direccion": direccion, "arranque": arranque, "sensores": sensores, "tubos_escape": tubos_escape, "aire": aire, "radiador": radiador, "servicios": servicios, "gasolina": gasolina, "ventilacion": ventilacion, "banco": banco}
 
 
 def piezas(*solo):

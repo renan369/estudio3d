@@ -144,3 +144,13 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Estimado: todas las medidas, el interior del inyector (aguja, resorte y bobina) y los recorridos. Las orejas van a 62° para librar el pleno.
 - El vacío entra por una toma en la cara trasera del pleno; en la lámina sale junto a la mariposa.
 - `mazo` lleva un ramal nuevo al enchufe de los inyectores. Página: vista «Ver la gasolina» con gotas rojas (`flujo_gasolina`).
+
+## Decimotercera tanda: ventilación del cárter (28-12-2026)
+
+- Del manual 1992-1996: PCV roscada a la tapa y con émbolo (17-56), respiradero, manguera de la PCV (11-21), y respiradero y caja resonadora en la manguera de aire (15-9).
+- De stealth316.com/2-krankvents.htm (motor turbo, texto y fotos): hexágono de 14 mm, émbolo cónico con dos resortes, mangueras de 8 y 10 mm por dentro, sitio de la válvula y bajada junto al último tornillo del riel. El conducto fundido del múltiple reparte a los seis cilindros.
+- De 3sx.com (valve-cover-pcv-valve-vacuum-hoses-3000gtstealth): forma y funda de la manguera cruzada entre tapas, por el lado de la distribución.
+- Estimado: orejas de las tapas, punto y ángulo de la toma del múltiple, largo de la válvula y su rosca (M8,7 dibujada de la foto), recorridos, y toda la caja resonadora.
+- La toma del múltiple pasó del extremo de la distribución al de la caja; antes no tenía fuente. Los seis ramales son nuevos.
+- El vacío del regulador sale ahora junto a la mariposa, como en 17-42. Corrige la tanda anterior.
+- No se encontró un video que enseñe estas piezas.
