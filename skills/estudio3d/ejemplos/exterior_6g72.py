@@ -1,0 +1,615 @@
+"""Admisión, inyección, escapes, agua y encendido del 6G72 DOHC sin turbo.
+
+Uso: python exterior_6g72.py   (comprueba las piezas y sus choques entre sí)
+Ejes, los del motor (ver tren_6g72.py). Desde el frente, la derecha de la imagen es -y.
+Medido en el corte 11E-7, a escala con los árboles de levas: perfil del pleno, boca a z 350, rieles, inyectores, bridas de escape y varilla.
+De las fotos del usuario y de las láminas 11E-34, 64, 66 y 69: bocas, tornillos, brazos, recorrido de los escapes y caja del termostato.
+Dato del usuario, de catálogo: mariposa de 60 con 4 M8, escape con 2 M10 y tubo de agua de unos 34.
+Estimado: grosores, posiciones a lo largo del motor que el corte no enseña, bobina y recorrido de los cables.
+"""
+import math
+import sys
+from pathlib import Path
+
+import manifold3d as mf
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import culata_6g72 as cu
+from culata_6g72 import ESPARRAGOS, a_lo_largo, perno
+from cubiertas_6g72 import letras
+from frente_6g72 import choques, seccion
+from motor_6g72_fundido import CILINDROS, cil, dcaja, dpoligono, dprisma, hacia_x, rosca, suave
+from tren_6g72 import barra, molde, une
+
+Z_BOCA = 350.0                              # cara entre múltiple inferior y pleno
+BOCAS = [-1 + 55 * k for k in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5)]          # de delante a atrás; derecha e izquierda se alternan
+Y_BOCA = -2.0
+TORNILLOS_BOCA = [(-111, 24), (-1, 24), (109, 24), (-56, -24.5), (54, -24.5)]
+PUNTAS = [(-181, -2), (179, -2)]
+MARIPOSA = (-250.0, 386.0)
+RIEL, PUNTA_INY = (44.6, 363.0), (65.6, 284.8)                            # y, z en la bancada derecha
+PASO = {6: 1.0, 8: 1.25, 10: 1.25}
+
+
+# ---------- ayudas ----------
+
+def curva(pts, n=6):
+    """Curva suave (Catmull-Rom) por los puntos; interpola todas las columnas."""
+    p = np.asarray(pts, float)
+    q = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+    s = []
+    for a, b, c, d in zip(q, q[1:], q[2:], q[3:]):
+        for t in np.arange(n) / n:
+            s.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return np.array(s + [p[-1]])
+
+
+def dtubo(p, eje):
+    """Distancia a un tubo de radio variable; filas de `eje`: x, y, z, r."""
+    d = np.float32(1e9)
+    for a, b in zip(eje, eje[1:]):
+        v = b[:3] - a[:3]
+        t = np.clip(sum((q - c) * w for q, c, w in zip(p, a, v)) / (v @ v), 0, 1)
+        d = np.minimum(d, np.sqrt(sum((q - c - t * w) ** 2 for q, c, w in zip(p, a, v))) - a[3] - t * (b[3] - a[3]))
+    return d
+
+
+def dcuadro(u, v, a, b, r):
+    """Rectángulo de semiejes a, b con esquinas de radio r."""
+    q, w = np.abs(u) - a + r, np.abs(v) - b + r
+    return np.hypot(np.maximum(q, 0), np.maximum(w, 0)) + np.minimum(np.maximum(q, w), 0) - r
+
+
+def dconducto(p, eje, mas=0.0):
+    """Conducto cuyo eje avanza en el plano yz; filas de `eje`: x, y, z, semiancho en x, semialto, radio de esquina."""
+    x, y, z = p
+    mejor, datos = np.float32(1e9), None
+    for a, b in zip(eje, eje[1:]):
+        v = b[1:3] - a[1:3]
+        t = np.clip(((y - a[1]) * v[0] + (z - a[2]) * v[1]) / (v @ v), 0, 1)
+        d = np.hypot(y - a[1] - t * v[0], z - a[2] - t * v[1])
+        nuevo = [a[k] + t * (b[k] - a[k]) for k in (0, 3, 4, 5)]
+        datos = nuevo if datos is None else [np.where(d < mejor, n, o) for n, o in zip(nuevo, datos)]
+        mejor = np.minimum(mejor, d)
+    x0, ha, hb, r = datos
+    return dcuadro(x - x0, mejor, ha + mas, hb + mas, r + mas)
+
+
+def a_culata(l):
+    """Coordenadas del motor -> ejes de la culata `l`."""
+    m = np.array(cu.matriz(l), float)
+    m[:, 3] += m[:, 2] * (cu.CULATA + cu.JUNTA)
+    return lambda x, y, z: tuple(sum(m[i, j] * (q - m[i, 3]) for i, q in enumerate((x, y, z)) if m[i, j]) for j in range(3))
+
+
+def en_motor(l, *p):
+    m = np.array(cu.matriz(l), float)
+    return m[:, :3] @ np.array(p, float) + m[:, 3] + m[:, 2] * (cu.CULATA + cu.JUNTA)
+
+
+def fragua(paso, limites, mas, menos=()):
+    """Molde a partir de listas de (función de distancia, radio de acuerdo[, ventana en x])."""
+    m = molde(paso, *limites)
+    for lista, pon in ((mas, m.mas), (menos, m.menos)):
+        for f, k, *v in lista:
+            pon((v[0] if v else limites[0], *limites[1:]), f, k)
+    return m.malla().simplify(0.04).as_original()
+
+
+def corta(m, herramientas):
+    s = m - une(herramientas).as_original()
+    t = sorted(s.decompose(), key=lambda k: -k.volume())
+    assert sum(k.volume() for k in t[1:]) < 0.012 * t[0].volume(), [(round(k.volume()), [round(v) for v in k.bounding_box()]) for k in t]
+    return t[0], {m.original_id()}
+
+
+def tor(d, agarre, fondo, arandela=True):
+    """Tornillo en z: la boca de la rosca en 0 y la cara de apoyo en z=`agarre`."""
+    e = {6: 10, 8: 12, 10: 14}[d]
+    m = cil(d / 2 - 0.2, agarre + 0.2, n=32).translate((0, 0, -0.1)) + mf.Manifold.extrude(mf.CrossSection.circle(e / math.sqrt(3), 6), d * 0.7).translate((0, 0, agarre + 1.4))
+    m += cil(e * 0.68, 1.5, n=48).translate((0, 0, agarre))
+    return m + perno(d, PASO[d], fondo, 0.05, -(fondo - 2.5)) if fondo else m
+
+
+def tuerca(d, r=None):
+    e = {8: 12, 10: 14}[d]
+    return mf.Manifold.extrude(mf.CrossSection.circle(e / math.sqrt(3), 6), d * 0.8).translate((0, 0, 1.6)) + cil(e * 0.7, 1.6, n=48) - cil(r or d / 2 + 0.05, 30, n=40).translate((0, 0, -5))
+
+
+def manguera(pts, r, n=24, paso=6):
+    e = curva(pts, paso)
+    s = mf.Manifold.sphere(r, n)
+    return une([mf.Manifold.batch_hull([s.translate(tuple(a)), s.translate(tuple(c))]) for a, c in zip(e, e[1:])])
+
+
+def torneado(perfil, n=64):
+    """Perfil (radio, z) girado alrededor de z."""
+    return seccion(perfil).revolve(n)
+
+
+# ---------- admisión ----------
+
+def dbrida_boca(x, y, borde):
+    d = np.float32(1e9)
+    for xk in BOCAS:
+        d = suave(d, dcuadro(x - xk, y - Y_BOCA, 22 + borde, 22 + borde, 14 + borde), 6)
+    for xk, yk in TORNILLOS_BOCA:
+        d = suave(d, np.hypot(x - xk, y - yk) - 9, 8)
+    for xk, yk in PUNTAS:
+        d = suave(d, np.hypot(x - xk, y - yk) - 9, 30)
+    return d
+
+
+def dpuerto(X, v, borde):
+    """Las tres bocas de la cara de admisión, cada una con el paso de su inyector."""
+    return np.min([np.minimum(np.hypot(np.maximum(np.abs(X - c) - 11, 0), v) - 13.5, np.hypot(X - c, v - 20.6) - 6.5) - borde for c in CILINDROS], axis=0)
+
+
+TUERCAS = {1: (-167, -59, 49, 125), -1: (-127, -51, 57, 165)}             # las cuatro de cada lado, del orden de apriete de 11E-66
+AGUJEROS = [c + s * 38 for c in CILINDROS for s in (-1, 1)]
+BRAZOS = [(-98, 1), (112, 1), (-117, -1), (103, -1)]
+
+
+def multiple_inferior():
+    lim = ((-200, 200), (-112, 112), (244, Z_BOCA + 2))
+    mas, menos = [], []
+    ejes = []
+    for k, xk in enumerate(BOCAS):
+        l = 1 if k % 2 == 0 else -1
+        c = en_motor(l, l * CILINDROS[k // 2], *cu.CARA)[0]
+        ejes.append((curva([(c, l * 52.5, 262.6, 24.5, 13.5, 13), (c, l * 49.5, 267.8, 24.5, 13.5, 13), (c + (xk - c) * 0.1, l * 41, 283, 24, 16, 13), (c + (xk - c) * 0.4, l * 26, 301, 23, 20, 13.5), (c + (xk - c) * 0.8, l * 7 - 1, 322, 22, 22, 14),
+                            (xk, Y_BOCA, 342, 22, 22, 14), (xk, Y_BOCA, 356, 22, 22, 14)]), l, c, xk))
+    for e, l, c, xk in ejes:
+        v = (min(c, xk) - 36, max(c, xk) + 36)
+        mas.append((lambda x, y, z, e=e: dconducto((x, y, z), e, 4.6), 7, v))
+        menos.append((lambda x, y, z, e=e: dconducto((x, y, z), e), 0.5, v))
+    for l in (1, -1):
+        loc = a_culata(l)
+
+        def brida(x, y, z, loc=loc):
+            X, Y, Z = loc(x, y, z)
+            u, v = cu.cara(Y, Z)
+            d = np.maximum(dpuerto(X, v, 8.5), v - 30)
+            for a in AGUJEROS:
+                d = suave(d, np.hypot(X - a, v - 4) - 10, 8)
+            return dprisma(suave(d, dcuadro(X, v - 3, 146, 7, 5), 8), u, -2, 13, 2)
+        mas.insert(0, (brida, 5))
+        # apoyo de cada inyector, inclinado como en el corte
+        for e, lado, c, _ in ejes:
+            if lado == l:
+                a, u = eje_inyector(l, c)
+                mas.append((lambda x, y, z, a=a, u=u: dtubo((x, y, z), np.array([(*(a - u * 12), 13.5), (*(a + u * 13), 12.5)])), 6, (c - 30, c + 30)))
+    mas.append((lambda x, y, z: dprisma(dbrida_boca(x, y, 6.5), z, 338, Z_BOCA + 6, 1.5), 5))
+    for xb, l in BRAZOS:                                                  # brazos de los rieles
+        mas.append((lambda x, y, z, xb=xb, l=l: dtubo((x, y, z), np.array([(xb, l * 22, 330, 8), (xb, l * 64, 327, 7)])), 7, (xb - 30, xb + 30)))
+        mas.append((lambda x, y, z, xb=xb, l=l: dprisma(np.hypot(x - xb, y - l * 64) - 9.5, z, 314, 336, 2), 4, (xb - 30, xb + 30)))
+    mas.append((lambda x, y, z: dtubo((x, y, z), np.array([(-172, 0, 278, 8), (168, 0, 278, 8)])), 5))     # paso fundido a lo largo
+    m = fragua(1.15, lim, mas, menos)
+    corte = [mf.Manifold.cube((600, 400, 60)).translate((-300, -200, Z_BOCA - 0.5)), barra(4, -200, 200, 0, 278)]
+    for l in (1, -1):
+        corte.append(cu.montar(cu.en_cara(mf.Manifold.cube((500, 200, 61)).translate((-250, -90, -60))) + cu.en_cara(mf.Manifold.cube((500, 60, 90)).translate((-250, 30.5, -1))), l))
+        corte += [cu.montar(cu.a_lo_largo(cil(6.5, 40), (k, *cu.INYECTOR), (0, 1, -1)), l) for k in CILINDROS]
+        corte += [cu.montar(cu.en_cara((cil(4.4, 60, n=32) + cil(9.3, 40, n=48).translate((0, 0, 12.6))).translate((a, 4, 0.4))), l) for a in AGUJEROS]
+    for _, l, c, _ in ejes:
+        a, u = eje_inyector(l, c)
+        corte.append(a_lo_largo(cil(5.4, 60, n=48).translate((0, 0, -26)) + cil(11.3, 60, n=64).translate((0, 0, 5)), a, u))
+    corte += [rosca(8, 1.25, 16).translate((*p, Z_BOCA - 0.5)) for p in TORNILLOS_BOCA + PUNTAS] + [rosca(8, 1.25, 15).translate((xb, l * 64, 336)) for xb, l in BRAZOS] + [cil(11, 14).translate((xb, l * 64, 336)) for xb, l in BRAZOS]
+    boquilla = barra(6.4, -188, -170, 0, 278) - barra(4, -190, -160, 0, 278)
+    cuerpo, crudo = corta(m, corte)
+    juntas = []
+    X, Z = np.arange(-160, 160, 0.6), np.arange(0, 72, 0.6)
+    from frente_6g72 import contorno
+    for l in (1, -1):
+        def forma(X, Z):
+            d = dpuerto(X, Z, 5)
+            for a in AGUJEROS:
+                d = suave(d, np.hypot(X - a, Z - 4) - 8, 5)
+            return suave(d, dcuadro(X, Z - 4, 146, 3.5, 3), 5)
+        s = contorno(forma, (-165, 165), (-34, 38)) - une2([contorno(lambda X, v: np.where(np.abs(X - c) < 38, dpuerto(X, v, 0.6), 9), (c - 40, c + 40), (-34, 38)) for c in CILINDROS] +
+                                                          [mf.CrossSection.circle(4.4, 32).translate((a, 4)) for a in AGUJEROS])
+        juntas.append(cu.montar(cu.en_cara(mf.Manifold.extrude(s, 0.9).translate((0, 0, 0.05))), l))
+    boca = contorno(lambda x, y: dbrida_boca(x, y, 4.5), (-200, 200), (-50, 50)) - une2([contorno(lambda x, y, k=k: dcuadro(x - k, y - Y_BOCA, 22.3, 22.3, 14.3), (k - 30, k + 30), (-30, 28)) for k in BOCAS] +
+                                                                                    [mf.CrossSection.circle(4.5, 32).translate(p) for p in TORNILLOS_BOCA + PUNTAS])
+    juntas.append(mf.Manifold.extrude(boca, 0.9).translate((0, 0, Z_BOCA - 0.45)))
+    t = [cu.montar(cu.en_cara(tor(8, 13.0, 16).translate((l * (a - en_motor(l, 0, 0, 0)[0]), 4, 0))), l) for l in (1, -1) for a in TUERCAS[l]]
+    return {"multiple_inferior": (cuerpo + boquilla, crudo), "juntas_admision": (une(juntas), set())}, t
+
+
+def une2(v):
+    return mf.CrossSection.batch_boolean(v, mf.OpType.Add)
+
+
+def eje_inyector(l, x):
+    a, b = np.array([x, l * PUNTA_INY[0], PUNTA_INY[1]]), np.array([x, l * RIEL[0], RIEL[1]])
+    return a, (b - a) / np.linalg.norm(b - a)
+
+
+# contorno (y, z) de un tubo del pleno con su cámara, del corte 11E-7
+PERFIL = [(20, 340), (20, 352), (17, 372), (9, 392), (-5, 410), (-22, 425), (-45, 435), (-75, 439), (-153, 442), (-236, 444), (-262, 441), (-283, 431), (-298, 415), (-306, 394), (-305, 372), (-296, 354),
+          (-280, 339), (-258, 330), (-238, 329), (-205, 345), (-175, 363), (-150, 375), (-128, 385), (-60, 386), (-44, 383), (-32, 375), (-25, 362), (-24, 352), (-24, 340)]
+SELLO = -153.0                              # y de la junta que parte el pleno en dos
+UNION = [(x, z) for x in (-166, -111, -56, -1, 54, 109, 164) for z in ((449,) if abs(x) < 160 else (430,))] + [(x, 382) for x in (-111, -1, 109)]
+
+
+def pleno():
+    lim = ((-200, 200), (-318, 34), (322, 456))
+    y2, z2 = [np.arange(a, c, 1.3, np.float32) for a, c in lim[1:]]
+    c = np.c_[np.zeros(len(PERFIL)), PERFIL]
+    plano = dpoligono(y2[:, None], z2[None, :], [tuple(p) for p in curva(c, 5)[:, 1:]])[None]             # mismo perfil para los seis tubos
+    m = molde(1.3, *lim)
+    assert m.campo.shape[1:] == plano.shape[1:]
+    x, y, z = np.meshgrid(*m.ejes, indexing="ij", sparse=True)
+    d = np.float32(1e9)
+    for xk in BOCAS:
+        d = suave(d, dprisma(plano - 1.5, x, xk - 27.4, xk + 27.4, 20), 5)
+    d = suave(d, dprisma(np.maximum(plano + 6, y + 170), x, -166, 166, 6), 8)                                 # cámara común
+    d = suave(d, dprisma(np.maximum(plano - 2, np.abs(y - SELLO) - 5), x, -167, 167, 2), 3)                   # brida de la junta central
+    for xk, zk in UNION:
+        d = suave(d, dprisma(np.hypot(x - xk, z - zk) - 7.5, y, SELLO - 11, SELLO + 11, 1), 4)
+    d = suave(d, dprisma(dbrida_boca(x, y, 6.5), z, Z_BOCA - 8, Z_BOCA + 10, 1.5), 4)
+    for xk, yk in TORNILLOS_BOCA:                                         # los dos de atrás se aprietan desde arriba, entre tubos
+        d = suave(d, dprisma(np.hypot(x - xk, y - yk) - 8.5, z, Z_BOCA - 8, 366 if yk > 0 else 432, 1.5), 4)
+    placa = lambda y, z, e: dprisma(dcuadro(x, y + 209, 154, 28, 6), z, 436, 449.5 + e, 1.5)
+    d = suave(d, placa(y, z, 0), 5)                                       # peana del rótulo
+    yt, zt = MARIPOSA
+    r = np.hypot(y - yt, z - zt)
+    d = suave(d, dprisma(r - 37, x, 150, 184, 1), 10)
+    d = suave(d, dprisma(dcuadro(y - yt, z - zt, 41, 41, 12), x, 174, 184, 1.5), 4)
+    d = suave(d, dprisma(r - 30, x, -180, -150, 1), 8)                    # tapa del extremo delantero
+    for yk, zk in ((-207, 338), (-180, 352)):                             # apoyo del tirante trasero
+        d = suave(d, dprisma(np.hypot(y - yk, z - zk) - 9, x, 150, 180, 1.5), 6)
+    for xk in (-83.5, 26.5, 136.5):                                       # nervios bajos y tomas de vacío
+        d = suave(d, dtubo((x, y, z), np.array([(xk, -300, 402, 7), (xk, -311, 406, 5.5)])), 4)
+    dentro = np.float32(1e9)
+    for xk in BOCAS:
+        dentro = np.minimum(dentro, dprisma(plano + 3.2, x, xk - 22.3, xk + 22.3, 14.5))
+    dentro = np.minimum(dentro, dprisma(np.maximum(plano + 10, y + 186), x, -161, 161, 6))
+    dentro = np.minimum(dentro, np.maximum(r - 30, np.abs(x - 175) - 25))
+    m.campo = np.asarray(np.maximum(d, -dentro), np.float32)
+    m = m.malla().simplify(0.05).as_original()
+    corte = [mf.Manifold.cube((600, 200, 60)).translate((-300, -100, Z_BOCA - 59.5)), mf.Manifold.cube((60, 300, 200)).translate((183.5, -350, 300)), mf.Manifold.cube((40, 300, 200)).translate((-219.5, -350, 300))]
+    corte += [mf.Manifold.extrude(mf.CrossSection.square((44.6, 44.6), True).offset(-14, mf.JoinType.Miter).offset(14, mf.JoinType.Round, quality=48), 12).translate((k, Y_BOCA, Z_BOCA - 2)) for k in BOCAS]
+    corte += [cil(4.4, 200, n=32).translate((*p, 300)) for p in TORNILLOS_BOCA + PUNTAS] + [cil(8.6, 80, n=48).translate((x, y, 366 if y > 0 else 432)) for x, y in TORNILLOS_BOCA] + [cil(8.8, 60, n=48).translate((*p, 360.4)) for p in PUNTAS]
+    corte.append(barra(12.6, -200, 200, -RIEL[0], RIEL[1]))                # hueco del riel
+    corte += [hacia_x(rosca(8, 1.25, 14), 1).translate((183.5, yt + a, zt + c)) for a in (-32, 32) for c in (-32, 32)]
+    corte += [hacia_x(rosca(6, 1, 10), -1).translate((-179.5, yt + 23 * math.cos(a), zt + 23 * math.sin(a))) for a in np.radians((90, 210, 330))]
+    corte += [hacia_x(rosca(8, 1.25, 14), 1).translate((180, yk, zk)) for yk, zk in ((-207, 338), (-180, 352))] + [mf.Manifold.cube((20, 50, 27)).translate((180, -223, 318))]
+    corte += [mf.Manifold.cube((14.6, 12.2, 14.6), True).translate((x, SELLO + k * 17.02, z)) for x, z in UNION for k in (-1, 1)]
+    cuerpo, crudo = corta(m, corte)
+    # rótulo: marco en relieve, «ECI MULTI» en su recuadro y 3000, para leerlo desde la bancada derecha
+    alto = lambda s: mf.Manifold.extrude(s, 2.2).translate((0, 0, 449.55))
+    marco = lambda a, c, g: mf.CrossSection.square((a, c), True).offset(-3).offset(3, mf.JoinType.Round, quality=24) - mf.CrossSection.square((a - 2 * g, c - 2 * g), True).offset(-2).offset(2, mf.JoinType.Round, quality=24)
+    rotulo = alto(marco(300, 50, 3.2).translate((0, -209))) + alto(marco(118, 30, 2.4).translate((78, -209))) + alto(letras("ECI MULTI", 15).rotate(180).translate((78, -209)))
+    rotulo += alto(letras("3000", 27).rotate(180).translate((-60, -209)))
+    # tornillos: cinco con sus arandelas y dos tuercas en los espárragos de las puntas
+    t = [tor(8, (366 if y > 0 else 432) - Z_BOCA + 0.5, 16).translate((x, y, Z_BOCA - 0.5)) for x, y in TORNILLOS_BOCA]
+    t += [(perno(8, 1.25, 16, 0.05, -13.5) + cil(3.9, 24, n=32).translate((0, 0, -0.1))).translate((*p, Z_BOCA - 0.5)) + tuerca(8, 3.95).translate((*p, 360.45)) for p in PUNTAS]
+    a90 = lambda m, s: m.rotate((90 * s, 0, 0))
+    t += [a90(tor(6, 0, 0), -1).translate((x, SELLO + 11.05, z)) + a90(tuerca(8, 2.6).scale((0.8, 0.8, 0.8)), 1).translate((x, SELLO - 11.05, z)) for x, z in UNION]
+    # tapa delantera con el motor de la mariposa de admisión variable
+    tapa = barra(29.5, -184, -179.55, yt, zt, 96) + barra(14, -200, -184.05, yt, zt, 64) + mf.Manifold.cube((17, 34, 26), True).translate((-196, yt - 20, zt - 10)) + mf.Manifold.cube((14, 14, 18), True).translate((-196, yt - 30, zt - 28))
+    tapa -= une([barra(3.4, -230, 0, yt + 23 * math.cos(a), zt + 23 * math.sin(a), 24) for a in np.radians((90, 210, 330))])
+    tapa -= une([barra(6.6, -230, -184.05, yt + 23 * math.cos(a), zt + 23 * math.sin(a), 48) for a in np.radians((90, 210, 330))])
+    t += [hacia_x(tor(6, 4.5, 10), -1).translate((-179.5, yt + 23 * math.cos(a), zt + 23 * math.sin(a))) for a in np.radians((90, 210, 330))]
+    # tirante trasero, del pleno al machón de la culata izquierda
+    q = en_motor(-1, -188, -80, 98)
+    tira = mf.Manifold.batch_hull([barra(10, 229.3, 232.3, q[1], q[2]), barra(9, 229.3, 232.3, -180, 352)]) + mf.Manifold.batch_hull([barra(9, 229.3, 232.3, -180, 352), barra(9, 229.3, 232.3, -207, 338)])
+    separa = une([barra(8, q[0] + 0.05, 229.4, q[1], q[2])] + [barra(8, 180.05, 229.4, yk, zk) for yk, zk in ((-207, 338), (-180, 352))])
+    tira = tira + separa - une([barra(4.4, 150, 260, *p, 32) for p in ((-207, 338), (-180, 352), (q[1], q[2]))])
+    t += [hacia_x(tor(8, 232.35 - q[0], 10), 1).translate(tuple(q))] + [hacia_x(tor(8, 52.35, 14), 1).translate((180, yk, zk)) for yk, zk in ((-207, 338), (-180, 352))]
+    return {"pleno": (cuerpo, crudo), "rotulo_pleno": (rotulo, set()), "tapa_pleno": (tapa, set()), "tirante_pleno": (tira, set())}, t
+
+
+def mariposa():
+    """Cuerpo de mariposa de 60 con su palanca, sensor de posición, válvula de ralentí y tomas."""
+    yt, zt = MARIPOSA
+    p = lambda m: m.translate((0, yt, zt))
+    placa = lambda x1, x2: mf.Manifold.extrude(mf.CrossSection.square((82, 82), True).offset(-12, mf.JoinType.Miter).offset(12, mf.JoinType.Round, quality=48), x2 - x1).transform(np.array([[0, 0, 1, x1], [1, 0, 0, 0], [0, 1, 0, 0]], float))
+    junta = placa(183.55, 184.45)
+    m = placa(184.5, 195) + barra(36, 194, 246, n=160) + barra(35, 246, 262, n=160) + barra(36.6, 256, 260, n=160)
+    m += cil(9, 96, n=64).translate((222, 0, -48)) + mf.Manifold.cube((46, 34, 30), True).translate((214, -30, -34)) + mf.Manifold.cube((30, 26, 36), True).translate((212, 20, -30))
+    m += cil(12, 14, n=64).translate((222, 0, 42)) + mf.Manifold.cube((8, 60, 5), True).translate((205, 0, 36)) + mf.Manifold.cube((8, 5, 60), True).translate((205, 36, 0))
+    hueco = [barra(30, 150, 300, n=160)] + [barra(4.4, 150, 300, a, c, 32) for a in (-32, 32) for c in (-32, 32)] + [barra(9.6, 195, 300, a, c, 48) for a in (-32, 32) for c in (-32, 32)]
+    m = m - une(hueco)
+    eje = cil(4, 118, n=32).translate((222, 0, -56))
+    disco = cil(29.6, 1.6, n=128).rotate((0, 90, 0)).rotate((0, 0, 8)).translate((221.5, 0, 0)) + eje + une([cil(2.6, 2.4, n=24).rotate((0, 90, 0)).translate((222.6, 0, k)) for k in (-11, 11)])
+    # palanca en arco para el cable, muelle y tornillo de tope, arriba
+    leva = mf.Manifold.extrude(mf.CrossSection.circle(22, 96) - mf.CrossSection.square((60, 60)).translate((4, -60)), 8).translate((222, 0, 57)) - mf.Manifold.extrude(mf.CrossSection.circle(24, 96) - mf.CrossSection.circle(19.5, 96), 3).translate((222, 0, 59.5))
+    muelle = cil(10.5, 1, n=64).translate((222, 0, 56.1))
+    sensor = cil(17, 14, n=64).translate((222, 0, -62.1)) + mf.Manifold.cube((20, 40, 11), True).translate((222, -12, -56)) + mf.Manifold.cube((14, 12, 16), True).translate((222, -34, -56))
+    ralenti = cil(17, 34, n=72).rotate((-90, 0, 0)).translate((214, 47.1, -34)) + cil(14, 6, n=72).rotate((-90, 0, 0)).translate((214, 81, -34)) + mf.Manifold.cube((14, 16, 18), True).translate((214, 70, -54))
+    ralenti = ralenti.mirror((0, 1, 0))
+    sensor -= eje + m
+    ralenti -= m
+    tomas = une([(cil(3, 18, n=24) + cil(3.7, 2, 3, 24).translate((0, 0, 12))).rotate((-60, 0, 0)).translate((208 + 14 * k, 26, 26)) for k in range(3)]) - barra(30.5, 150, 300)
+    t = [hacia_x(tor(8, 11.5, 14), 1).translate((183.5, yt + a, zt + c)) for a in (-32, 32) for c in (-32, 32)]
+    return {"cuerpo_mariposa": (p(m + tomas - eje), set()), "mariposa": (p(disco + leva), set()), "resorte_mariposa": (p(muelle - cil(4.1, 9, n=32).translate((222, 0, 52)) - leva), set()),
+            "sensor_mariposa": (p(sensor + ralenti), set()), "junta_mariposa": (p(junta - barra(30.4, 150, 300) - une(hueco[1:5])), set())}, t
+
+
+def inyeccion():
+    """Seis inyectores, dos rieles, el tubo que los une y el regulador de presión."""
+    metal, plastico, goma, rieles, clips, t = [], [], [], [], [], []
+    largo = np.linalg.norm(np.subtract(RIEL, PUNTA_INY))
+    for l in (1, -1):
+        xs = [en_motor(l, l * c, 0, 0)[0] for c in CILINDROS]
+        y, z = l * RIEL[0], RIEL[1]
+        x1, x2 = min(xs) - 34, max(xs) + 34
+        riel = barra(10.5, x1, x2, y, z, 72) + barra(13, x1, x1 + 5, y, z, 72) + barra(13, x2 - 5, x2, y, z, 72)
+        for x in xs:
+            a, u = eje_inyector(l, x)
+            pon = lambda m: a_lo_largo(m, a, u)
+            metal.append(pon(torneado([(0, -24), (3.6, -24), (3.6, -2), (5, 0), (5, 6), (8.2, 7), (8.2, 13), (10.8, 14), (10.8, 34), (9, 36), (6.2, 37), (6.2, largo - 18), (7, largo - 17), (7, largo - 11), (5, largo - 10), (0, largo - 10)])))
+            goma.append(pon(torneado([(5.05, 5.1), (10.9, 5.1), (10.9, 6.9), (10.9, 12), (8.25, 12), (8.25, 7), (5.05, 6)])) + pon(mf.CrossSection.circle(1.4, 20).translate((8.05, largo - 14)).revolve(56)) - metal[-1])
+            enchufe = mf.Manifold.cube((13, 24, 11), True).translate((0, 18, 49)) - mf.Manifold.cube((10, 14, 8), True).translate((0, 26, 49)) + cil(10, 9, n=48).translate((0, 0, 44.5))
+            plastico.append(pon(enchufe.rotate((0, 0, 70 if l > 0 else -110))) - metal[-1])
+            copa = pon(cil(12.2, 20, n=64).translate((0, 0, largo - 19.5)))
+            riel += copa
+        for x in xs:
+            a, u = eje_inyector(l, x)
+            riel -= a_lo_largo(cil(9.5, 12, n=64).translate((0, 0, largo - 19.6)) + cil(5.5, 12, n=48).translate((0, 0, largo - 9)), a, u)
+        for xb, k in BRAZOS:
+            if k == l:
+                brazo = mf.Manifold.batch_hull([cil(9.5, 30, n=64).translate((xb, l * 64, 341)), cil(7, 18, n=48).translate((xb, y, 354))])
+                riel = riel + brazo - cil(4.4, 80, n=32).translate((xb, l * 64, 320)) - cil(9, 20, n=48).translate((xb, l * 64, 371))
+                casq = cil(9, 4.9, n=64).translate((xb, l * 64, 336.05)) - cil(4.4, 80, n=32).translate((xb, l * 64, 320))
+                goma.append(casq)
+                t.append(tor(8, 35, 15).translate((xb, l * 64, 336)))
+        riel -= barra(6, x1 + 8, x2 - 8, y, z)
+        rieles.append(riel)
+        if l > 0:
+            fin = x1
+        # el regulador va en la punta trasera del riel izquierdo
+        else:
+            reg = barra(12, x2 + 0.05, x2 + 10, y, z, 64) + hacia_x(cil(17, 5, n=72) + cil(20, 3, n=72).translate((0, 0, 5)) + cil(17, 14, 13, 72).translate((0, 0, 8)) + cil(3, 14, n=24).translate((0, 0, 21)), 1).translate((x2 + 10, y, z)) + cil(5, 24, n=40).rotate((180, 0, 0)).translate((x2 + 5, y, z - 8))
+            fin2 = x1
+    tubo = manguera([(fin - 4, 44.6, 363), (fin - 14, 44.6, 363), (-190, 36, 360), (-196.5, 14, 356), (-196.5, -14, 356), (-190, -36, 360), (min(fin2 - 14, -170), -44.6, 363), (fin2 - 14, -44.6, 363), (fin2 - 4, -44.6, 363)], 5)
+    tubo += une([barra(13, f - 4.05, f - 0.05, s * 44.6, 363, 64) for f, s in ((fin, 1), (fin2, -1))])
+    entrada = manguera([(en_motor(1, 0, 0, 0)[0] + 142 + 4, 44.6, 363), (140, 44.6, 363), (152, 50, 364), (168, 58, 356)], 5) + barra(12, 121.05, 126, 44.6, 363, 64)
+    return {"inyectores": (une(metal), set()), "enchufes_inyector": (une(plastico), set()), "gomas_inyector": (une(goma), set()), "rieles": (une(rieles), set()), "regulador": (reg, set()), "tubos_gasolina": (tubo + entrada - une(rieles), set())}, t
+
+
+# ---------- escape ----------
+
+def eje_escape(l):
+    """Ejes de los tres conductos y el colector: x, y, z, radio exterior."""
+    s = 1 if l > 0 else -1
+    if l > 0:
+        xo, yo, zo, xs = 4, 286, 48, (87, -21, -129)
+    else:
+        xo, yo, zo, xs = 2, 236, 15, (-89, 19, 127)
+    zc = zo + (52 if l > 0 else 62)
+    d = lambda k: s * k
+    y = lambda k: s * k
+    r1 = [(xs[0], y(190), 169, 22), (xs[0], y(208), 158, 22), (xs[0] - d(5), y(yo - 48 if l > 0 else 222), 146, 23), (xo + (xs[0] - xo) * 0.45, y(yo - 14 if l > 0 else 232), zc + 26, 27), (xo + d(6), y(yo), zc - 6, 33)]
+    r2 = [(xs[1], y(190), 169, 22), (xs[1], y(208), 158, 22), (xo + (xs[1] - xo) * 0.8, y(yo - 34 if l > 0 else 226), 141, 24), (xo + (xs[1] - xo) * 0.3, y(yo - 8 if l > 0 else 234), zc + 18, 30), (xo, y(yo), zc - 10, 34)]
+    r3 = [(xs[2], y(190), 169, 22), (xs[2], y(210), 159, 22), (xs[2] + d(14), y(232), 153, 23), (xo - d(78), y(yo - 24 if l > 0 else 242), 150 if l > 0 else 146, 25), (xo - d(38), y(yo - 4 if l > 0 else 241), zc + 32, 28), (xo - d(8), y(yo), zc, 33)]
+    bajo = [(xo, y(yo), zc + 8, 34), (xo, y(yo), zo + 24, 34), (xo, y(yo), zo - 6, 35)]
+    return [curva(r, 4) for r in (r1, r2, r3)] + [np.array(bajo, float)], (xo, y(yo), zo)
+
+
+def dbrida_escape(X, Z, borde):
+    d = np.float32(1e9)
+    for c in CILINDROS:
+        d = suave(d, np.hypot(np.maximum(np.abs(X - c) - 11, 0), Z - 30) - 15 - borde, 4)
+    for a, z0, _ in ESPARRAGOS:
+        d = suave(d, np.hypot(X - a, Z - z0) - 4 - borde, 14)
+    return suave(d, dcuadro(X, Z - 28, 150, 4 + borde, 4), 6)
+
+
+def escapes():
+    p, t, protec, postes = {}, [], [], []
+    from frente_6g72 import contorno
+    for l in (1, -1):
+        ejes, (xo, yo, zo) = eje_escape(l)
+        loc = a_culata(l)
+        Yl = tuple(sorted((l * 180, l * 326)))
+        lim = ((-205, 205), Yl, (zo - 8, 226))
+
+        def brida(x, y, z):
+            X, Y, Z = loc(x, y, z)
+            return dprisma(dbrida_escape(X, Z, 7), Y, 85, 101, 1.5)
+        cuerpo = lambda x, y, z, e: dtubo((x, y, z), e)
+        mas = [(brida, 6)] + [(lambda x, y, z, e=e: cuerpo(x, y, z, e), 12) for e in ejes]
+        mas.append((lambda x, y, z: dprisma(suave(np.hypot(x - xo, y - yo) - 40, np.hypot(np.abs(x - xo) - 48, y - yo) - 13, 26), z, zo - 5, zo + 11, 1.5), 5))
+        def funda(p):                                                     # superficie que envuelve los tres conductos
+            d = dtubo(p, ejes[0])
+            for e in ejes[1:]:
+                d = suave(d, dtubo(p, e), 30)
+            return d
+        patas = []                                                        # tres postes roscados que llegan al protector
+        for e, i in ((ejes[0], 8), (ejes[2], 6), (ejes[1], 12)):
+            a = e[i][:3]
+            u = np.array([0, l * 0.5, 0.866])
+            alto = next(k for k in np.arange(20, 90, 0.25) if funda([np.array([[v]]) for v in a + u * k]).item() >= 9.9)
+            patas.append((a + u * alto, u))
+            mas.append((lambda x, y, z, a=a, u=u, alto=alto: dtubo((x, y, z), np.array([(*(a + u * 15), 8), (*(a + u * (alto - 2)), 7)])), 5))
+        menos = [(lambda x, y, z, e=e: dtubo((x, y, z), e - np.array([0, 0, 0, 5.0])), 3) for e in ejes]
+        m = fragua(1.35, lim, mas, menos)
+        corte = [cu.montar(mf.Manifold.cube((500, 60, 300)).translate((-250, 29, -150)), l), mf.Manifold.cube((600, 400, 40)).translate((-300, l * 260 - 200, zo - 40)), cil(28.5, 40, n=128).translate((xo, yo, zo - 10))]
+        corte += [cu.montar((cil(5.6, 60, n=32) + cil(10.6, 24, n=48).translate((0, 0, 12.6))).rotate((-90, 0, 0)).translate((a, 88.4, z0)), l) for a, z0, _ in ESPARRAGOS]
+        corte += [cil(5.3, 40, n=32).translate((xo + s * 48, yo, zo - 10)) for s in (-1, 1)] + [cil(12, 40, n=48).translate((xo + s * 48, yo, zo + 11)) for s in (-1, 1)]
+        corte += [a_lo_largo(rosca(6, 1, 12), a, u) + a_lo_largo(cil(12, 14, n=48), a, u) for a, u in patas]
+        n = "" if l > 0 else "_2"
+        pieza, crudo = corta(m, corte)
+        p[f"escape{n}"] = (pieza, crudo)
+        s = contorno(lambda X, Z: dbrida_escape(X, Z, 5.5), (-185, 185), (0, 80)) - une2([contorno(lambda X, Z, c=c: np.hypot(np.maximum(np.abs(X - c) - 11, 0), Z - 30) - 13.5, (c - 40, c + 40), (0, 60)) for c in CILINDROS] +
+                                                                                      [mf.CrossSection.circle(5.6, 32).translate((a, z0)) for a, z0, _ in ESPARRAGOS])
+        p[f"junta_escape{n}"] = (cu.montar(mf.Manifold.extrude(s, 0.9).rotate((90, 0, 0)).translate((0, 88.95, 0)), l), set())
+        t += [cu.montar(tuerca(10, 5.1).rotate((-90, 0, 0)).translate((a, 101.05, z0)), l) for a, z0, _ in ESPARRAGOS]
+        for s in (-1, 1):                                                 # espárragos de la brida de salida, hacia abajo
+            t.append(cil(5, 46, n=40).translate((xo + s * 48, yo, zo - 34)) + (mf.Manifold.extrude(mf.CrossSection.circle(17 / math.sqrt(3), 6), 6) + cil(10.5, 1.5, n=48)).translate((xo + s * 48, yo, zo + 11.05)))
+        # protector de calor: chapa que sigue la forma del múltiple a 9 mm
+        n2 = fragua(1.5, ((-150, 150), Yl, (zo + 22, 212)), [(lambda x, y, z: np.maximum(np.abs(funda((x, y, z)) - 11) - 1.1, np.maximum(114 - loc(x, y, z)[1], zo + 34 - z)), 0.5)])
+        n2 = n2 - une([a_lo_largo(cil(3.4, 40, n=24).translate((0, 0, -20)), a, u) for a, u in patas]) - pieza - une([cu.montar(cil(11, 42, n=40).rotate((-90, 0, 0)).translate((a, 88, z0)), l) for a, z0, _ in ESPARRAGOS])
+        n2 = max(n2.decompose(), key=lambda k: k.volume())
+        protec.append(n2)
+        t += [a_lo_largo(tor(6, 2.45, 12), a, u) for a, u in patas]
+        orejas = une([a_lo_largo((cil(11, 2.3, n=48) - cil(3.3, 9, n=24).translate((0, 0, -3))).translate((0, 0, 0.1)), a, u) for a, u in patas])
+        protec[-1] = protec[-1] + orejas - pieza - une([a_lo_largo(cil(9, 20, n=48).translate((0, 0, 2.42)), a, u) for a, u in patas])
+        p[f"protector{n}"] = (protec[-1], set())
+    return p, t
+
+
+# ---------- agua ----------
+
+BOCA_TUBO = (0.0, 187.0)
+
+
+def agua():
+    """Tubo de entrada con su curva, caja del termostato entre las dos culatas, tapa con la toma del radiador y cuello del tapón."""
+    e = curva([(-184, -11.9, 186.3), (-176, -11.9, 186.3), (-168, -11.9, 186.3), (-160, -11.9, 186.3), (-136, -6, 186.6), (-112, 0, 187), (-60, 0, 187), (60, 0, 187), (202, 0, 187)], 5)
+    tubo = lambda r: une([mf.Manifold.batch_hull([hacia_x(cil(r, 0.02, n=72), 1).translate(tuple(a)), hacia_x(cil(r, 0.02, n=72), 1).translate(tuple(c))]) for a, c in zip(e, e[1:])])
+    t1 = tubo(17.2) - tubo(14.9)
+    aros = []
+    for x, (y, z) in ((-177, (-11.9, 186.3)), (195, (0, 187))):
+        t1 -= barra(20, x - 1.7, x + 1.7, y, z) - barra(15.75, x - 3, x + 3, y, z)
+        aros.append(hacia_x(mf.CrossSection.circle(0.78, 20).translate((16.54, 0)).revolve(128).scale((1, 1, 1.7)), 1).translate((x, y, z)))
+    pr, pl = en_motor(1, 188, 0, 49), en_motor(-1, -188, -10, 49)
+    ca, ra = np.array([232.0, 0, 228.0]), 33
+    der = curva([(pr[0] - 4, pr[1], pr[2], 20), (pr[0] + 22, pr[1] - 4, pr[2], 20), (214, 88, 232, 20), (228, 48, 231, 22), (232, 8, 228, 26)], 5)
+    izq = curva([(pl[0] - 4, pl[1], pl[2], 20), (pl[0] + 15, pl[1] + 4, pl[2], 20), (232, -84, 233, 20), (234, -46, 231, 22), (232, -8, 228, 26)], 5)
+    bajo = curva([(196, 0, 187, 23), (212, 0, 187, 23), (226, 0, 190, 24), (234, 0, 206, 26), (234, 0, 224, 28)], 4)
+    lim = ((160, 262), (-166, 172), (158, 296))
+    un = np.array([0, 0.5, 0.866])
+
+    def oreja(l, c):
+        loc = a_culata(l)
+
+        def f(x, y, z):
+            X, Y, Z = loc(x, y, z)
+            y0 = cu.BOCA[l]
+            return dprisma(suave(np.hypot(Y - y0, Z - 49) - 21, np.hypot(Y - y0, np.abs(Z - 49.5) - 29.5) - 9.5, 14), x, c - 3, c + 11, 1.5)
+        return f
+    mas = [(lambda x, y, z: dtubo((x, y, z), der), 8), (lambda x, y, z: dtubo((x, y, z), izq), 8), (lambda x, y, z: dtubo((x, y, z), bajo), 8), (oreja(1, pr[0]), 5), (oreja(-1, pl[0]), 5),
+           (lambda x, y, z: dprisma(np.hypot(y, z - ca[2]) - ra - 4, x, 214, 253, 3), 8), (lambda x, y, z: dprisma(dcuadro(x - 232, y, 20, 32, 10), z, 246, 268, 2), 8)]
+    TRES = [(39 * math.cos(a), ca[2] + 39 * math.sin(a)) for a in np.radians((0, 125, 235))]
+    mas += [(lambda x, y, z, k=k: dprisma(np.hypot(y - k[0], z - k[1]) - 8.5, x, 232, 253, 2), 5) for k in TRES]
+    sondas = [((222, 62, 246), (0.0, 0.2, 0.98)), ((226, 88, 246), (0.0, 0.1, 0.99)), ((234, -64, 248), (0.1, -0.1, 0.99))]
+    mas += [(lambda x, y, z, a=a, u=u: dtubo((x, y, z), np.array([(*(np.array(a) - np.array(u) * 6), 10.5), (*(np.array(a) + np.array(u) * 10), 10)])), 5) for a, u in sondas]
+    menos = [(lambda x, y, z, e=e: dtubo((x, y, z), e - np.array([0, 0, 0, 5.0])), 2) for e in (der, izq, bajo[6:])]
+    menos.append((lambda x, y, z: dprisma(np.hypot(y, z - ca[2]) - 28, x, 219, 270, 4), 2))
+    m = fragua(1.2, lim, mas, menos)
+    corte = [mf.Manifold.cube((60, 120, 200)).translate((pr[0] - 59.1, 70, 130)), mf.Manifold.cube((60, 120, 200)).translate((pl[0] - 59.1, -190, 130)), mf.Manifold.cube((5, 16, 24)).translate((166.3, 102, 196)), mf.Manifold.cube((60, 140, 200)).translate((252, -70, 130))]
+    corte += [barra(17.35, 150, 208, 0, 187, 96), barra(13, 206, 226, 0, 187, 64), cil(15, 60, n=72).translate((232, 0, 232)), mf.Manifold.cube((60, 90, 60)).translate((202, -45, 267))]
+    corte += [hacia_x(rosca(8, 1.25, 16), 1).translate((252, *k)) for k in TRES] + [rosca(8, 1.25, 16).translate((232, s * 24, 267)) for s in (-1, 1)]
+    corte += [a_lo_largo(cil(15, 30, n=48), np.array(a) + np.array(u) * 9, np.array(u)) for a, u in sondas]
+    fija = []
+    for l, q in ((1, pr), (-1, pl)):
+        for z0 in (20, 79):
+            a = en_motor(l, l * 188, cu.BOCA[l], z0)
+            corte += [barra(4.4, a[0] - 20, a[0] + 30, a[1], a[2], 32), barra(9.6, a[0] + 11, a[0] + 60, a[1], a[2], 48)]
+            fija.append(cu.montar(hacia_x(tor(8, 11, 10), l).translate((l * 188, cu.BOCA[l], z0)), l))
+        corte.append(barra(15, q[0] - 10, q[0] + 14, q[1], q[2], 72))
+    corte += [a_lo_largo(rosca(12, 1.25, 18), np.array(a) + np.array(u) * 9, np.array(u)) for a, u in sondas]
+    caja = corta(m, corte)
+    # termostato y su tapa, con la boca de manguera de lado
+    termo = barra(29.5, 252.1, 254, 0, 228, 96) + barra(20, 246, 252.2, 0, 228, 72) + barra(10, 232, 246.1, 0, 228, 48) + barra(4, 254, 262, 0, 228, 32)
+    toma = curva([(262, 0, 228, 27), (272, -6, 230, 25), (276, -26, 234, 21), (276, -52, 238, 19.5), (276, -92, 243, 19.5)], 5)
+    tapa = fragua(1.2, ((248, 304), (-104, 60), (172, 286)), [(lambda x, y, z: dtubo((x, y, z), toma), 8), (lambda x, y, z: dprisma(suave(np.hypot(y, z - 228) - 35, np.min([np.hypot(y - k[0], z - k[1]) - 9 for k in TRES], axis=0), 14), x, 250, 263, 2), 6),
+                                                                                    (lambda x, y, z: dtubo((x, y, z), np.array([(276, -86, 242.3, 21), (276, -89, 242.6, 21)])), 1)],
+                  [(lambda x, y, z: dtubo((x, y, z), toma - np.array([0, 0, 0, 4.0])), 2)])
+    tapa, crudo2 = corta(tapa, [mf.Manifold.cube((40, 200, 200)).translate((212.1, -110, 130)), barra(29.8, 240, 254.4, 0, 228, 96), a_lo_largo(cil(30, 40), np.array([276, -98.0, 243.8]), np.array([0, -0.99, 0.12]))] +
+                         [barra(4.4, 240, 320, *k, 32) for k in TRES] + [barra(8.6, 263, 330, *k, 48) for k in TRES])
+    fija += [hacia_x(tor(8, 11, 16), 1).translate((252, *k)) for k in TRES]
+    # cuello de salida al radiador, con su tapón de presión
+    cuello = fragua(1.2, ((204, 262), (-40, 92), (264, 356)), [(lambda x, y, z: dtubo((x, y, z), np.array([(232, 0, 270, 21), (232, 0, 338, 17)])), 4), (lambda x, y, z: dprisma(np.hypot(x - 232, y) - 25, z, 334, 345, 2), 3),
+                                                               (lambda x, y, z: dprisma(suave(np.hypot(x - 232, y) - 22, np.hypot(x - 232, np.abs(y) - 24) - 10, 12), z, 265, 277, 1.5), 4),
+                                                               (lambda x, y, z: dtubo((x, y, z), np.array([(232, 0, 302, 18), (236, 76, 317, 17.5)])), 6), (lambda x, y, z: dtubo((x, y, z), np.array([(232, 0, 330, 5), (232, -34, 336, 4)])), 3)],
+                    [(lambda x, y, z: dtubo((x, y, z), np.array([(232, 0, 262, 15), (232, 0, 360, 14)])), 2), (lambda x, y, z: dtubo((x, y, z), np.array([(232, 0, 302, 14), (236, 90, 319.8, 14)])), 2)])
+    cuello = corta(cuello, [cil(40, 30).translate((232, 0, 345)), mf.Manifold.cube((90, 160, 40)).translate((190, -60, 228.0)), a_lo_largo(cil(40, 40), np.array([236, 80.0, 317.8]), np.array([0, 0.981, 0.194]))] + [cil(4.4, 40, n=32).translate((232, s * 24, 260)) for s in (-1, 1)] +
+                   [cil(9.6, 11.5, n=48).translate((232, s * 24, 277)) for s in (-1, 1)])
+    fija += [tor(8, 10, 16).translate((232, s * 24, 267)) for s in (-1, 1)]
+    tapon = torneado([(0, 345.1), (27, 345.1), (28, 346), (28, 352), (25, 354), (12, 355.5), (0, 355.5)], 96) + mf.Manifold.extrude(mf.CrossSection.batch_hull([mf.CrossSection.circle(8, 32).translate((s * 27, 0)) for s in (-1, 1)]), 5).translate((0, 0, 346))
+    sens, ench = [], []
+    for k, (a, u) in enumerate(sondas):
+        a, u = np.array(a), np.array(u)
+        sens.append(a_lo_largo(perno(12, 1.25, 18, 0.05, -15) + mf.Manifold.extrude(mf.CrossSection.circle(19 / math.sqrt(3), 6), 8), a + u * 9, u))
+        ench.append(a_lo_largo(cil(7, 13, n=48).translate((0, 0, 8.05)) + mf.Manifold.cube((14, 10, 12), True).translate((0, 0, 24)) if k else cil(2.5, 14, n=24).translate((0, 0, 8.05)), a + u * 9, u))
+    return {"tubo_agua": (t1, set()), "juntas_tubo": (une(aros), set()), "caja_termostato": caja, "termostato": (termo, set()), "tapa_termostato": (tapa, crudo2), "cuello_agua": cuello, "tapon_agua": (tapon.translate((232, 0, 0)), set()),
+            "sensores_agua": (une(sens), set()), "enchufes_agua": (une(ench), set())}, fija
+
+
+# ---------- encendido ----------
+
+def encendido():
+    """Bujías, capuchones, cables por el canal de cada tapa y bobina de tres salidas dobles, detrás."""
+    metal, loza, goma, cables = [], [], [], []
+    TORRES = [(208 + 18 * i, 74 + 16 * j, 0) for i in range(2) for j in range(3)]
+    k = 0
+    for l in (1, -1):
+        for i, c in enumerate(sorted(CILINDROS, reverse=l > 0)):
+            b1 = cil(6.0, 21, n=48).translate((0, 0, 15.2))
+            b1 += torneado([(0, 36.05), (10.4, 36.05), (10.4, 38), (9, 39), (9, 40), (0, 40)]) + mf.Manifold.extrude(mf.CrossSection.circle(16 / math.sqrt(3), 6), 10).translate((0, 0, 40)) + torneado([(0, 50), (8, 50), (6.5, 55), (0, 55)])
+            b1 += cil(1.3, 3).translate((0, 0, 12.3)) + mf.Manifold.cube((1.6, 7, 1.6), True).translate((0, 2.5, 9.9)) + mf.Manifold.cube((1.6, 1.6, 6), True).translate((0, 5.4, 12.6))
+            loza.append(cu.montar(torneado([(0, 55.05), (5.2, 55.05), (5.2, 61), (4.6, 62), (4.6, 63.5), (5.2, 64.5), (4.6, 66), (4.2, 78), (0, 78)]).translate((c, 0, 0)), l))
+            metal.append(cu.montar((b1 + torneado([(0, 78.05), (3, 78.05), (3.2, 80), (3.2, 84), (0, 84)], 32)).translate((c, 0, 0)), l))
+            capucha = torneado([(5.4, 60), (9.5, 60), (9.5, 118), (10.3, 122), (10.3, 150), (13, 153), (13, 157.6), (20, 157.6), (20.5, 159), (20.5, 162), (15, 164), (12, 172), (9, 176), (0, 176), (0, 85), (5.4, 85)], 72) + \
+                cil(7, 24, n=40).rotate((0, 90 * l, 0)).translate((0, 0, 168))
+            goma.append(cu.montar(capucha.translate((c, 0, 0)), l))
+            # el cable sale del capuchón hacia atrás por el canal de la tapa y sube a la bobina
+            y = (-9, 0, 9)[i]
+            q = [(c + l * 23, 0, 168), (c + l * 34, y * 0.6, 168 + 2)]
+            q += [(c + l * 50, y, 170)] + [(x * l, y, 170) for x in range(int(l * c + 80), 190, 45)] + [(l * 196, y, 172)]
+            v = [tuple(en_motor(l, *a)) for a in q]
+            xt, yt, _ = TORRES[k]
+            v += [(214 if l > 0 else 236, v[-1][1] * (0.9 if l > 0 else 0.62), v[-1][2] + (24 if l > 0 else 14)), (xt, yt + (14 if l > 0 else -10), 420 + 4 * i), (xt, yt, 406), (xt, yt, 398)] if l > 0 else \
+                [(240 + 4 * i, -174, 324 - 5 * i), (244 + 7 * i, -125, 316), (248 + 7 * i, -60, 336), (252 + 5 * i, 0, 385), (xt + 8, yt - 24, 416 + 4 * i), (xt, yt - 5, 418), (xt, yt, 406), (xt, yt, 398)]
+            cables.append(manguera(v, 3.5, 16, 4))
+            k += 1
+    bobina = une([mf.Manifold.cube((44, 14, 34), True).translate((217, 74 + 16 * j, 363)) for j in range(3)]) + mf.Manifold.cube((52, 50, 10), True).translate((217, 90, 348.1))
+    bobina += une([cil(6.5, 16, 5.5, 40).translate((x, y, 379.9)) for x, y, _ in TORRES])
+    funda = une([cil(8.5, 16, 6, 40).translate((x, y, 386)) for x, y, _ in TORRES]) - bobina
+    a = [en_motor(1, 188, *p) for p in ((-80, 98), (-101, 106))]
+    placa = mf.Manifold.batch_hull([barra(9, 170.1, 173, *p[1:]) for p in a] + [barra(5, 170.1, 173, 66, 338)]) + mf.Manifold.cube((73, 20, 3)).translate((170.1, 61, 340)) + mf.Manifold.cube((56, 58, 3)).translate((189, 61, 340)) - une([barra(4.4, 150, 200, *p[1:], 32) for p in a])
+    t = [cu.montar(hacia_x(tor(8, 6.0, 11), 1).translate((188, *p)), 1) for p in ((-80, 98), (-101, 106))]
+    goma = une(goma)
+    return {"bujias": (une(metal), set()), "loza_bujias": (une(loza), set()), "capuchones": (goma + funda, set()), "cables_bujia": (une(cables) - goma - funda - bobina, set()), "bobina": (bobina, set()), "soporte_bobina": (placa, set())}, t
+
+
+def varilla():
+    """Varilla del aceite con su guía, al lado derecho (11E-7)."""
+    x = 128.0
+    q = [(x, 100, 1), (x, 113.25, 14), (x, 126.5, 27), (x, 139.75, 40), (x, 153, 53), (x, 213, 72), (x, 274, 97), (x + 2, 309, 135), (x + 4, 322, 191), (x + 6, 309, 252)]
+    guia = manguera(q, 5, 24, 5) + a_lo_largo(cil(7, 10, n=40), np.array([x + 6, 309, 246.0]), np.array([0, -0.12, 0.99]))
+    asa = manguera([(x + 6, 307, 256), (x + 6, 304, 284), (x + 6, 303, 300), (x + 6, 312, 312), (x + 6, 303, 322), (x + 6, 294, 312), (x + 6, 302, 300)], 2.4, 16, 6) + a_lo_largo(cil(6, 7, n=40), np.array([x + 6, 307, 256.2]), np.array([0, -0.12, 0.99]))
+    return {"guia_varilla": (guia, set()), "varilla": (asa - guia, set())}, []
+
+
+GRUPOS = {"inferior": multiple_inferior, "pleno": pleno, "mariposa": mariposa, "inyeccion": inyeccion, "escapes": escapes, "agua": agua, "encendido": encendido, "varilla": varilla}
+
+
+def piezas(*grupos):
+    p, t = {}, []
+    for g in grupos or GRUPOS:
+        d, k = GRUPOS[g]()
+        p.update(d)
+        t += k
+    if t:
+        p["tornillos_exterior"] = (une(t), set())
+    for n, (m, _) in p.items():
+        assert m.status() == mf.Error.NoError and m.volume() > 0, n
+    return p
+
+
+NEGRO = ("mate", "#17181a", 0.55)
+MATERIAL = {"multiple_inferior": ("acero", "#b4b2ad", 0.4), "multiple_inferior*": ("mate", "#a3a29e", 0.5), "juntas_admision": ("mate", "#2b2c2e", 0.5), "pleno": NEGRO, "pleno*": ("mate", "#1d1e20", 0.6), "rotulo_pleno": ("acero", "#c9c8c4", 0.3),
+            "tapa_pleno": NEGRO, "tirante_pleno": ("acero", "#6f6c66", 0.45), "cuerpo_mariposa": ("mate", "#a9a8a3", 0.42), "mariposa": ("laton", "#a08a52", 0.35), "resorte_mariposa": ("acero", "#6f6c66", 0.4), "sensor_mariposa": NEGRO,
+            "junta_mariposa": NEGRO, "inyectores": ("acero", "#a9a69f", 0.3), "enchufes_inyector": ("mate", "#3a4046", 0.5), "gomas_inyector": ("goma", "#151413", 0.7), "rieles": ("acero", "#b9b7b1", 0.35), "regulador": ("acero", "#b09a5c", 0.35),
+            "tubos_gasolina": ("acero", "#8d8a83", 0.35), "sensores_agua": ("laton", "#a5946a", 0.4), "enchufes_agua": ("mate", "#3a4046", 0.5), "tubo_agua": ("acero", "#a5a39d", 0.35), "juntas_tubo": ("goma", "#1a1a1c", 0.6),
+            "termostato": ("laton", "#a5946a", 0.4), "tapon_agua": ("acero", "#9b9993", 0.3), "bujias": ("acero", "#b9b7b1", 0.3), "loza_bujias": ("mate", "#eceae4", 0.25), "capuchones": ("goma", "#151413", 0.65), "cables_bujia": ("goma", "#1f2226", 0.5),
+            "bobina": NEGRO, "soporte_bobina": ("acero", "#6f6c66", 0.45), "guia_varilla": ("acero", "#8d8a83", 0.4), "varilla": ("mate", "#d9a51e", 0.4), "tornillos_exterior": ("acero", "#8d8a83", 0.35)}
+for _n in ("caja_termostato", "tapa_termostato", "cuello_agua"):
+    MATERIAL.update({_n: ("acero", "#b4b2ad", 0.4), _n + "*": ("mate", "#a3a29e", 0.5)})
+for _n in ("", "_2"):
+    MATERIAL.update({"escape" + _n: ("acero", "#7a6a5c", 0.5), f"escape{_n}*": ("mate", "#5c4538", 0.75), "junta_escape" + _n: ("acero", "#8d8a83", 0.45), "protector" + _n: ("acero", "#a9a7a1", 0.4)})
+
+
+if __name__ == "__main__":
+    for _g in sys.argv[1:] or GRUPOS:
+        _p = piezas(_g)
+        for _n, (_m, _) in _p.items():
+            print(_g, _n, _m.num_tri(), "triángulos", round(_m.volume() / 1000, 1), "cm3", len(_m.decompose()), [round(v) for v in _m.bounding_box()], flush=True)
+        for _c in choques(_p):
+            print("CHOQUE", *_c, flush=True)

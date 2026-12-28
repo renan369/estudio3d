@@ -1,10 +1,10 @@
-"""Cubiertas del 6G72 DOHC: cárter con colador, tapón y tornillos, tubo de agua del valle y tapas de válvulas.
+"""Cubiertas del 6G72 DOHC: cárter con colador, tapón y tornillos, y tapas de válvulas.
 
 Uso: python cubiertas_6g72.py [carpeta] [muestras]
 Ejes, los del motor (ver tren_6g72.py); las tapas de válvulas se modelan en los de la culata y las monta cu.montar.
 Medido en los cortes 11E-6 y 11E-7 del manual: perfil, fondo y ancho del cárter, colador y alto de las tapas. De la lámina 11E-55 y de fotos del usuario: forma de las tapas.
-Dato del usuario, de catálogo: tapón M14x1,5, tornillos de tapa M6, tapón de aceite de 63 y tubo de agua para juntas de 33,4 de interior.
-Estimado: grosores de chapa, acanaladuras, deflector y recorrido recto del tubo de agua.
+Dato del usuario, de catálogo: tapón M14x1,5, tornillos de tapa M6 y tapón de aceite de 63.
+Estimado: grosores de chapa, acanaladuras y deflector.
 """
 import math
 import sys
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import motor_6g72_fundido as b
 import culata_6g72 as cu
 from culata_6g72 import ALTO, LEVA_Y, TAPA, a_lo_largo, perno
-from frente_6g72 import BOCA_TUBO, CARTER_FRENTE, CHUPON, choques, fundida, mecaniza, seccion, tornillo
+from frente_6g72 import CARTER_FRENTE, CHUPON, choques, fundida, mecaniza, seccion, tornillo
 from motor_6g72_fundido import CILINDROS, F, FALDON, TORNILLOS_CARTER, cil, dcaja, dpoligono, dprisma, dtrazo, hacia_x, rosca, suave
 from tren_6g72 import barra, une
 
@@ -86,21 +86,6 @@ def colador():
     malla = cil(33.6, 0.8, n=96) - une([mf.Manifold.cube((2.6, 2.6, 3), True).translate((4 * i, 4 * j, 0.4)) for i in range(-8, 9) for j in range(-8, 9) if math.hypot(i, j) < 7.6])
     m += malla.translate((-95, 10, -190.6))
     return {"colador": (m, set())}, [tornillo(8, 0, 0, -4.1, 14, 0).rotate((0, -90, 0)).translate((cx, cy + s * 19, cz)) for s in (-1, 1)]
-
-
-# ---------- tubo de agua del valle ----------
-
-def tubo_agua():
-    """De la bomba a la caja del termostato, detrás, con una junta tórica en cada boca."""
-    yb, zb = BOCA_TUBO
-    x1, x2 = -F + 4, F + 6
-    m = barra(17.2, x1, x2, n=128) - barra(14.9, x1 - 1, x2 + 1, n=128)
-    aros = []
-    for x in (x1 + 7, x2 - 7):
-        m -= barra(20, x - 1.7, x + 1.7) - barra(15.75, x - 3, x + 3)
-        t = mf.CrossSection.circle(0.78, 20).translate((16.54, 0)).revolve(128)
-        aros.append(hacia_x(t.scale((1, 1, 1.7)), 1).translate((x, 0, 0)))
-    return {"tubo_agua": (m.translate((0, yb, zb)), set()), "juntas_tubo": (une(aros).translate((0, yb, zb)), set())}
 
 
 # ---------- tapas de válvulas (ejes de la culata) ----------
@@ -183,14 +168,13 @@ def piezas():
         d, k = f()
         p.update(d)
         t += k
-    p.update(tubo_agua())
     p["tornillos_cubiertas"] = (une(t), set())
     for n, (m, _) in p.items():
         assert m.status() == mf.Error.NoError and m.volume() > 0, n
     return p
 
 
-MATERIAL = {"carter": ("mate", "#23211f", 0.45), "tapon_carter": ("acero", "#a9a69f", 0.3), "colador": ("acero", "#8d8a83", 0.35), "tubo_agua": ("acero", "#8b8983", 0.35), "juntas_tubo": ("goma", "#1a1a1c", 0.6),
+MATERIAL = {"carter": ("mate", "#23211f", 0.45), "tapon_carter": ("acero", "#a9a69f", 0.3), "colador": ("acero", "#8d8a83", 0.35), 
             "junta_tapa": ("goma", "#1a1a1c", 0.6), "junta_tapa_2": ("goma", "#1a1a1c", 0.6), "tapon_aceite": ("mate", "#141414", 0.5), "tornillos_cubiertas": ("acero", "#8d8a83", 0.35)}
 for _n in ("tapa_valvulas", "tapa_valvulas_2"):
     MATERIAL.update({_n: ("acero", "#8f8d88", 0.4), _n + "*": ("mate", "#3c3d40", 0.42)})

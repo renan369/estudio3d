@@ -17,7 +17,7 @@ from skimage.measure import label
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import motor_6g72_fundido as b
-from motor_6g72_fundido import (DRENAJE_R, DRENAJE_Y, JUNTA, RANURAS, SUBIDA, ranura,
+from motor_6g72_fundido import (C30, DRENAJE_R, DRENAJE_Y, JUNTA, RANURAS, SUBIDA, ranura,
                                 CILINDROS, CULATA, DRENAJES, EXTREMOS, GAPS, TY, Molde, cil, dcaja, dpoligono, dprisma,
                                 hacia_x, letras, matriz, perno, rosca, suave)
 
@@ -29,7 +29,9 @@ APOYOS = CILINDROS + (-180.0, 180.0)
 LADOS = {-1: (16.5, 17.3, 18.0, 13.5, 45.5, 106.28), 1: (17.5, 15.3, 16.5, 12.0, 50.5, 105.4)}
 TAQUE = (27.0, 114.0)                      # y, z de la rótula del taqué hidráulico
 GALERIA_Z, CRUCE_X = 82.0, -67.3         # las galerías salen por los tapones Allen de los extremos
-GALERIA_LEVA = (87.0, 90.0)                # y, z de la galería de los apoyos de leva, por la pared exterior (manual, 11E-11)
+GALERIA_LEVA = {-1: (86.4, 91.0), 1: (87.0, 90.0)}                # y, z de la galería de los apoyos de leva, por la pared exterior (manual, 11E-11)
+CARA = (-91.0, 45.0)                       # y, z del centro de la cara de admisión: mira 30° hacia arriba y queda a 30° de la horizontal en el motor (11E-7)
+INYECTOR = (-84.3, 66.4)                   # y, z de la punta, inclinada 45° en la culata
 CONICIDAD, CUMBRERA, ASOMA = 0.3, 14.0, 1.3          # paredes inclinadas de la cámara (foto) y radio del techo: dejan 44 cm3 con válvulas y bujía
 OREJAS = (-33.0, 33.0)                     # y de las dos ventanas del extremo x=181
 # las fotos se midieron con 105 entre cilindros: lo de en medio se estira a 108 y los extremos se quedan
@@ -43,6 +45,16 @@ ESPARRAGOS = [(estira(x), 26, 5) for x in (155, 52, -55, -158)] + [(estira(x), 6
 
 # tornillos de las tapas de leva: M8x40 en los extremos y M6x38 en las centrales (catálogo y pares del manual)
 TORNILLO_TAPA = {True: (8, 1.25, 40), False: (6, 1.0, 38)}
+
+
+def cara(y, z):
+    """Distancia por fuera de la cara de admisión y altura a lo largo de ella."""
+    return -(y - CARA[0]) * C30 + (z - CARA[1]) * 0.5, (y - CARA[0]) * 0.5 + (z - CARA[1]) * C30
+
+
+def en_cara(m):
+    """Lleva a la cara de admisión una pieza con x a lo largo, y hacia arriba y z hacia fuera."""
+    return m.transform(np.array([[1, 0, 0, 0], [0, 0.5, -C30, CARA[0]], [0, C30, 0.5, CARA[1]]]))
 
 
 def asiento(c, sx, l):
@@ -86,7 +98,7 @@ def dbarra(p, a, c, r, canto=None):
 def camino(c, sx, l):
     """Eje del conducto: garganta de la válvula, codo y salida lateral, donde se junta con el de su pareja."""
     a, d = asiento(c, sx, l), eje(l)
-    return [a - d * 4, a + d * 17, (c + sx * 12, l * 47, 31), (c + sx * 10, l * 104, 35 if l < 0 else 29)]
+    return [a - d * 4, a + d * 17] + ([(c + sx * 12, -50, 31.5), (c + sx * 10, CARA[0] - 16 * C30, CARA[1] + 8)] if l < 0 else [(c + sx * 12, 47, 31), (c + sx * 10, 104, 29)])
 
 
 def dconductos(p, extra=0.0, cs=CILINDROS):
@@ -121,11 +133,11 @@ def fundir(paso):
 
     mas(lambda p: dprisma(dpoligono(p[0], p[1], CONTORNO) , p[2], -4, 22, 2), 4)
     redondo = lambda pts, r: lambda u, v: dpoligono(u, v, mf.CrossSection([pts]).offset(-r, mf.JoinType.Miter).to_polygons()[0].tolist()) - r
-    perfil = [(-62, 4), (-62, 40), (-94, 76), (-94, ALTO + 6), (94, ALTO + 6), (94, 76), (62, 40), (62, 4)][::-1]
+    perfil = [(-62, 4), (-62, 40), (-70, 66), (-80, 90), (-94, 114), (-94, ALTO + 6), (94, ALTO + 6), (94, 76), (62, 40), (62, 4)][::-1]
     bombeo = lambda x, z: 1 + 0.006 * (x / 180) ** 2 + 0.006 * ((z - 100) / 50) ** 2  # las paredes de molde nunca son planas
     pared = redondo(perfil, 9)
     mas(lambda p: dprisma(pared(p[1] * bombeo(p[0], p[2]), p[2]), p[0] * (1 + 4e-4 * (p[1] / 60) ** 2 + 4e-4 * (p[2] / 60) ** 2), -183, 183, 5), 8)
-    dentro = [(-88, ALTO + 20), (-88, 82), (-58, 51), (58, 51), (88, 82), (88, ALTO + 20)]
+    dentro = [(-88, ALTO + 20), (-88, 115), (-74.5, 92), (-58, 51), (58, 51), (88, 82), (88, ALTO + 20)]
     pozo = redondo(dentro, 7)
     m.menos(todo, lambda x, y, z: dprisma(pozo(y * bombeo(x, z), z), x, -173, 173, 6), 5)
     # espina central con sus rieles de taqués, pozos de bujía y machones de tornillo
@@ -156,7 +168,7 @@ def fundir(paso):
     for x0 in DRENAJES:
         col(x0, DRENAJE_Y + 2, 12.5, 0, 56)
     for l in (-1, 1):  # nervio de la galería de los apoyos
-        mas(lambda p: dbarra(p, (-181, l * GALERIA_LEVA[0], GALERIA_LEVA[1]), (181, l * GALERIA_LEVA[0], GALERIA_LEVA[1]), 7, 2), 5)
+        mas(lambda p: dbarra(p, (-181, l * GALERIA_LEVA[l][0], GALERIA_LEVA[l][1]), (181, l * GALERIA_LEVA[l][0], GALERIA_LEVA[l][1]), 7 if l > 0 else 5.2, 2), 5)
     # cruce de aceite de lado a lado y subida desde el bloque
     mas(lambda p: dcaja(p, (CRUCE_X, -15, 68), (5.5, 52, 20), 3), 4)
     mas(lambda p: dbarra(p, (*SUBIDA, 0), (CRUCE_X, -60, GALERIA_Z), 6), 5)
@@ -177,13 +189,14 @@ def fundir(paso):
     for y0 in OREJAS:
         mas(lambda p: dcaja(p, (181, y0, 30 if y0 < 0 else 12), (13, 15, 34 if y0 < 0 else 15), 5), 6)
     # carcasa de los conductos y sus bridas
-    m.mas(todo, lambda x, y, z: np.maximum(dconductos((x, y, z), 5.5), np.abs(y) - 88), 6)
+    m.mas(todo, lambda x, y, z: np.maximum(dconductos((x, y, z), 5.5), np.maximum(y - 88, cara(y, z)[0])), 6)
     for c in CILINDROS:
-        for l, zp in ((-1, 34), (1, 30)):
-            brida = lambda p: dprisma(suave(np.hypot(np.maximum(np.abs(p[0] - c) - 11, 0), p[2] - zp) - 21,
-                                            np.hypot(np.abs(p[0] - c) - 38, p[2] - zp - 4) - 10, 14) if l < 0 else
-                                      np.hypot(np.maximum(np.abs(p[0] - c) - 11, 0), p[2] - zp) - 19, l * p[1], 76, 90, 2)
-            mas(brida, 5, ((c - 52, c + 52), (l * 90 - 16, l * 90 + 16) if l > 0 else (-106, -74), (zp - 24, zp + 26)))
+        def brida(p):
+            u, v = cara(p[1], p[2])
+            d = suave(np.hypot(np.maximum(np.abs(p[0] - c) - 11, 0), v) - 21, np.hypot(np.abs(p[0] - c) - 38, v - 4) - 10, 14)
+            return dprisma(suave(d, np.hypot(p[0] - c, v - 20.6) - 11, 6), u, -14, 3, 2)
+        mas(brida, 5, ((c - 52, c + 52), (-110, -58), (12, 86)))
+        mas(lambda p: dprisma(np.hypot(np.maximum(np.abs(p[0] - c) - 11, 0), p[2] - 30) - 19, p[1], 76, 90, 2), 5, ((c - 52, c + 52), (74, 106), (6, 56)))
     for x0, z0, r in ESPARRAGOS:
         mas(lambda p: dbarra(p, (x0, 45, z0 + 4), (x0, 90, z0), r + 5.5, 2), 6)
     for x0 in (137, 51.4, -53.5):  # orejas del lado de admisión
@@ -277,7 +290,7 @@ def cortes(paso):
     caja = lambda a, c: mf.Manifold.cube(tuple(q - p for p, q in zip(a, c))).translate(a)
     q = {n: [] for n in ("planos", "seco", "gases", "agua", "agua_fundida", "aceite", "retorno")}
     q["planos"] += [caja((-260, -160, -40), (260, 160, 0)), caja((-260, -160, ALTO), (260, 160, 200)),
-                    caja((-260, 88, -40), (260, 160, 68)), caja((-260, -160, -40), (260, -88, 68))]
+                    caja((-260, 88, -40), (260, 160, 72)), en_cara(caja((-260, -90, 0), (260, 34, 60)))]
     for sx in (-1, 1):
         q["planos"] += [hacia_x(cil(100, 40), sx).translate((sx * 188, 0, 60)).trim_by_plane((0, 0, 1), 2).trim_by_plane((0, 0, -1), -104)
                         - caja((150, 19, -5), (250, 66, 30)) - caja((150, -45, -5), (250, -8, 30))]  # las orejas sobresalen de la cara fresada
@@ -292,7 +305,8 @@ def cortes(paso):
         q["gases"][-1] = q["gases"][-1].translate((c, 0, 0))
         q["seco"] += [rosca(14, 1.25, 22.6).rotate((180, 0, 0)).translate((c, 0, 13.9)), cil(11, 120).translate((c, 0, 36)), rosca(6, 1, 16).translate((c + 26, 0, ALTO))]
         q["seco"] += [cil(1.6, 14).translate((c + sx * 21, y0, 80)) for sx in (-1, 1) for y0 in (-9, 9)]
-    q["gases"].append(malla_de(paso, dconductos, 70).trim_by_plane((0, 0, 1), 0.5))
+    q["gases"].append(malla_de(paso, dconductos, 76).trim_by_plane((0, 0, 1), 0.5))
+    q["gases"] += [a_lo_largo(cil(6.5, 33), (c, *INYECTOR), (0, 1, -1)) for c in CILINDROS]      # paso del chorro de cada inyector
     for c, sx, l in VALVULAS:
         a, d = asiento(c, sx, l), eje(l)
         q["gases"].append(a_lo_largo(cil(LADOS[l][2] + 0.02, 7.5), a - d * 1.5, d))
@@ -324,7 +338,7 @@ def cortes(paso):
     q["aceite"] += [tubo((*SUBIDA, -3), (CRUCE_X, -60, GALERIA_Z), 2), cil(2, 90).rotate((90, 0, 0)).translate((CRUCE_X, 28, GALERIA_Z))]
     for l in (-1, 1):
         q["aceite"].append(hacia_x(cil(3, 366), 1).translate((-183, l * TAQUE[0], GALERIA_Z)))
-        yl, zl = l * GALERIA_LEVA[0], GALERIA_LEVA[1]
+        yl, zl = l * GALERIA_LEVA[l][0], GALERIA_LEVA[l][1]
         # shortcut: el taladro acaba ciego dentro de la pieza; añadir su tapón si aparece una foto que lo enseñe
         q["aceite"] += [hacia_x(cil(3, 361), 1).translate((-180.5, yl, zl)), tubo((177.5, l * TAQUE[0], GALERIA_Z), (177.5, yl, zl), 2)]
         # sube al apoyo por debajo de la punta del tornillo de la tapa
@@ -344,7 +358,7 @@ def cortes(paso):
     corta = rosca(6, 1, 14)
     q["seco"] += [corta.translate((x0, y0 - np.sign(y0) * 2, ALTO)) for y0, x0 in TAPA]
     q["seco"] += [rosca(2 * r, 1.25, 12).rotate((-90, 0, 0)).translate((x0, 88, z0)) for x0, z0, r in ESPARRAGOS]
-    q["seco"] += [rosca(8, 1.25, 18).rotate((90, 0, 0)).translate((c + sx * 38, -88, 38)) for c in CILINDROS for sx in (-1, 1)]
+    q["seco"] += [en_cara(rosca(8, 1.25, 18).translate((c + sx * 38, 4, 0))) for c in CILINDROS for sx in (-1, 1)]
     q["seco"] += [cil(4.2, 40).translate((x0, -80, 5)) for x0 in (137, 51.4, -53.5)] + [cil(5, 12).translate((x0, y0, -1)) for x0, y0 in ((179, 75), (-105, 76))]
     return q
 

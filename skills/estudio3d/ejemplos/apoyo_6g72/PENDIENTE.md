@@ -17,8 +17,10 @@ Modelo del 6G72 DOHC sin turbo (3000GT SL de 1994, caja manual F5M33). Ejecutar 
 
 ## Pendiente
 
-Hecho en `cubiertas_6g72.py`: cárter, colador, tapas de válvulas y tubo de agua del valle (en `BOCA_TUBO`, z 240,5: el múltiple de admisión tiene que pasar por encima de z 259).
-Lo siguiente, en este orden: múltiple inferior de admisión, pleno con mariposa, múltiples de escape, y caja del termostato en la punta trasera del tubo (x 194). Después, soporte del filtro (las fotos del usuario muestran un brazo inclinado con base plana de 3 tornillos), lengüeta de la polea de escape izquierda, tapas de la correa (3 piezas) y embrague (disco 225, 20 estrías).
+Hecho: `cubiertas_6g72.py` (cárter, colador, tapas de válvulas), `exterior_6g72.py` (admisión, inyección, escapes, agua, encendido, varilla), `remates_6g72.py` (tapas de la correa, embrague) y `completo_6g72.py`, que junta todo y saca los renders. El usuario pidió verlo sin las tapas de plástico: van ocultas (`TAPAS`).
+La cara de admisión de la culata va inclinada 30° (11E-7), y el tubo de agua va a z 187, no a 240.
+Falta: llevar lo nuevo y la culata corregida a los 3D Builds (el usuario solo pidió renders), sensores de árbol y cigüeñal, soportes de motor, alternador, aire y dirección.
+Estimado, sin dato: sitio de la bobina, recorrido de los cables, tirante del pleno, protectores del escape, prensa y diafragma del embrague.
 Fotos del usuario del 28-12-2026: múltiple inferior visto recto desde arriba (6 bocas en fila, 3 y 2 tornillos alternos, un espárrago en cada punta, 4 brazos), escapes de fundición sin turbo (brida de 2 espárragos), caja del termostato y tubo.
 Datos del usuario, de catálogo y sin medir: tornillos de culata M12x1,25 (ya era así en el modelo), polea del cigüeñal 153,4 (puesto), polea lisa de la bomba 70 (puesto; la lámina 11E-60 da 73), pleno con M8, mariposa de 60 con 4 M8, escape con 2 M10, tubo de agua de unos 34 a 35.
 Sin resolver: sitio del filtro y su soporte, estimados. El agujero (-116, 41) del bloque queda sin tornillo.
@@ -27,7 +29,6 @@ La página de girar el motor aún no lleva las poleas ni los árboles corregidos
 ## Estimado, sin dato de fábrica
 
 Espesores del volante y de la tapa del retén, módulo 2,54 de la corona, agua dentro de la culata, taladros de aceite del cigüeñal, contrapesos, curva exacta de leva y profundidad del equilibrado. Perfil del diente de las poleas (HTD 8M). Bulón de 57,15 mm y altura de compresión de 31,5 mm son de pistón JE.
-Falta modelar: cárter, tapas de válvulas, múltiples y embrague.
 
 ## Compendio que pasó el usuario (28-12-2026), sin fuente citada: comprobar cada cota antes de usarla
 

@@ -179,7 +179,6 @@ _foto = lambda u, v: (BOMBA[0] + (229 - u) * 0.585, BOMBA[1] - (v - 186) * 0.585
 SILUETA = [_foto(*k) for k in ((186, 84), (235, 78), (262, 88), (300, 135), (318, 150), (385, 205), (397, 222), (397, 290), (390, 318), (370, 320), (300, 303), (275, 312), (256, 298), (240, 272),
                                (205, 278), (165, 268), (130, 300), (95, 340), (75, 335), (35, 290), (28, 255), (45, 240), (105, 218), (124, 168), (160, 112))]
 MONTAJE = [(y0 + l * a, z0 + h) for l in (1, -1) for y0, z0 in (boca_agua(l),) for a, h in PLACA_AGUA] + [BOMBA_AGUA[4]]   # los cinco tornillos al bloque
-BOCA_TUBO = (-12.0, 240.5)                 # tubo de agua: el soporte del sensor de golpeteo llega a z 222 en el valle, y la bomba tiene ahí su joroba
 CIERRE = [_foto(*k) for k in ((192, 99), (305, 143), (311, 218), (135, 224), (327, 247))]     # tornillos de la propia bomba
 
 
@@ -228,10 +227,8 @@ def bomba_agua():
     plano = mf.Manifold.cube((40, 400, 400)).translate((X - 1.0, -200, 0))
     ty, tz = EJE_TENSOR
     cuerpo = mecaniza(m, hueco + [plano, barra(14.5, -260, 0, ty, tz)] + [barra(4.4, -300, 0, *p, 32) for p in MONTAJE] + [barra(9.4, -260, X - 13, *p, 48) for p in MONTAJE] + [barra(2.6, -300, X - 6, *p, 24) for p in CIERRE])
-    tapa = barra(42.5, X - 5, X - 0.1, yb, zb) + barra(22, X - 0.2, X + 16, yb, zb) - barra(18, X - 10, X + 40, yb, zb)
-    codo = lambda r, x1, x2: mf.Manifold.batch_hull([barra(r, x1, x2, yb, zb + 12), barra(r, x1, x2, *BOCA_TUBO)])    # aspiración: del tubo del valle al rodete
-    tapa += (codo(20.5, X, X + 11) + barra(20.5, X, X + 16, *BOCA_TUBO))
-    tapa -= codo(16.5, X + 2, X + 8.5) + barra(17.35, X + 3.5, X + 30, *BOCA_TUBO) + barra(18, X - 10, X + 8, yb, zb)
+    tapa = barra(42.5, X - 5, X - 0.1, yb, zb) + barra(22, X - 0.2, X + 16, yb, zb) - barra(16.5, X - 10, X + 40, yb, zb)
+    tapa -= barra(17.35, X + 3.5, X + 30, yb, zb)            # aquí entra el tubo de agua del valle
     plana = contorno(lambda y, z: dbomba(y, z) + 1.5, (-135, 135), (62, 262))
     vacio = contorno(lambda y, z: dbomba(y, z) + 9, (-135, 135), (62, 262)) - mf.CrossSection.batch_boolean(
         [mf.CrossSection.circle(rr, 48).translate(p) for p, rr in [(p, 21) for p in bocas] + [(p, 9) for p in MONTAJE] + [((yb, zb), 49)]], mf.OpType.Add)
@@ -366,7 +363,10 @@ def filtro():
     lata = seccion(perfil).revolve(144)
     lata -= une([cil(2.2, 16, n=12).translate((39.4, 0, -77)).rotate((0, 0, 24 * i)) for i in range(15)])
     lata = (lata + perno(20, 1.5, 16, 1.6, -11).rotate((180, 0, 0)).translate((0, 0, 2))).translate((xf, yf, -10))
-    return {"soporte_filtro": soporte, "filtro_aceite": (lata, set())}, [tornillo(8, *p, x0 - 12, 14, x0) for p in TRES]
+    # interruptor de presión de aceite, al costado del brazo
+    sonda = (cil(12, 9, n=6) + cil(11, 9, n=48).translate((0, 0, 9)) + cil(6, 10, n=32).translate((0, 0, 18)) + cil(1.6, 9, n=16).translate((0, 0, 28)) + cil(4.8, 8.1, n=32).translate((0, 0, -8))).rotate((90, 0, 0)).translate((x0 - 16, -146.1, 34))
+    soporte = (soporte[0] - sonda, soporte[1])
+    return {"soporte_filtro": soporte, "sonda_aceite": (sonda, set()), "filtro_aceite": (lata, set())}, [tornillo(8, *p, x0 - 12, 14, x0) for p in TRES]
 
 
 # ---------- polea exterior ----------
@@ -413,7 +413,7 @@ def choques(p, otras=None, tope=2.0):
 
 
 ALUMINIO, FUNDIDO = ("acero", "#b4b2ad", 0.4), ("mate", "#a3a29e", 0.5)
-MATERIAL = {"correa": ("goma", "#1b1a19", 0.7), "rueda_tensor": ("acero", "#9b9993", 0.3), "excentrica": ("acero", "#6d6a65", 0.35), "rueda_guia": ("acero", "#9b9993", 0.3), "vastago_tensor": ("acero", "#d0cfca", 0.2),
+MATERIAL = {"sonda_aceite": ("acero", "#a5946a", 0.4), "correa": ("goma", "#1b1a19", 0.7), "rueda_tensor": ("acero", "#9b9993", 0.3), "excentrica": ("acero", "#6d6a65", 0.35), "rueda_guia": ("acero", "#9b9993", 0.3), "vastago_tensor": ("acero", "#d0cfca", 0.2),
             "rodete_bomba": ("acero", "#8b8983", 0.35), "junta_bomba_agua": ("mate", "#3f4a45", 0.7), "tapa_bomba_agua": ALUMINIO, "tapa_bomba_aceite": ALUMINIO, "rotor_interior": ("acero", "#7a7670", 0.35),
             "rotor_exterior": ("acero", "#6a6761", 0.35), "reten_delantero": ("goma", "#2a1d17", 0.6), "casquillo_ciguenal": ("acero", "#c4c2bc", 0.25), "disco_sensor": ("acero", "#a9a69f", 0.35),
             "filtro_aceite": ("mate", "#e4e2dc", 0.35), "polea_exterior": ("acero", "#3a3835", 0.45), "tapon_alivio": ("acero", "#a08a52", 0.4), "goma_polea": ("goma", "#151413", 0.75), "tornillo_ciguenal": ("acero", "#77746e", 0.35), "tornillos_frente": ("acero", "#8d8a83", 0.35)}

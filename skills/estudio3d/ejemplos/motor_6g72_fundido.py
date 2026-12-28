@@ -455,6 +455,8 @@ def cortes_centro():
         c += [rosca(11, 1.25, 38).rotate((180, 0, 0)).translate((x, y, 0)) for y in TORNILLOS_BANCADA]
     cart, tapa, apoyo, camp = rosca(6, 1, 16).rotate((180, 0, 0)), hacia_x(rosca(8, 1.25, 20), -1), rosca(10, 1.25, 20), hacia_x(rosca(12, 1.25, 10), 1)
     c += [cart.translate((x, y, FALDON)) for x in TORNILLOS_CARTER for y in (-104, 104)]
+    c.append(hacia_x(cil(18.6, F + 170), 1).translate((-170, 0, 187)))     # paso del tubo de agua entre los apoyos del sensor
+    c.append(cil(5.2, 47).rotate((-math.degrees(math.atan2(53, 52)), 0, 0)).translate((128, 93.6, -5.2)))     # guía de la varilla
     c += [cil(r, 22 if r > 5 else 9).translate((x, y, FALDON - 2)) for x, y, r in HUECOS_CARTER]
     corta = hacia_x(rosca(8, 1.25, 12), -1)
     c += [corta.translate((-F, y, z)) for y, z in BOMBA_AGUA[1:5] + [RESALTES[1][:2]] if y and (y, z) != RESALTES[0][:2]] + [corta.translate((-F, y, z)) for y, z in BOMBA_ACEITE]
