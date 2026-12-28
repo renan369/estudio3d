@@ -61,6 +61,11 @@ def barra(r, x1, x2, y=0.0, z=0.0, n=96):
     return hacia_x(cil(r, x2 - x1, n=n), 1).translate((x1, y, z))
 
 
+def en_chaveta(m):
+    """Lleva `m`, centrada en su eje y con z hacia fuera, al asiento de la chaveta de media luna: a 90 grados de la muñequilla 1 (11E-60)."""
+    return m.translate((-F - 51.7, 0, 19)).rotate((cu.GIRO - 120, 0, 0))
+
+
 def ciguenal(paso):
     todo = ((-F - 4, F + 4), (-86, 86), (-86, 86))
     m = molde(paso, *todo)
@@ -135,9 +140,9 @@ def ciguenal(paso):
     crudo = m.malla().simplify(0.04).as_original()
     s = crudo - une(corte)
     # punta: tramo con dos planos para la bomba de aceite, y espiga con chaveta y rosca del tornillo de la polea
-    punta = barra(29.9, BANCADAS[0] - 13, BANCADAS[0] - 9) + barra(21, -F - 26, BANCADAS[0] - 9) + barra(16, -F - 59, -F) + hacia_x(cil(14.8, 1.2, 16), 1).translate((-F - 60.2, 0, 0))
+    punta = barra(29.9, BANCADAS[0] - 13, BANCADAS[0] - 9) + barra(21, -F - 26, BANCADAS[0] - 9) + barra(16, -F - 66.3, -F) + hacia_x(cil(14.8, 1.2, 16), 1).translate((-F - 67.5, 0, 0))
     punta -= une([mf.Manifold.cube((22, 60, 10), True).translate((-F - 15.1, 0, k * 22.5)) for k in (-1, 1)])
-    punta -= mf.Manifold.cube((26, 5, 6)).translate((-F - 57, -2.5, 12.5)) + hacia_x(rosca(14, 1.5, 34), -1).translate((-F - 60.2, 0, 0))
+    punta -= en_chaveta(cil(10.6, 5).translate((0, 0, -2.5)).rotate((90, 0, 0))) + hacia_x(rosca(14, 1.5, 34), -1).translate((-F - 67.5, 0, 0))
     # cola: brida del volante con 8 tornillos, su pasador y el resalte de centrado
     cola = barra(29.9, BANCADAS[3] + 9, F - 7) + barra(44.5, F - 7.4, F + 19) + barra(23, F + 18, F + 21) - barra(18, F + 9, F + 30)
     cola -= une([hacia_x(rosca(10, 1.25, 16), 1).translate((F + 19, 37.5 * math.cos(a), 37.5 * math.sin(a))) for a in np.radians(np.arange(8) * 45 + 16)])

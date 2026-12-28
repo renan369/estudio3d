@@ -401,8 +401,9 @@ def muelle(r, hilo, alto, vueltas, n=20):
     return m
 
 
-# pasador de cada árbol con el cilindro 1 arriba, en grados desde la vertical hacia +y (11E-89): (salida, lado)
-PASADOR = {(-1, 1): -45, (-1, -1): 65, (1, -1): 100, (1, 1): 0}
+# pasador de cada árbol con el cilindro 1 arriba, en grados desde el eje del cilindro hacia +y: con las marcas de las poleas alineadas (11E-60): (salida, lado)
+PASADOR = {(-1, 1): -97.49, (-1, -1): 0.01, (1, -1): 99.45, (1, 1): 1.95}
+PUNTA = {-1: 212.0, 1: 252.0}              # del centro de la culata a la punta: las bancadas van escalonadas 40 mm y las cuatro poleas en el mismo plano (11E-6 y 11E-89)
 MARCA_LEVA = {-1: ("J", "I"), 1: ("K", "E")}   # sin turbo desde 1993: letra del hexágono y letra de las tapas (11E-89)
 
 
@@ -461,13 +462,14 @@ def cilindro(c, salida):
 
 
 def alma(l, salida):
-    """Tramos en bruto del árbol, medidos en la foto: cinturas, hexágono junto a la primera leva y collarín trasero."""
+    """Tramos en bruto del árbol, medidos en la foto: cinturas y hexágono junto a la primera leva. Los dos collarines van detrás en el árbol derecho y delante en el izquierdo (11E-89)."""
+    collar = lambda u, h=1.6: [(r, u + d) for r, d in ((10.8, -h), (16.6, -h), (17, 0.4 - h), (17, h - 0.4), (16.6, h), (10.8, h))]
     onda = lambda u0, u1, r0, r1: [(r0 + (r1 - r0) * (1 - math.cos(math.pi * t)) / 2, u0 + (u1 - u0) * t) for t in np.linspace(0, 1, 9)]
-    p = [(0, -186), (10.8, -186), (10.8, -165.4), (16.6, -165.4), (17, -165), (17, -162.6), (16.6, -162.2), (11.5, -162.2), (10.8, -161.4)]
+    p = [(0, -195.85), (10.8, -195.85)] + collar(-194.55, 1.3) + collar(-163.8) if salida < 0 else [(0, -186), (10.8, -186)]
     p += onda(-159, -151, 10.8, 9.2) + onda(-149, -142, 9.2, 11)
     for u in (-54, 54):
         p += onda(u - 9, u - 1, 11, 9.2) + onda(u + 1, u + 9, 9.2, 11)
-    p += onda(145, 151, 11, 9.3) + onda(152, 167, 9.3, 12.6) + [(12.6, 186), (0, 186)]
+    p += onda(145, 151, 11, 9.3) + (onda(152, 167, 9.3, 12.6) + [(12.6, 186), (0, 186)] if salida < 0 else onda(152, 160, 9.3, 10.8) + collar(163.8) + collar(194.55, 1.3) + [(10.8, 195.85), (0, 195.85)])
     hexa = (mf.Manifold.extrude(mf.CrossSection.circle(12.9, 6), 12) ^ mf.Manifold.batch_hull([cil(12.6, 9), cil(10.9, 12)])).translate((0, 0, 134))
     m = mf.CrossSection([p]).revolve(72) + hexa - letras(MARCA_LEVA[l][0], 6, 2).rotate((90, 0, 0)).rotate((0, 0, 180)).translate((0, 10.77, 140))
     return hacia_x(m.rotate((0, 0, 90 * salida)), salida).as_original()
@@ -509,7 +511,8 @@ def distribucion(salida=-1, giro=None):
         p["balancines"] += [vira(cuerpo + disco(*rod, 2.6, x0 - 7, x0 + 7)), vira(disco(*rod, RODILLO, x0 - 5, x0 + 5) - disco(*rod, 2.7, x0 - 6, x0 + 6))]
         p["taques"].append((cil(5.95, 33).translate((x0, ty, 75)) + mf.Manifold.sphere(5, 24).translate((x0, ty, tz - 3)) + cil(4, 6).translate((x0, ty, 106))))
     for l in (-1, 1):
-        arbol = hacia_x(cil(15, 36.5), salida).translate((salida * 193.5, 0, 0)) + hacia_x(cil(12.95, 2), salida).translate((salida * 192, 0, 0)) + hacia_x(cil(12.95, 14), salida).translate((salida * 179, 0, 0))
+        fin = PUNTA[salida]
+        arbol = hacia_x(cil(15, fin - 193.5), salida).translate((salida * 193.5, 0, 0)) + hacia_x(cil(12.95, 2), salida).translate((salida * 192, 0, 0)) + hacia_x(cil(12.95, 14), salida).translate((salida * 179, 0, 0))
         for x0 in APOYOS:
             arbol += hacia_x(cil(12.95, 21 if abs(x0) < 150 else 24), 1).translate((x0 - (10.5 if abs(x0) < 150 else 12), 0, 0))
         plana, punta = perfil_leva(l, -salida)     # visto de frente el motor gira a derechas, y el árbol con él, a la mitad
@@ -519,8 +522,8 @@ def distribucion(salida=-1, giro=None):
                 # el plano xy del perfil pasa a ser el yz del motor
                 canto = mf.Manifold.batch_hull([mf.Manifold.extrude(leva.offset(-0.6, mf.JoinType.Round), 13), mf.Manifold.extrude(leva, 11.8).translate((0, 0, 0.6))])
                 arbol += canto.transform(np.array([[0, 0, 1, c + sx * VALVULA_X - 6.5], [1, 0, 0, 0], [0, 1, 0, 0]], float))
-        arbol -= hacia_x(rosca(12, 1.25, 24), salida).translate((salida * 230, 0, 0)) + hacia_x(cil(9, 6), salida).translate((salida * 226, 0, 0))
-        arbol += hacia_x(cil(2.4, 14), salida).translate((salida * 222, 0, 11.5)).rotate((-PASADOR[salida, l] - salida * giro / 2, 0, 0))
+        arbol -= hacia_x(rosca(12, 1.25, 24), salida).translate((salida * fin, 0, 0)) + hacia_x(cil(9, 6), salida).translate((salida * (fin - 4), 0, 0))
+        arbol += hacia_x(cil(2, 9.8), salida).translate((salida * (fin - 5.8), 0, 11.5)).rotate((-PASADOR[salida, l] - salida * giro / 2, 0, 0))
         bruto = alma(l, salida).rotate((-salida * giro / 2, 0, 0)).as_original()
         crudos.add(bruto.original_id())
         arbol = arbol.as_original() + bruto
