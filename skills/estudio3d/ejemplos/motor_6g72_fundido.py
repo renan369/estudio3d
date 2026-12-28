@@ -353,6 +353,20 @@ def perno(d, paso_, fondo, hasta, desde=-4):
     return rosca(d - 0.3, paso_, fondo).trim_by_plane((0, 0, 1), hasta).trim_by_plane((0, 0, -1), -desde)
 
 
+TRAZOS = {"1": [[(1.5, 8), (3, 10), (3, 0)]], "2": [[(0, 8), (1, 10), (5, 10), (6, 8), (6, 6.5), (0, 0), (6, 0)]], "3": [[(0, 10), (6, 10), (2.8, 6), (6, 4), (5.5, 1), (3, 0), (0, 1.5)]],
+          "4": [[(4.5, 0), (4.5, 10), (0, 3), (6, 3)]], "5": [[(6, 10), (0.5, 10), (0, 5.5), (4.5, 6), (6, 3), (4.5, 0), (0, 0.5)]], "7": [[(0, 10), (6, 10), (2, 0)]],
+          "I": [[(1, 0), (5, 0)], [(3, 0), (3, 10)], [(1, 10), (5, 10)]], "E": [[(6, 0), (0, 0), (0, 10), (6, 10)], [(0, 5), (5, 5)]],
+          "J": [[(2, 10), (6, 10)], [(4.5, 10), (4.5, 1.5), (3, 0), (1, 0.3), (0, 2.5)]], "K": [[(0, 0), (0, 10)], [(6, 10), (0, 4.5)], [(2, 6), (6, 0)]]}
+
+
+def letras(texto, alto, fondo):
+    """Marca estampada: el texto centrado en el origen y leído desde +z, con `fondo` de espesor hacia +z."""
+    r = [mf.CrossSection.batch_hull([mf.CrossSection.circle(0.75, 8).translate((x + 9 * i, y)) for x, y in par])
+         for i, t in enumerate(texto) for linea in TRAZOS[t] for par in zip(linea, linea[1:])]
+    t = mf.CrossSection.batch_boolean(r, mf.OpType.Add).translate((-(9 * len(texto) - 3) / 2, -5))
+    return mf.Manifold.extrude(t.scale((alto / 10, alto / 10)), fondo)
+
+
 def matriz(l):
     return np.array([[l, 0, 0, CENTRO - l * DESFASE], [0, l * C30, l * S30, 0], [0, -S30, C30, 0]])
 
@@ -552,7 +566,7 @@ def tornillos_soporte():
     for l in (1, -1):
         for x in (-37, 37):
             t = mf.Manifold.extrude(mf.CrossSection.circle(7.5, 6), 6).translate((0, 0, 207)) + cil(8.6, 1.8).translate((0, 0, 205.2)) + \
-                cil(3.3, 22).translate((0, 0, 184))
+                cil(3.3, 22).translate((0, 0, 184)) - letras("7", 6.5, 2).translate((0, 0, 212.5))
             s.append(t.translate((x, -73, 0)).transform(matriz(l)))
     return mf.Manifold.batch_boolean(s, mf.OpType.Add)
 
@@ -646,7 +660,7 @@ VISTAS = {"circuitos": (-0.7, -0.75, 0.55), "corte": (-0.25, -1.0, 0.25), "foto1
 
 
 def escena(partes, tono="#3f3b38", mancha="#64391f", propio=None, relieve=0.55):
-    """`propio`: material de cada pieza que no es de fundición, como (tipo, color, rugosidad)."""
+    """`propio`: material de cada pieza que no es del bloque, como (tipo, color, rugosidad); con "pieza*", el de sus caras en bruto."""
     import bpy
     import estudio3d as e
     from motor_6g72 import suavizar
@@ -665,10 +679,9 @@ def escena(partes, tono="#3f3b38", mancha="#64391f", propio=None, relieve=0.55):
         d.from_pydata((v / 1000).tolist(), [], c.tolist())
         o = bpy.data.objects.new(n, d)
         bpy.context.collection.objects.link(o)
-        for mat in ([propio[n]] if n in propio else [fresado, fundido]):
+        for mat in ([propio[n], propio.get(n + "*", propio[n])] if n in propio else [fresado, fundido]):
             d.materials.append(mat)
-        if n not in propio:
-            d.polygons.foreach_set("material_index", es_crudo.astype(np.int32))
+        d.polygons.foreach_set("material_index", es_crudo.astype(np.int32))
         d.shade_smooth()
         d.set_sharp_from_angle(angle=math.radians(26))
         objetos[n] = o

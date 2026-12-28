@@ -4,7 +4,7 @@ Uso: python tren_6g72.py [carpeta] [muestras] [paso_mm] [vistas...]   vistas: tr
 Ejes, los del motor: x hacia la caja de cambios, z arriba, origen en el centro del cigüeñal.
 Del manual: carrera 76, biela de 141, bulón de 22, apoyos de 60, muñequillas de 50 y casquillos axiales en el apoyo n.º 3.
 Medido en los cortes 11E-6 y 11E-7: brazos, contrapesos, falda del pistón, tornillos de biela y largo de la punta.
-De las fotos: brida trasera, planos de la bomba de aceite y forma de los brazos. Estimado: cabeza del pistón y ancho de los contrapesos.
+De las fotos: brida trasera, planos de la bomba de aceite, forma y bisel de los brazos y radios de los apoyos. Estimado: cabeza del pistón y ancho de los contrapesos.
 """
 import math
 import sys
@@ -64,8 +64,15 @@ def ciguenal(paso):
     todo = ((-F - 4, F + 4), (-86, 86), (-86, 86))
     m = molde(paso, *todo)
 
-    def disco(plano, x1, x2, k=3.0, canto=2.5):
-        m.mas(((x1, x2), *todo[1:]), lambda x, y, z: dprisma(plano(y, z), x, x1, x2, canto), k)
+    def disco(plano, x1, x2, k=3.0, canto=1.4, bisel=None):
+        """`bisel`: (dirección, tope, x de partida, sentido) del corte a 45 grados que aligera la punta del brazo."""
+        def f(x, y, z):
+            d = dprisma(plano(y, z), x, x1, x2, canto)
+            if bisel is None:
+                return d
+            (uy, uz), tope, x0, s = bisel
+            return np.maximum(d, (y * uy + z * uz + (x - x0) * s - tope) * 0.7071)
+        m.mas(((x1, x2), *todo[1:]), f, k)
 
     def brazo(pies, r, contrapeso):
         """Alma del apoyo a cada muñequilla de `pies`; el contrapeso va enfrente de ellas."""
@@ -83,22 +90,43 @@ def ciguenal(paso):
         return f
     for x in BANCADAS:
         disco(lambda y, z: np.hypot(y, z) - MUNON / 2 - 1.5, max(x - 14, -F + 4), min(x + 14, F - 4), canto=0.5)
-    corte, e = [], mf.Manifold.sphere(2.5, 20)
+    corte, e, bruto = [], mf.Manifold.sphere(2.5, 20), []
+
+    def apoyo_en(x, r, h, y=0.0, z=0.0):
+        """Rectifica un apoyo de semiancho `h`: radio en los dos cantos y resalte pulido en las caras de los brazos."""
+        a, cara, h = np.linspace(0, math.pi / 2, 7), h, h + 0.25
+        radio = [(r + 1.3 - 1.3 * math.sin(t), h - 1.3 + 1.3 * math.cos(t)) for t in a]           # de la cara al apoyo
+        perfil = [(0, -h - 1)] + [(p, -q) for p, q in [(r + 1.3, h + 1)] + radio] + [(p, q) for p, q in radio[::-1] + [(r + 1.3, h + 1)]] + [(0, h + 1)]
+        queda = hacia_x(mf.CrossSection([perfil]).revolve(128), 1).translate((x, y, z))
+        bruto.append(barra(130, x - cara, x + cara, y, z).as_original())
+        corte.extend([bruto[-1] - queda, barra(r + 5.5, x - h, x + h, y, z, 128) - queda])
+
+    def boca(p, q, centro, r):
+        """Avellanado donde el taladro p-q sale por el apoyo de radio r."""
+        p, q, c = np.array(p, float), np.array(q, float), np.array((0, *centro), float)
+        t = np.linspace(0, 1, 2000)[:, None]
+        v = p + (q - p) * t
+        d = np.hypot(*(v - c)[:, 1:].T)
+        corte.append(mf.Manifold.sphere(4.2, 28).translate(tuple(v[np.argmin(np.abs(d - r) + 100 * (np.arange(2000) > 1000 if r > 28 else np.arange(2000) < 1000))] * (1, 1, 1))))
     for i, c in enumerate(CILINDROS):
         medio, p, q = CENTRO + c, codo(2 * i + 1, 1), codo(2 * i + 2, -1)
         disco(brazo([p, q], 30, True), medio - 10, medio + 10)
         for l, u in ((1, p), (-1, q)):        # la bancada +1 va adelantada: su muñequilla queda hacia -x
             x0, extremo = medio - l * DESFASE, i == (0 if l > 0 else 2)
-            a, z_ = medio - l * 30, medio - l * (51.5 if extremo else 42.2)
-            disco(brazo([u], 33, extremo), *sorted((a, z_)))
+            a, z_ = medio - l * 30, medio - l * (50.9 if extremo else 42.2)
+            disco(brazo([u], 33, extremo), *sorted((a, z_)), bisel=((u[0] / MANIVELA, u[1] / MANIVELA), 73, a, -l))
             disco(lambda y, z: np.hypot(y - u[0], z - u[1]) - MUNEQUILLA - 1.5, x0 - 12, x0 + 12, canto=0.5)
-            corte.append(barra(130, x0 - 10.3, x0 + 10.3, *u) - barra(MUNEQUILLA, x0 - 12, x0 + 12, *u))
+            apoyo_en(x0, MUNEQUILLA, 10.3, *u)
             # el aceite pasa del apoyo a la muñequilla por un taladro inclinado
             apoyo, uy, uz = BANCADAS[i + (l < 0)], u[0] / MANIVELA, u[1] / MANIVELA
-            corte.append(mf.Manifold.batch_hull([e.translate((apoyo, -uy * 34, -uz * 34)), e.translate((x0, u[0] + uy * 28, u[1] + uz * 28))]))
-    corte += [barra(130, x - 12.05, x + 12.05) - barra(MUNON / 2 - 0.03, x - 13, x + 13) for x in BANCADAS]
+            p1, p2 = (apoyo, -uy * 34, -uz * 34), (x0, u[0] + uy * 28, u[1] + uz * 28)
+            corte.append(mf.Manifold.batch_hull([e.translate(p1), e.translate(p2)]))
+            boca(p1, p2, (0, 0), 31.5)
+            boca(p1, p2, u, 26.5)
+    for x in BANCADAS:
+        apoyo_en(x, MUNON / 2 - 0.03, 12.05)
     crudo = m.malla().simplify(0.04).as_original()
-    s = crudo - une(corte).as_original()
+    s = crudo - une(corte)
     # punta: tramo con dos planos para la bomba de aceite, y espiga con chaveta y rosca del tornillo de la polea
     punta = barra(29.9, BANCADAS[0] - 13, BANCADAS[0] - 9) + barra(21, -F - 26, BANCADAS[0] - 9) + barra(16, -F - 59, -F) + hacia_x(cil(14.8, 1.2, 16), 1).translate((-F - 60.2, 0, 0))
     punta -= une([mf.Manifold.cube((22, 60, 10), True).translate((-F - 15.1, 0, k * 22.5)) for k in (-1, 1)])
@@ -109,7 +137,7 @@ def ciguenal(paso):
     cola += hacia_x(cil(4, 9), 1).translate((F + 15, 37.5 * math.cos(math.radians(-6)), 37.5 * math.sin(math.radians(-6))))
     t = sorted((s + (punta + cola).as_original()).decompose(), key=lambda k: -k.volume())
     assert sum(k.volume() for k in t[1:]) < 5, f"material suelto en el cigüeñal: {[round(k.volume()) for k in t[1:]]}"
-    return t[0], {crudo.original_id()}
+    return t[0], {crudo.original_id(), *(k.original_id() for k in bruto)}
 
 
 def marca72():
@@ -206,7 +234,7 @@ def comprobar(p, fijas):
 
 
 ACERO, NEGRO = ("acero", "#c4c2bc", 0.25), ("acero", "#3a3632", 0.45)
-MATERIAL = {"pistones": ("acero", "#b9b9b6", 0.38), "segmentos": ("acero", "#55524e", 0.35), "bulones": ACERO, "cojinetes_biela": ACERO, "tornillos_biela": NEGRO}
+MATERIAL = {"ciguenal": ACERO, "ciguenal*": ("mate", "#3b3835", 0.55), "pistones": ("acero", "#b9b9b6", 0.38), "segmentos": ("acero", "#55524e", 0.35), "bulones": ACERO, "cojinetes_biela": ACERO, "tornillos_biela": NEGRO}
 
 
 def main(carpeta="salida/tren_6g72", muestras=64, paso=1.0, *vistas):

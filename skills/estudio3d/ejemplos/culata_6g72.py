@@ -18,7 +18,7 @@ from skimage.measure import label
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import motor_6g72_fundido as b
 from motor_6g72_fundido import (CILINDROS, CULATA, DRENAJES, EXTREMOS, GAPS, TY, Molde, cil, dcaja, dpoligono, dprisma,
-                                hacia_x, matriz, perno, rosca, suave)
+                                hacia_x, letras, matriz, perno, rosca, suave)
 
 ALTO, LEVA_Y, ANGULO, VALVULA_X = 132.0, 64.0, math.radians(28), 19.5
 SA, CA, TA = math.sin(ANGULO), math.cos(ANGULO), math.tan(ANGULO)
@@ -402,9 +402,28 @@ def muelle(r, hilo, alto, vueltas, n=20):
     return m
 
 
+# pasador de cada árbol con el cilindro 1 arriba, en grados desde la vertical hacia +y (11E-89): (salida, lado)
+PASADOR = {(-1, 1): -45, (-1, -1): 65, (1, -1): 100, (1, 1): 0}
+MARCA_LEVA = {-1: ("J", "I"), 1: ("K", "E")}   # sin turbo desde 1993: letra del hexágono y letra de las tapas (11E-89)
+
+
+def alma(l, salida):
+    """Tramos en bruto del árbol, medidos en la foto: cinturas, hexágono junto a la primera leva y collarín trasero."""
+    onda = lambda u0, u1, r0, r1: [(r0 + (r1 - r0) * (1 - math.cos(math.pi * t)) / 2, u0 + (u1 - u0) * t) for t in np.linspace(0, 1, 9)]
+    p = [(0, -186), (10.8, -186), (10.8, -165.4), (16.6, -165.4), (17, -165), (17, -162.6), (16.6, -162.2), (11.5, -162.2), (10.8, -161.4)]
+    p += onda(-159, -151, 10.8, 9.2) + onda(-149, -142, 9.2, 11)
+    for u in (-54, 54):
+        p += onda(u - 9, u - 1, 11, 9.2) + onda(u + 1, u + 9, 9.2, 11)
+    p += onda(145, 151, 11, 9.3) + onda(152, 167, 9.3, 12.6) + [(12.6, 186), (0, 186)]
+    hexa = (mf.Manifold.extrude(mf.CrossSection.circle(12.9, 6), 12) ^ mf.Manifold.batch_hull([cil(12.6, 9), cil(10.9, 12)])).translate((0, 0, 134))
+    m = mf.CrossSection([p]).revolve(72) + hexa - letras(MARCA_LEVA[l][0], 6, 2).rotate((90, 0, 0)).rotate((0, 0, 180)).translate((0, 10.77, 140))
+    return hacia_x(m.rotate((0, 0, 90 * salida)), salida).as_original()
+
+
 def distribucion(salida=-1):
     """`salida`: extremo (-1 o 1) por el que asoman los árboles hacia las poleas; el otro lleva tapas ciegas."""
     p = {n: [] for n in ("retenes", "valvulas", "asientos", "guias", "muelles", "platillos", "taques", "balancines", "arboles", "tapas_leva", "tornillos", "tornillos_culata", "esparragos", "tapones", "pasadores")}
+    crudos = set()
     for c, sx, l in VALVULAS:
         a, d = asiento(c, sx, l), eje(l)
         _, rc, rs, rp, lg, lv = LADOS[l]
@@ -433,7 +452,7 @@ def distribucion(salida=-1):
         p["balancines"] += [cuerpo + disco(*rod, 2.6, x0 - 7, x0 + 7), disco(*rod, 7.95, x0 - 5, x0 + 5) - disco(*rod, 2.7, x0 - 6, x0 + 6)]
         p["taques"].append((cil(5.95, 33).translate((x0, ty, 75)) + mf.Manifold.sphere(5, 24).translate((x0, ty, tz - 3)) + cil(4, 6).translate((x0, ty, 106))))
     for l in (-1, 1):
-        arbol = hacia_x(cil(10.5, 372), 1).translate((-186, 0, 0)) + hacia_x(cil(15, 36.5), salida).translate((salida * 193.5, 0, 0)) + hacia_x(cil(12.95, 2), salida).translate((salida * 192, 0, 0)) + hacia_x(cil(12.95, 14), salida).translate((salida * 179, 0, 0))
+        arbol = hacia_x(cil(15, 36.5), salida).translate((salida * 193.5, 0, 0)) + hacia_x(cil(12.95, 2), salida).translate((salida * 192, 0, 0)) + hacia_x(cil(12.95, 14), salida).translate((salida * 179, 0, 0))
         for x0 in APOYOS:
             arbol += hacia_x(cil(12.95, 21 if abs(x0) < 150 else 24), 1).translate((x0 - (10.5 if abs(x0) < 150 else 12), 0, 0))
         for i, c in enumerate(CILINDROS):  # leva de 34,91: base de 26 y punta de radio 5
@@ -441,9 +460,13 @@ def distribucion(salida=-1):
             leva = mf.CrossSection.batch_hull([mf.CrossSection.circle(13, 72), mf.CrossSection.circle(5, 32).translate((16.91 * math.cos(hacia), 16.91 * math.sin(hacia)))])
             for sx in (-1, 1):
                 # el plano xy del perfil pasa a ser el yz del motor
-                arbol += mf.Manifold.extrude(leva, 10).transform(np.array([[0, 0, 1, c + sx * VALVULA_X - 5], [1, 0, 0, 0], [0, 1, 0, 0]], float))
+                canto = mf.Manifold.batch_hull([mf.Manifold.extrude(leva.offset(-0.6, mf.JoinType.Round), 13), mf.Manifold.extrude(leva, 11.8).translate((0, 0, 0.6))])
+                arbol += canto.transform(np.array([[0, 0, 1, c + sx * VALVULA_X - 6.5], [1, 0, 0, 0], [0, 1, 0, 0]], float))
         arbol -= hacia_x(rosca(12, 1.25, 24), salida).translate((salida * 230, 0, 0)) + hacia_x(cil(9, 6), salida).translate((salida * 226, 0, 0))
-        arbol += hacia_x(cil(2.4, 14), salida).translate((salida * 222, 0, 11.5))
+        arbol += hacia_x(cil(2.4, 14), salida).translate((salida * 222, 0, 11.5)).rotate((-PASADOR[salida, l], 0, 0))
+        bruto = alma(l, salida)
+        crudos.add(bruto.original_id())
+        arbol = arbol.as_original() + bruto
         p["retenes"] += [hacia_x(cil(18.95, 8) - cil(15.1, 20).translate((0, 0, -5)), salida).translate((salida * 196, l * LEVA_Y, ALTO)),
                          hacia_x(cil(18.95, 7) - cil(15, 3).translate((0, 0, 5.8)), -salida).translate((-salida * 198, l * LEVA_Y, ALTO))]
         p["arboles"].append(arbol.translate((0, l * LEVA_Y, ALTO)))
@@ -452,19 +475,25 @@ def distribucion(salida=-1):
             w = 12 if fin else 9.5
             d, h, largo = TORNILLO_TAPA[fin]
             alto = 23.5 if fin else 19.5
-            perfil = mf.CrossSection([[(-26.5, 0), (26.5, 0), (26.5, 11), (11.5, 11), (9.5, alto), (-9.5, alto), (-11.5, 11), (-26.5, 11)]])
-            t = mf.Manifold.extrude(perfil, 2 * w).transform(np.array([[0, 0, 1, -w], [1, 0, 0, 0], [0, 1, 0, 0]], float))
-            t -= cil(5, 2, n=3).rotate((0, 0, 90 - 90 * salida)).translate((0, 0, alto - 1.2))  # la flecha que apunta a las poleas
+            perfil = mf.CrossSection([[(-26.5, -3), (26.5, -3), (26.5, 11), (11.5, 11), (9.5, alto), (-9.5, alto), (-11.5, 11), (-26.5, 11)]])
+            redondo = [(1 - math.sin(a), 1 - math.cos(a)) for a in np.linspace(0, math.pi / 2, 5)]     # cantos de fundición
+            t = mf.Manifold.batch_boolean([mf.Manifold.extrude(perfil.offset(-d_, mf.JoinType.Miter), 2 * (w - h_)).translate((0, 0, h_)) for h_, d_ in redondo], mf.OpType.Add)
+            t = t.transform(np.array([[0, 0, 1, -w], [1, 0, 0, 0], [0, 1, 0, 0]], float))
             if fin:
                 t += hacia_x(cil(alto, 17), np.sign(x0)).translate((np.sign(x0) * 10, 0, 0))
             t = t.trim_by_plane((0, 0, 1), 0.05) - hacia_x(cil(13.03, 60), 1).translate((-30, 0, 0))
             if fin:
                 t -= hacia_x(cil(19, 20), np.sign(x0)).translate((np.sign(x0) * 13, 0, 0))
             t -= mf.Manifold.batch_boolean([cil(9.6, 30).translate((0, dy, 11)) for dy in (-20, 20)] + [cil(d / 2 + 0.3, 60).translate((0, dy, -20)) for dy in (-20, 20)], mf.OpType.Add)
+            numero = 1 + sorted(APOYOS, reverse=salida > 0).index(x0)      # la 1 es la de las poleas; solo la 2, la 3 y la 4 llevan flecha
+            t += letras(MARCA_LEVA[l][1] + str(numero), 5, 1.3).rotate((0, 0, -90 * salida)).translate((-np.sign(x0) * 5 if fin else -salida * 4, 0, alto - 0.5))
+            if not fin:
+                t += cil(3.4, 1.5, 2.8, n=3).rotate((0, 0, 90 - 90 * salida)).translate((salida * 4.5, 0, alto - 0.5))
             p["tapas_leva"].append(t.translate((x0, l * LEVA_Y, ALTO)))
             for dy in (-20, 20):
                 k = mf.Manifold.extrude(mf.CrossSection.circle(7 if fin else 5.7, 6), 6).translate((0, 0, 1.6)) + cil(8.8 if fin else 7.2, 1.7) + \
                     cil(d / 2 - 0.1 - 0.54 * h, 15.2).translate((0, 0, -15.1)) + perno(d, h, largo - 9, 11.05 - largo).translate((0, 0, -11.05))
+                k -= letras("7", 6.5 if fin else 5.5, 2).rotate((0, 0, 37 * x0 + 50 * dy)).translate((0, 0, 7.1))   # clase 7, legible en las fotos
                 p["tornillos"].append(k.translate((x0, l * LEVA_Y + dy, ALTO + 11.05)))
     hexa = mf.Manifold.extrude(mf.CrossSection.circle(5.8, 6), 20)
     for x0 in GAPS + EXTREMOS:
@@ -477,11 +506,11 @@ def distribucion(salida=-1):
         p["tapones"].append((cil(13, 2.6) + cil(9, 10).translate((0, 0, -9.5)) - hexa.translate((0, 0, -5))).translate((x0, 0, 70.05)))
     for x0, y0 in ((179, 75), (-105, 76)):
         p["pasadores"].append(cil(4.95, 15).translate((x0, y0, -5)))
-    return {n: mf.Manifold.batch_boolean(v, mf.OpType.Add) for n, v in p.items()}
+    return {n: (mf.Manifold.batch_boolean(v, mf.OpType.Add), crudos if n == "arboles" else set()) for n, v in p.items()}
 
 
 def piezas(paso=1.3, salida=-1):
-    p = {"culata": culata(paso), **{n: (m, set()) for n, m in distribucion(salida).items()}}
+    p = {"culata": culata(paso), **distribucion(salida)}
     malos = [(n, round((p["culata"][0] ^ m).volume())) for n, (m, _) in p.items() if n != "culata" and (p["culata"][0] ^ m).volume() > 30]
     sueltas = list(p)[1:]
     malos += [(a, c, round((p[a][0] ^ p[c][0]).volume())) for i, a in enumerate(sueltas) for c in sueltas[i + 1:] if (p[a][0] ^ p[c][0]).volume() > 30]
@@ -493,7 +522,7 @@ VISTAS = {"marcas": (1.0, 0.15, 0.25), "arriba": (-0.62, -0.02, 1.0), "extremo":
           "abajo": (-0.25, 0.0, 1.0), "circuitos": (-0.7, -0.75, 0.55), "sola": (-0.62, -0.5, 1.0)}
 ACERO, NEGRO, OSCURO, LATON = ("acero", "#c4c2bc", 0.28), ("acero", "#3a3632", 0.45), ("acero", "#6d6257", 0.42), ("laton", "#a5946a", 0.45)
 MATERIAL = {"retenes": ("goma", "#17171a", 0.6), "valvulas": ("acero", "#a19c94", 0.35), "asientos": ACERO, "guias": LATON, "muelles": NEGRO, "platillos": NEGRO, "taques": ACERO, "balancines": OSCURO,
-            "arboles": ACERO, "tapas_leva": ("acero", "#8f8f8b", 0.6), "tornillos": NEGRO, "tornillos_culata": NEGRO, "esparragos": OSCURO, "tapones": LATON, "pasadores": ACERO}
+            "arboles": ACERO, "arboles*": ("mate", "#2e2b29", 0.5), "tapas_leva": ("acero", "#857d74", 0.55), "tornillos": NEGRO, "tornillos_culata": NEGRO, "esparragos": OSCURO, "tapones": LATON, "pasadores": ACERO}
 
 
 def main(carpeta="salida/culata_6g72", muestras=128, paso=1.3, *vistas):
@@ -530,7 +559,7 @@ def motor(carpeta="salida/culata_6g72", muestras=64, paso=1.3):
             m = montar(m, l)
             assert (m ^ hierro).volume() < 60, f"{n} choca con el bloque"
             partes[f"{n}_{l}"] = (m, crudos)
-            propio.update({f"{n}_{l}": MATERIAL[n]} if n in MATERIAL else {})
+            propio.update({f"{n}_{l}{k}": MATERIAL[n + k] for k in ("", "*") if n + k in MATERIAL})
     b.VISTAS.update(motor=(-1.0, -0.8, 0.6))
     b.renderizar(b.escena(partes, tono="#a9a9a6", mancha="#8f8d88", relieve=0.22, propio=propio), carpeta, int(muestras), ["motor"])
 
