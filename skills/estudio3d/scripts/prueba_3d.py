@@ -73,6 +73,13 @@ with tempfile.TemporaryDirectory() as t:
     e.render(t / "g.png", 2, arcilla=True)
     assert (t / "m.png").read_bytes() != (t / "g.png").read_bytes()
     assert bpy.context.view_layer.material_override is None
+    # el árbol de luces solo se enciende si hay mallas que brillan o muchas luces
+    e.nueva()
+    e.esfera("o", mat=e.material("mate"))
+    e.estudio()
+    assert not e._muchas_luces()
+    e.esfera("foco", .1, e.material("luz"))
+    assert e._muchas_luces()
     # el cielo físico y sol() deben alumbrar desde el mismo lado
     lados = []
     for luz in (lambda: e.cielo_real(20, 90), lambda: e.sol(20, 90)):
