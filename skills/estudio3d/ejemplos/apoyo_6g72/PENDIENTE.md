@@ -93,3 +93,12 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Tornillos de culata: M12 confirmado (Stealth316, MD065959, 12x102). El modelo ya medía 101,95 bajo la cabeza.
 - Junta de culata: sin dato de fábrica; hay repuestos de 1,02 y 1,30. Se queda en 1,2 porque da 9,98:1 (manual, 10,0).
 - Sin dato publicado, según el usuario: arandelas axiales, conductos de aceite, rotores, rodete de la bomba de agua, grosor del volante. El usuario habla de volante de 7 tornillos; el modelo lleva 8, sin aclarar.
+
+## Séptima tanda: «matriz completa» (28-12-2026), sin cambios en el modelo
+
+- Coinciden con el manual y con el modelo: V de 60, cilindro 91,1, carrera 76, bloque 210,5, biela 141, muñones 60 y 50, muñón de leva 26, leva 34,91.
+- No son de este motor (manual 11E-14 a 16, DOHC): culata 120 (son 132), válvulas 112,30/114,11 (son 106,28/105,40), vástago 6,0 (6,6), muelle 51,0/44,2 (46,4/37,9).
+- Correa de 187 dientes: no. Continental TB195 y Gates T195 son de 257, 32 mm y 2056 mm.
+- Volante de 7 tornillos: no. La foto del cigüeñal con la chapa del automático enseña 8.
+- Arandelas axiales, rotores, rodete, galerías, volante y plato vienen marcados como «calculado»: no se cambia una estimación por otra. ACL 2T1149 y King TW247AM son las arandelas; ninguna ficha encontrada da medidas.
+- Medidas de foro (TurboDodge, versión del motor sin aclarar, página no accesible): ancho 584 y alto 610 entre tapas de válvulas; el modelo da unos 544 y 579. Si son del DOHC, a las tapas les faltan unos 3,5 cm de alto. Falta medir una real.
