@@ -18,12 +18,12 @@ import estudio3d as e
 # PUBLICADO (manual de taller)
 DIAMETRO, CARRERA, CULATA, MUNON = 91.1, 76.0, 210.5, 60.0
 # MEDIDO en los cortes a escala del manual (11E-6 y 11E-7), con el diámetro de 91,1 como regla, y en las fotos
-PASO, DESFASE, CENTRO = 108.0, 20.0, -2.0  # entre cilindros; adelanto de cada bancada; centro de los apoyos respecto al del bloque
+PASO, DESFASE, CENTRO = 108.0, 20.0, -1.0  # entre cilindros; adelanto de cada bancada; centro de los apoyos respecto al del bloque
 TY = 43.0                            # tornillos de culata a ±TY del eje de los cilindros (fotos)
 COJINETE = MUNON + 4                 # alojamiento = muñón + casquillos
 LARGO, FALDON = 376.0, -58.0         # total; plano del cárter
 BANCADAS = tuple(CENTRO + x for x in (-171.5, -54, 54, 171.5))  # apoyos del cigüeñal: los extremos van más separados
-HUECOS = tuple(PASO * k for k in (-1.5, -0.5, 0.5, 1.5))        # columnas de tornillos de culata, en el marco de la bancada
+HUECOS = (-157.5, -PASO / 2, PASO / 2, 157.5)                   # columnas de tornillos de culata, en el marco de la bancada (fotos y dibujo de la junta)
 CILINDROS = (-PASO, 0.0, PASO)
 DRENAJES = (-68.0, 40.0)             # retorno de aceite, en los lóbulos exteriores
 LOBULOS = [(x, 63, 11) for x in DRENAJES] + [(-54, -61, 9), (54, -56, 12), (162, -52, 14), (-162, -52, 12)]

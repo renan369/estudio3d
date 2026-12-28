@@ -224,7 +224,7 @@ def main(carpeta="salida/tren_6g72", muestras=64, paso=1.0, *vistas):
             fijas = b.piezas(1.3)
             comprobar(partes, fijas)
             todas.update(fijas)
-            propio["bloque"] = ("mate", "#4a4541", 0.6)
+            propio.update({k: ("mate", "#4a4541", 0.6) for k in ("bloque", "bancada", "soporte_sensor")})
         if v == "abierto":
             import culata_6g72 as c
             for n, (m, crudos) in c.piezas(1.4, -1).items():

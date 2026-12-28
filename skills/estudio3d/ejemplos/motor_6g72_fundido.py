@@ -24,7 +24,7 @@ FALDON = -9.5                              # plano del cárter, del corte 11E-7
 TORNILLOS_CARTER = (-164, -79, 7, 91, 167)
 HUECOS_CARTER = [(-56, -82, 4.5), (52, -82, 4.5), (-56, 81, 4.5), (52, 81, 4.5), (-121, -114, 7), (143, -112, 7), (150, 114, 7)]  # x, y, radio
 C30, S30 = math.cos(math.radians(30)), 0.5
-DRENAJES, GAPS, EXTREMOS = (-68.0, 41.0, 153.0), HUECOS[1:3], HUECOS[::3]
+DRENAJES, GAPS, EXTREMOS = (-68.0, 41.0, 150.0), HUECOS[1:3], HUECOS[::3]
 AXIAL = 42.0                               # radio de las arandelas axiales del apoyo n.º 3 (estimado)
 ASIENTO = 51.5                             # semiancho del asiento de cada sombrerete
 # resaltes laterales por lado: x, z, radio, hasta |y|, radio del agujero
@@ -461,6 +461,8 @@ def cortes():
 
 def comprobar_circuitos(q):
     """Cada circuito es una sola cavidad (el agua, una por bancada) y queda pared entre circuitos, cilindros y roscas."""
+    pared = F - max(abs(CENTRO - l * DESFASE + l * x) for l in (1, -1) for x in EXTREMOS) - 8.5
+    assert pared > 0.9, f"los casquillos guía de culata quedan a {pared:.1f} mm de la cara"
     j = {n: mf.Manifold.batch_boolean(v, mf.OpType.Add) for n, v in q.items()}
     j["agua"] += j.pop("agua_fundida")
     for n, partes in (("aceite", 1), ("agua", 2)):
