@@ -77,3 +77,10 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Estimado: fondo y grosores, perfil de los soportes, roscas M8 del tirante.
 - Del usuario, sin confirmar: junta de culata MD199239 (92 mm, 1,30 mm), juego de juntas MD997641, junta de tapa de válvulas MD186786, polea tensora de distribución MD169592, polea guía MD156604, tapón de vaciado MD050316, soporte del alternador MD169048, alternador MD197470, compresor MB946629, soporte de dirección MB636738, radiador MB605455 o MB924242, cárter MD166157 (del turbo).
 - Los balancines entran hasta 1,5 mm en el dibujo del aceite a presión; ya pasaba antes y no afecta a las piezas.
+
+## Quinta tanda: detalles pequeños
+
+- Pieza nueva: soporte delantero del motor (`soporte_delantero`, `esparragos_soporte`). Placa a z = 195 y tres espárragos hasta z = 257, de cruzar dos fotos (error de 14 a 25 mm); las patas hasta el bloque son estimadas.
+- Polea del compresor en copa con el embrague al fondo, rodillos de cara escalonada, polea del alternador más honda, interruptor de presión en la bomba de dirección, enchufes y cable de las bobinas.
+- La página y el visor llevan más triángulos en lo que se ve por fuera (12 y 15 MB).
+- Falta de las fotos: protector de calor en codo con su chapa pequeña y enchufe gris del sensor del cigüeñal (va en la tapa, que el usuario quitó).

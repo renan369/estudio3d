@@ -8,7 +8,9 @@ rotor_alternador|Alternador, rotor y polea|A|#77736c
 correa_alternador|Correa del alternador y del aire|R|#1f2022
 soporte_alternador|Soporte del alternador y del compresor|A|#3c3f43
 compresor_aire|Compresor del aire acondicionado|L|#b3b2ad
-polea_compresor|Polea y embrague del compresor|A|#4a4b4d
+polea_compresor|Polea y embrague del compresor|A|#8b8778
+soporte_delantero|Soporte delantero del motor|A|#3c3f43
+esparragos_soporte|Espárragos del soporte delantero|A|#b9a878
 polea_loca|Rodillo de la correa del alternador|A|#3a3835
 polea_tensora|Polea tensora de la correa del alternador|A|#3a3835
 soporte_tensora|Soporte de la polea tensora|A|#3c3f43
@@ -61,7 +63,7 @@ gomas_motor|Gomas de los soportes|R|#1f2022
 postes_banco|Postes del banco|A|#2d5f8a
 tablero_banco|Tablero del banco|M|#b98f5e
 tornillos_banco|Tornillos del banco y accesorios|A|#c9c6be'''
-hecho={'soporte_alternador','soporte_tensora','soporte_direccion','placa_arranque','aspa_leva','pletina_transistor','tubos_escape','patas_filtro','soportes_motor','postes_banco','tablero_banco'}
+hecho={'soporte_alternador','soporte_delantero','soporte_tensora','soporte_direccion','placa_arranque','aspa_leva','pletina_transistor','tubos_escape','patas_filtro','soportes_motor','postes_banco','tablero_banco'}
 P=e.piezas(); L=[]
 for f in T.split('\n'):
     n,t,mm,c=f.split('|'); k=P.pop(n).as_original().simplify(.03).to_mesh(); b.guardar_stl(S/f'{n}.stl',k.vert_properties[:,:3],k.tri_verts); L.append([n,t,mm,c,'made by machine' if n in hecho else 'bought'])

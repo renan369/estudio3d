@@ -15,5 +15,7 @@ elif modo=='frente':
     print(g.num_tri()); mas,menos=[c.montar(q,1) for q in c.machones_tirante()]; k=(g+mas-menos).as_original(); print('trozos',[round(q.volume()) for q in k.decompose()]); k=k.to_mesh(); b.guardar_stl(S/'culata.stl',k.vert_properties[:,:3],k.tri_verts); print('culata',g.num_tri(),len(k.tri_verts))
 elif modo=='serv':
     P=el.servicios()[0]; [sale(n,P[n],16000) for n in ('mazo','cable_positivo')]
+elif modo=='alt':
+    P=el.alternador()[0]; sale('rotor_alternador',P['rotor_alternador'],16000)
 elif modo=='elec':
     P=el.piezas(); [sale(n,P[n],16000) for n in P if n!='panal_radiador']

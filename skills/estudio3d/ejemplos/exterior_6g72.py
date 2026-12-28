@@ -595,7 +595,9 @@ def encendido():
     # cada bobina asoma por su ventana del soporte y lleva dos torres; debajo, el enchufe
     tres = [-28 + 56 * j for j in range(3)]
     en = lambda m: cu.montar(m, 1)
-    bobina = une([mf.Manifold.cube((10, 44, 44), True).translate((212.5, y0, 106)) + mf.Manifold.cube((12, 50, 60), True).translate((222.2, y0, 112)) + mf.Manifold.cube((14, 15, 16), True).translate((226, y0 + 6, 76)) for y0 in tres])
+    bobina = une([mf.Manifold.cube((10, 44, 44), True).translate((212.5, y0, 106)) + mf.Manifold.cube((12, 50, 60), True).translate((222.2, y0, 112)) for y0 in tres])
+    bobina += une([cil(7, 8, n=48).translate((x + 3, y0 + 14, 81)) + cil(8.6, 14.1, n=48).translate((x + 3, y0 + 14, 67)) + mf.Manifold.cube((6, 22, 10), True).translate((x - 5, y0 + 4, 88)) for x, _ in TORRES[:1] for y0 in tres])      # enchufe redondo bajo la torre
+    bobina += une([barra(4.2, 228, 231, y0, z0, 32) for y0 in tres for z0 in (88.5, 136)])      # tornillos de cada bobina
     bobina += une([cil(9, 92, 8.4, 48).translate((x, y0, 88)) + mf.Manifold.sphere(9, 48).translate((x, y0, 88)) for x, y0 in TORRES])
     funda = torneado([(8.75, 158), (11, 158), (11, 184), (9.5, 192), (6, 200), (0, 200), (0, 180.2), (8.75, 180.2)], 48)
     funda = une([funda.translate((x, y0, 0)) for x, y0 in TORRES])
@@ -607,6 +609,11 @@ def encendido():
     placa += une([barra(9, 188.05, 215.9, *p) for p in apoyo]) - une([barra(4.4, 180, 240, *p, 32) for p in apoyo])
     t = [en(hacia_x(tor(8, 27.9, 11), 1).translate((188, *p))) for p in apoyo]
     bobina -= une([barra(11, 215.9, 260, *p) + barra(9.05, 180, 215.95, *p) for p in apoyo]) + placa
+    # cables de los tres enchufes hasta el conector cuadrado que cuelga a un lado
+    xc = TORRES[0][0]
+    for k, y0 in enumerate(tres):
+        cables.append(en(manguera([(xc + 5, y0 + 14, 69), (xc + 6, y0 + 16, 61), (xc + 13, y0 + 26, 57 - 4 * k), (xc + 14, y0 + 44, 57 - 5 * k), (xc + 12, 112, 60 - 5 * k), (xc + 8, 126, 60 - 5 * k)], 2.2, 12, 6)))
+    bobina += mf.Manifold.cube((16, 26, 20), True).translate((xc + 8, 136, 55)) + mf.Manifold.cube((20, 5, 24), True).translate((xc + 8, 128, 55)) - mf.Manifold.cube((12, 16, 16), True).translate((xc + 8, 145, 55))
     bobina, funda, placa = en(bobina), en(funda - bobina), en(placa)
     goma = une(goma)
     return {"bujias": (une(metal), set()), "loza_bujias": (une(loza), set()), "capuchones": (goma + funda, set()), "cables_bujia": (une(cables) - goma - funda - bobina, set()), "bobina": (bobina, set()), "soporte_bobina": (placa, set())}, t

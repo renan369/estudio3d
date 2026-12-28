@@ -59,7 +59,9 @@ def acanalada(r, y, z, x1, x2, n, eje=8.5):
 
 def lisa(r, y, z, x1, x2):
     """Rueda lisa que empuja el lomo de la correa, con su rodamiento."""
-    return barra(r, x1, x2, y, z) - barra(r - 4, x1 - 1, x1 + 7, y, z) - barra(r - 4, x2 - 7, x2 + 1, y, z) + barra(14, x1 + 2, x2 - 2, y, z, 64) - barra(5.05, x1 - 5, x2 + 5, y, z, 40)
+    h = x2 - x1
+    perfil = [(5.05, h - 2), (5.05, 1), (15, 1), (15.5, 3), (18.5, 3), (19, 1.5), (23, 1.5), (25.5, 4), (26, 8), (r - 10, 8), (r - 5, 1.2), (r - 4, 0), (r - 0.8, 0), (r, 0.8), (r, h - 0.8), (r - 0.8, h), (r - 4, h), (r - 9, h - 8), (24, h - 8), (22, h - 2)]
+    return hacia_x(torneado(perfil, 128), 1).translate((x1, y, z))
 
 
 def cinta(ruedas, x1, x2, g=3.6):
@@ -101,7 +103,7 @@ def alternador():
         c -= barra(5.2, -300, -100, *o, 40)
     c += caja(-158, -146, y + 16, y + 50, z - 16, z + 16) + barra(4, -146.1, -134, y + 33, z, 32)      # regulador, conector y borne B+
     # rotor con la polea en forma de copa y la tuerca dentro
-    rot = acanalada(R_ALT, y, z, -293.5, -271.5, 6, 5) - barra(23, -300, -281, y, z) + barra(8.5, -290, -158, y, z, 48) + barra(14, -271.6, -262.1, y, z, 48) + en_x(disco(y, z, 13, 6), -289, -280.9)
+    rot = acanalada(R_ALT, y, z, -293.5, -271.5, 6, 5) - barra(24.5, -300, -277, y, z) + barra(8.5, -290, -158, y, z, 48) + barra(14, -271.6, -262.1, y, z, 48) + en_x(disco(y, z, 13, 6), -288, -276.9) + barra(16, -279, -276.9, y, z, 64)
     rot += barra(48, -232, -190, y, z) + barra(46, -241, -239, y, z) + une([mf.Manifold.cube((6, 3, 18), True).translate((-243.5, 0, 36)).rotate((a, 0, 0)).translate((0, y, z)) for a in range(0, 360, 36)])
     correa = cinta([(0, 0, R_CIG, 1), (*TENSORA, -1), (*COMPRESOR, 1), (*ALT, R_ALT, 1), (*LOCA, -1)], -293.2, -271.8)
     # compresor: cuerpo con costillas, cabeza, cuatro patas y sus dos tomas de gas
@@ -112,18 +114,21 @@ def alternador():
     comp += caja(-126, -98, yc - 26, yc + 32, zc + 40, zc + 61, 4)            # las dos tomas de gas, juntas detrás, con un tornillo en medio
     comp -= une([cil(rt, 30, n=40).translate((-112, yc + d, zc + 48)) for d, rt in ((-13, 7), (19, 9))])
     comp += cil(4, 10, n=32).translate((-112, yc + 3, zc + 60)) + mf.Manifold.extrude(mf.CrossSection.circle(6.5, 6), 4).translate((-112, yc + 3, zc + 61))
+    comp += barra(63, -268, -244, yc, zc) - barra(59.5, -269, -247, yc, zc) - une([cil(3.5, 12, n=24).translate((-256, 0, 55)).rotate((a, 0, 0)).translate((0, yc, zc)) for a in range(0, 360, 30)]) + barra(24, -268, -246, yc, zc)      # campana del embrague magnético
     comp -= barra(8.6, -300, -230, yc, zc, 48) + une([cil(4.3, 60, n=32).rotate((-90, 0, 0)).translate((x, 140, zp)) + cil(9, 40, n=40).rotate((-90, 0, 0)).translate((x, 183.05, zp)) for x, zp in patas])
-    pc = acanalada(rc, yc, zc, -293.5, -271.5, 6, 25) + barra(rc - 6, -299.5, -296, yc, zc) + barra(14, -303, -299.45, yc, zc, 64) + barra(8.5, -300, -232, yc, zc, 48)      # polea y plato del embrague magnético
-    pc += barra(rc - 8, -296.05, -293, yc, zc) - barra(40, -297, -290, yc, zc) + une([barra(3.5, -301, -299.45, yc + 34 * math.cos(a), zc + 34 * math.sin(a), 24) for a in np.radians((90, 210, 330))])
+    # polea: copa honda, con el plato del embrague magnético al fondo, tres remaches y la tuerca
+    pc = acanalada(rc, yc, zc, -293.5, -271.5, 6, 5) - barra(rc - 6.5, -300, -276.5, yc, zc) + barra(8.5, -285, -232, yc, zc, 48)
+    pc += barra(46, -281.5, -278, yc, zc) - barra(39, -282, -279.5, yc, zc) + barra(16, -284, -276, yc, zc, 64) + en_x(disco(yc, zc, 9.8, 6), -289, -283.9)
+    pc += une([en_x(mf.CrossSection.batch_hull([disco(yc + 12 * math.cos(a), zc + 12 * math.sin(a), 7), disco(yc + 34 * math.cos(a), zc + 34 * math.sin(a), 6)]), -282, -279) + barra(4, -284, -276, yc + 34 * math.cos(a), zc + 34 * math.sin(a), 24) for a in np.radians((90, 210, 330))])
     # soporte: placa a los dos machones del costado, brazo al frente y hoja con el rodillo y las dos orejas del alternador
     P1, P2 = (-168, 16, 125.1), (-121, 24, 123.1)
     sop = [caja(x - 11, x + 11, cara, 137, z0 - 11, z0 + 11, 6) for x, z0, cara in (P1, P2)] + [caja(-187, -108, 131, 137, -66, 56, 6)] + [cil(10, 12, n=48).rotate((-90, 0, 0)).translate((x, 131, zp)) for x, zp in patas]
-    sop.append(en_x(mf.CrossSection.batch_hull([disco(142, 47, 8), disco(142, 38, 8)]) + mf.CrossSection.batch_hull([disco(142, 47, 8), disco(190, 86, 10)]), -187, -175))
+    sop.append(en_x(mf.CrossSection.batch_hull([disco(142, 47, 8), disco(142, 38, 8)]) + mf.CrossSection.batch_hull([disco(142, 47, 8), disco(190, 86, 10), disco(186, 60, 9)]), -187, -175))
     sop.append(barra(10, -187, -175, 190, 86))
     # hoja de delante: brazo por encima del alternador hasta su oreja de arriba, rodillo y oreja de abajo
     hoja = [(arriba, (278, 212)), ((278, 212), (232, 172)), ((232, 172), (171, 162)), ((171, 162), (158, 121)), ((158, 121), LOCA[:2]), (LOCA[:2], (190, 86)), ((190, 86), (225, 72)), ((225, 72), abajo)]
     sop += [en_x(mf.CrossSection.batch_hull([disco(*a, 12), disco(*k, 12)]), -269, -257.05) for a, k in hoja] + [barra(12, -270.5, -257.05, *LOCA[:2]), barra(10, -257.1, -186.9, 190, 86)]
-    sop = une(sop) - barra(5.2, -300, -230, *abajo, 40) - barra(5.2, -300, -230, *arriba, 40) - barra(5, -300, -240, *LOCA[:2], 40)
+    sop = une(sop) - barra(5.2, -300, -230, *abajo, 40) - barra(5.2, -300, -230, *arriba, 40) - barra(5, -300, -240, *LOCA[:2], 40) - barra(5.05, -300, -240, 171, 162, 40) - barra(5.05, -300, -240, 158, 121, 40)
     sop -= une([caja(x - 11, x + 11, 143.02, 200, zp - 14, zp + 14, 1) for x, zp in patas])
     sop -= une([cil(5.2, 60, n=40).rotate((-90, 0, 0)).translate((x, 100, z0)) + cil(11, 25, n=48).rotate((-90, 0, 0)).translate((x, 136.99, z0)) for x, z0, _ in (P1, P2)] + [cil(4, 40, n=32).rotate((-90, 0, 0)).translate((x, 120, zp)) for x, zp in patas])
     # soporte de la tensora: placa sobre el soporte del filtro, con su ranura de ajuste
@@ -133,11 +138,26 @@ def alternador():
     st -= en_x(mf.CrossSection.batch_hull([disco(yt, zt - 6, 5.1), disco(yt, zt + 6, 5.1)]), -280, -260) + barra(4.1, -280, -230, 126, 40, 32) + barra(4.1, -280, -230, 156, 40, 32)
     st -= frente.filtro()[0]["soporte_filtro"][0]
     t = [tornillo_lateral(1, x, z0, cara, 137 - cara) for x, z0, cara in (P1, P2)] + [largo_perno(x, zp, 131, 183.1) for x, zp in patas]
-    t += [barra(4.9, -302, -245 if q_ is LOCA else -267.6, *q_[:2], 40) + en_x(disco(*q_[:2], 9.8, 6), -302, -294) for q_ in (LOCA, TENSORA)]
+    t += [barra(4.9, -302, -245 if q_ is LOCA else -267.6, *q_[:2], 40) + en_x(disco(*q_[:2], 9.8, 6), -301.5, -294.5) + barra(12, -294.5, -292.55, *q_[:2]) for q_ in (LOCA, TENSORA)]
     t += [barra(3.9, -275, -246.3, a, 40, 32) + en_x(disco(a, 40, 7.4, 6), -277, -271.55) for a in (126, 156)]
     t += [barra(5, -277, -230, *o, 40) + en_x(disco(*o, 9.8, 6), -277, -269.05) + en_x(disco(*o, 9.8, 6) - disco(*o, 5.05), -239.9, -232) for o in (abajo, arriba)]
     return {"alternador": c, "rotor_alternador": rot, "correa_alternador": correa, "soporte_alternador": sop, "compresor_aire": comp, "polea_compresor": pc,
             "polea_loca": lisa(LOCA[2], *LOCA[:2], -293.5, -271.5), "polea_tensora": lisa(TENSORA[2], *TENSORA[:2], -293.5, -271.55), "soporte_tensora": st}, t
+
+
+def soporte_delantero():
+    """Soporte delantero del motor: placa horizontal con tres espárragos, delante de la correa. Placa y espárragos, de cruzar dos fotos; cómo llega al bloque, estimado."""
+    pies = [(-284, 194), (-283, 124), (-261, 148)]
+    placa = caja(-296, -250.5, 108, 206, 187, 195, 5)
+    cara = en_x(mf.CrossSection.batch_hull([disco(118, 184, 8), disco(196, 184, 8), disco(171, 162, 12), disco(158, 121, 12)]) + mf.CrossSection.batch_hull([disco(118, 184, 8), disco(150, 92, 13), disco(158, 121, 12), disco(171, 162, 12)])
+                + mf.CrossSection.batch_hull([disco(150, 92, 13), disco(190, 86, 10)]) + mf.CrossSection.batch_hull([disco(190, 86, 10), disco(186, 60, 9)]), -257, -250.5)
+    nervio = mf.Manifold.extrude(mf.CrossSection([[(-292, 187.5), (-256, 187.5), (-256, 150), (-262, 150)]]), 7).rotate((90, 0, 0)).translate((0, 125, 0))
+    m = placa + cara + nervio + barra(9, -250.6, -187.05, 186, 60)
+    m -= une([barra(r, -320, -180, *p, 40) for p, r in (((171, 162), 5.05), ((158, 121), 5.05), (LOCA[:2], 5.05), ((190, 86), 10.05))]) + une([cil(6, 40, n=48).translate((x, y, 170)) + cil(10.8, 10, n=48).translate((x, y, 176.98)) for x, y in pies])
+    esparragos = une([cil(5.95, 70, n=48).translate((x, y, 187)) + mf.Manifold.extrude(mf.CrossSection.circle(10.4, 6), 9).translate((x, y, 177.9)) for x, y in pies])
+    esparragos += mf.Manifold.extrude(mf.CrossSection.circle(10.4, 6), 11).translate((-284, 194, 250))      # la tuerca que quedó puesta en la foto
+    t = [barra(4.95, -c, -250.6, *p, 40) + en_x(disco(*p, 9.8, 6), -c, -269.05) for p, c in (((171, 162), 277), ((158, 121), 271.2))]      # el de abajo, de cabeza baja: queda detrás del rodillo
+    return {"soporte_delantero": m, "esparragos_soporte": esparragos}, t
 
 
 def direccion():
@@ -150,6 +170,7 @@ def direccion():
     bomba = barra(33, -236, -196, y, z) + barra(38, -196, -166, y, z) + barra(20, -246, -236, y, z) + une([barra(36, x, x + 3, y, z) for x in (-230, -220, -210)])
     bomba += barra(15, -214, -160, y - 14, z + 36) + barra(17, -182, -160, y - 14, z + 36) + en_x(disco(y - 14, z + 36, 13, 6), -160.05, -150)
     bomba += cil(11, 26, n=48).translate((-216, y + 12, z + 26)) + cil(8, 40, n=48).translate((-216, y + 12, z + 26)) - cil(5.5, 40, n=40).translate((-216, y + 12, z + 40))
+    bomba += mf.Manifold.extrude(mf.CrossSection.circle(8.5, 6), 9).translate((-172, y - 14, z + 51)) + cil(6, 14, n=48).translate((-172, y - 14, z + 59)) + caja(-181, -163, y - 21, y - 7, z + 67, z + 84, 3)      # interruptor de presión con su enchufe
     bomba -= barra(7.6, -260, -200, y, z, 48)
     # polea de copa: el plato va al fondo, con sus agujeros y la tuerca dentro
     polea = barra(r - 6, -252, -249, y, z) + acanalada(r, y, z, x1, x2, 4, r - 6.05) + barra(r + 2.9, -252, -249, y, z)
@@ -381,7 +402,7 @@ def banco():
     return {"soportes_motor": une(brazos), "gomas_motor": une(gomas), "postes_banco": une(postes), "tablero_banco": caja(-450, 660, -510, 570, TABLA - 18, TABLA, 20)}, t
 
 
-GRUPOS = {"alternador": alternador, "direccion": direccion, "arranque": arranque, "sensores": sensores, "tubos_escape": tubos_escape, "aire": aire, "radiador": radiador, "servicios": servicios, "banco": banco}
+GRUPOS = {"alternador": alternador, "soporte_delantero": soporte_delantero, "direccion": direccion, "arranque": arranque, "sensores": sensores, "tubos_escape": tubos_escape, "aire": aire, "radiador": radiador, "servicios": servicios, "banco": banco}
 
 
 def piezas(*solo):
