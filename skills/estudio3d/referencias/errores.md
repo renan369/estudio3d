@@ -44,3 +44,4 @@ Leer antes de cambiar los scripts o de medir una foto. Al arreglar un error, añ
 | La correa saltaba hacia atrás una vez por diente | se mezclaba el final del paso con el comienzo, no con el siguiente | La última posición es un paso entero; lo encontró `choques` |
 | Una correa tardaba 35 s en hacerse | restar dos contornos de cientos de puntos, y `extrude` buscando caras que unir | Cara con el hueco puesto y `Solid.extrude` |
 | En la silla exportada, unas piezas llevaban la imagen de otras, aunque las medidas daban bien | al borrar una capa UV, Blender sigue usando la vieja | `update_tag()` después; probar con varias piezas y **mirar** el archivo ya importado |
+| En `chasis_3000gt.py`, una chapa cerrada salía abierta en un solo punto | el fin de la vuelta era `a + (b - a)`, a 1e-14 del principio, y el triangulador hacía dos vértices | Copiar el extremo exacto en `_densa`; lo encontró la comprobación de malla abierta de `carroceria_3000gt.py` |

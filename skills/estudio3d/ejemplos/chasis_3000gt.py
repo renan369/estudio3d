@@ -94,6 +94,7 @@ def _densa(p, paso):
     for a, b in zip(p[:-1], p[1:]):
         k = max(1, int(np.ceil(np.linalg.norm(b - a) / paso)))
         s.append(a + (b - a) * np.arange(1, k + 1)[:, None] / k)
+        s[-1][-1] = b      # exacto: si el principio y el fin de una vuelta difieren en 1e-14, la malla se abre ahí
     return np.concatenate(s)
 
 
@@ -436,7 +437,7 @@ ARCO_EX = np.array([(1742, 120), (1744, 230), (1752, 300), (1775, 365), (1815, 4
 
 def y_aleta(x, zb):
     """Ancho de la aleta trasera en su borde bajo."""
-    return float(S(x, [1600, 1750, 2050, 2400, 2650, 2800], [840, 872, 900, 904, 903, 889])) - 50 * np.clip((500 - zb) / 330, 0, 1) * float(I(x, [2400, 2550], [1, .2])) - 6
+    return float(S(x, [1600, 1750, 2050, 2400, 2650, 2800], [840, 872, 900, 904, 903, 889])) - 50 * np.clip((500 - zb) / 330, 0, 1) * float(I(x, [1750, 2050, 2400, 2550], [.3, 1, 1, .2])) - 6
 
 
 def pasos_de_rueda():
@@ -836,7 +837,7 @@ ZQ = ([1600, 1700, 2350, 2530, 2620, 2800], [800, 806, 826, 834, 820, 814])
 
 
 def aletas():
-    bajo_x = np.r_[1602, 1670, 1737, ARCO_EX[1:, 0], 2660, 2800]
+    bajo_x = np.r_[1640, 1688, 1737, ARCO_EX[1:, 0], 2660, 2800]
     bajo_z = np.r_[190, 190, 190, ARCO_EX[1:, 1], 400, 442]
     # el final del arco sube hasta la línea baja del costado trasero
     bajo_z = np.where((bajo_x > 2500), np.maximum(bajo_z, I(bajo_x, [2500, 2560, 2660, 2800], [455, 425, 432, 442])), bajo_z)
@@ -853,7 +854,7 @@ def aletas():
         z = np.r_[(zb + z[0]) / 2, z]
         y = np.interp(z, plano[:, 1], plano[:, 0]) * (1 - k) + k * np.r_[(yb + 3 * w) / 4 + 2, w - np.array([0, 8, 17, 29, 47, 72, 110, 50 + .55 * (w - yt), w - yt])]
         s.append([(x, yb - 16, zb + 1), (x, yb, zb)] + [(x, a, b) for a, b in zip(y, z)])
-    for l, ag in (("izq.", []), ("der.", [rr(1088, 181, 160, 140, 20)])):   # la boca de combustible va a la derecha (3-66 y manual de servicio, 42-23); sitio y tamaño medidos en una foto lateral con teleobjetivo
+    for l, ag in (("izq.", []), ("der.", [rr(1049, 181, 160, 140, 20)])):   # la boca de combustible va a la derecha (3-66 y manual de servicio, 42-23); sitio y tamaño medidos en una foto lateral con teleobjetivo
         perfil(f"Aleta trasera {l}", s, ag, r=12, grupo="exterior", paso=50, lado=None if ag else "izq")
     # caja de la boca de combustible, desde el borde real de su hueco (pieza 11 de la lámina 1-17)
     *_, boca = bordes_de_agujero("Aleta trasera der.", (2643, 890, 585), 125)
@@ -864,13 +865,18 @@ def aletas():
     perfil("Caja de la boca de combustible", [c + (boca - c) * (k, 1, k) - (0, h, 0) for k, h in ((1.09, 3), (.98, 5), (.9, 40))] + cuello, r=.01, cerrada=True, suave=False, grupo="refuerzo", paso=40)
     PIEZAS["perfil"] = s[0], s[-1]
     q0 = np.array(s[0][1:])
+    # la chapa de delante va pegada al pilar y sube de golpe en la junta de la puerta, medida en la foto lateral
+    junta = lambda z: S(z, [100, 183, 200, 280, 311, 433, 470, 543, 617, 678, 739, 800], [1440, 1469, 1493, 1530, 1538, 1578, 1594, 1614, 1631, 1637, 1628, 1609])
     def delante(x, z):
-        ini = I(z, [112, 180, 300, 480, 650, 800], [1450, 1448, 1497, 1553, 1578, 1580])
-        t = np.clip((x - ini) / (1602 - ini), 0, 1)
+        t = np.clip((x - junta(z)) / 9, 0, 1)
         pega = y_cara(z) + 3
-        return np.c_[x, pega + (np.interp(z, q0[:, 2], q0[:, 1]) - pega) * t ** .8, z]
-    panel("Aleta trasera, parte delantera", [(1452, 112), (1738, 112), (1738, 192), (1602, 192), (1602, 798), (1580, 798), (1578, 650), (1553, 480), (1497, 300), (1448, 180)],
-          delante, espejo=True, grupo="exterior", paso=40)
+        return np.c_[x, pega + (np.interp(z, q0[:, 2], q0[:, 1]) - pega) * t * t * (3 - 2 * t), z]
+    zj = np.linspace(116, 796, 24)
+    panel("Aleta trasera, parte delantera", [(1452, 112), (1738, 112), (1738, 192), (1640, 192), (1640, 798), (1580, 798), (1578, 650), (1553, 480), (1497, 300), (1448, 180)],
+          delante, espejo=True, grupo="exterior", paso=40, lineas=[[(min(junta(z) + d, 1639.5), z) for z in zj] for d in (0, 3, 6, 9)])
+    # extensión inferior (pieza 28 de la lámina 1-4): cierra por debajo, detrás de la rueda
+    perfil("Extensión inferior de la aleta", [[(x, y_aleta(x, zb) + 1, zb + 14), (x, y_aleta(x, zb) - 2, zb - 2), (x, 800, zb - 14), (x, I(x, [2590, 2795], [762, 712]), 398), (x, I(x, [2590, 2795], [760, 710]), 414)]
+           for x in (2590, 2660, 2730, 2796) for zb in [float(I(x, [2500, 2560, 2660, 2800], [455, 425, 432, 442]))]], r=6, espejo=True, grupo="lateral", paso=40, agujeros=[circ(d, 60, 9) for d in (45, 160)], nervios=[(rr(103, 62, 60, 24), 4)])
     # pilar trasero, a los lados del portón
     est = [(1600, 1092, 1052, 540), (1700, 1072, 1024, 546), (1850, 1044, 984, 556), (2000, 1000, 934, 572), (2150, 942, 880, 592), (2270, 884, 842, 612), (2390, 828, 812, 622)]
     perfil("Pilar trasero", [[(x, y - 44, t - 20), (x, y - 26, t - 18), (x, y - 14, t), (x, y + 8, t - 4), (x, y + 26 + (t - b) * .35, b), (x, y - 18, b - 6)] for x, t, b, y in est], cerrada=True, r=8,
@@ -957,7 +963,14 @@ def cola():
         fondo = np.minimum(fondo, f(y, z)[:, 0] - 2)
         d = np.clip(_dist(np.c_[y, z], orilla) / 75, 0, 1)
         return np.c_[2801 + (fondo - 2801) * np.sqrt(d * (2 - d)), y, z]
-    panel("Caja del piloto trasero", [(692, 440)] + orilla.tolist() + [(584, 752), (580, 700), (596, 518)], g, espejo=True, grupo="exterior", paso=26,
+    # filas de puntos paralelas a la orilla: sin ellas el canto redondo sale con facetas
+    borde = [(692, 440)] + orilla.tolist() + [(584, 752), (580, 700), (596, 518)]
+    q = _densa(orilla, 24)
+    n = np.gradient(q, axis=0)[:, ::-1] * (1, -1)
+    n /= np.linalg.norm(n, axis=1)[:, None]
+    n *= 1 if dentro((q + n * 9)[len(q) // 2:][:1], borde)[0] else -1
+    filas = [r[dentro(r, borde) & (_dist(r, orilla) > k * .93)] for k in (4, 11, 21, 34, 50) for r in [q + n * k]]
+    panel("Caja del piloto trasero", borde, g, espejo=True, grupo="exterior", paso=26, lineas=filas,
           agujeros=[rr(735, 640, 80, 90, 24), circ(660, 600, 14), circ(655, 700, 4.3), circ(800, 560, 14)], nervios=[(rr(735, 530, 120, 36, 14), 6)])
     panel("Costado del maletero, cierre", [(2795, 390), (2948, 390), (2925, 440), (2795, 440)], lambda x, z: np.c_[x, 690 + 0 * x, z], espejo=True, grupo="lateral")
 
@@ -1046,7 +1059,7 @@ def soldaduras():
     suelda("aletas", "Aleta trasera, parte delantera", 9, [(1462, 122), (1728, 122), (1728, 182)], a="tal cual")
     for l in ("der.", "izq."):
         suelda("aletas", f"Aleta trasera {l}", 15, 8, 0, 1748, 2590)
-        suelda("aletas", f"Aleta trasera {l}", 15, -6, 0, 1612, 2380)
+        suelda("aletas", f"Aleta trasera {l}", 15, -6, 0, 1650, 2380)
         suelda("aletas", f"Aleta trasera {l}", 11, [(-7, 40), (-7, -12)])
     # paso de rueda trasero (3-84): el derecho lleva más
     for l, a, b, x1, x2 in (("izq.", 24, 13, 2600, 2560), ("der.", 28, 15, 2822, 2500)):
@@ -1200,14 +1213,18 @@ def escena():
     return e, objs
 
 
+def exporta(sal, nombre):
+    """Diseño de 3D Builds (`project/`), .glb y .blend con todas las piezas."""
+    sal.mkdir(parents=True, exist_ok=True)
+    e, objs = escena()
+    import builds3d
+    builds3d.llevar(sal / "project", objs, "Chasis 3000GT SL 1994", "stamp")
+    e.exportar_juego(sal / f"{nombre}.glb", list(objs.values()), max_triangulos=200_000, texturas=0)
+    e.guardar(sal / f"{nombre}.blend")
+
+
 if __name__ == "__main__":
     todo()
     assert comprobar() <= 5, "algún agujero de control no está donde dice el manual"
     if len(sys.argv) > 1:
-        sal = Path(sys.argv[1])
-        sal.mkdir(parents=True, exist_ok=True)
-        e, objs = escena()
-        import builds3d
-        builds3d.llevar(sal / "project", objs, "Chasis 3000GT SL 1994", "stamp")
-        e.exportar_juego(sal / "chasis_3000gt.glb", list(objs.values()), max_triangulos=200_000, texturas=0)
-        e.guardar(sal / "chasis_3000gt.blend")
+        exporta(Path(sys.argv[1]), "chasis_3000gt")
