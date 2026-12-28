@@ -847,10 +847,10 @@ def aletas():
         yb = y_aleta(x, zb)
         m = (zb + zc) / 2
         s.append([(x, yb - 16, zb + 1), (x, yb, zb), (x, (yb + w) / 2 + 5, m), (x, w, zc), (x, w - 10, zc + 26), (x, w * .72 + yt * .28, zc + (zt - zc) * .62), (x, w * .35 + yt * .65, zc + (zt - zc) * .9), (x, yt, zt)])
-    for l, ag in (("izq.", []), ("der.", [rr(955, 312, 150, 100, 22)])):   # la boca de combustible va a la derecha (3-66 y manual de servicio, 42-23)
+    for l, ag in (("izq.", []), ("der.", [rr(1115, 169, 160, 140, 20)])):   # la boca de combustible va a la derecha (3-66 y manual de servicio, 42-23); sitio y tamaño medidos en una foto lateral con teleobjetivo
         perfil(f"Aleta trasera {l}", s, ag, r=12, grupo="exterior", paso=50, lado=None if ag else "izq")
     # caja de la boca de combustible, desde el borde real de su hueco (pieza 11 de la lámina 1-17)
-    *_, boca = bordes_de_agujero("Aleta trasera der.", (2450, 890, 640), 85)
+    *_, boca = bordes_de_agujero("Aleta trasera der.", (2643, 890, 585), 125)
     c = boca.mean(0)
     boca = _densa(np.r_[boca, boca[:1]], 10)[:-1]
     a = np.arctan2(boca[:, 2] - c[2], boca[:, 0] - c[0])
@@ -891,9 +891,12 @@ def aletas():
 
 
 def techo():
-    zc = lambda x: S(x, [690, 800, 900, 1050, 1250, 1500, 1660], [1072, 1106, 1127, 1146, 1151, 1148, 1137])
+    # centro del techo medido sobre la silueta de un auto real (foto lateral con teleobjetivo); las orillas siguen los puntos 13 y 14 del manual
+    X = [690, 800, 900, 1050, 1250, 1500, 1660]
+    zc = lambda x: S(x, X, [1030, 1072, 1101, 1118, 1127, 1125, 1113])
+    orla = lambda x: S(x, X, [1026, 1060, 1081, 1100, 1105, 1102, 1091])
     ye = lambda x: S(x, [690, 840, 1100, 1300, 1500, 1660], [600, 556, 534, 534, 545, 552])
-    z = lambda x, y: zc(x) - 46 * np.abs(y / ye(x)) ** 2.4
+    z = lambda x, y: zc(x) - (zc(x) - orla(x)) * np.abs(y / ye(x)) ** 2.4
     # frente curvo según la planta (730 en el centro, 838 en las puntas)
     fx = lambda y: 730 + 108 * (np.abs(y) / 552) ** 2
     ys = np.linspace(0, 552, 9)
@@ -908,7 +911,10 @@ def techo():
            agujeros=[rr(560 + s * q, 71, a, 24, 5) for s in (1, -1) for q, a in ((470, 40), (400, 40), (310, 70))] + [circ(560 + s * 180, 71, 8) for s in (1, -1)])
     # canal del portón, soldado al borde trasero del techo, con las bisagras (punto 14)
     fin = lambda y: float(I(abs(y), [0, 380, 500], [1640, 1625, 1600]))
-    zt = lambda x, y, h: float(z(min(x, fin(y)), y)) - h
+    def zt(x, y, h):   # el fondo del canal se queda en el alto del punto 14 aunque el techo tenga menos comba
+        q = min(x, fin(y))
+        sobra = (orla(q) + 46 - zc(q)) * (1 - np.abs(y / ye(q)) ** 2.4)
+        return float(z(q, y)) - h + sobra * h / 38.5
     tira = lambda nombre, sec, ys, **k: perfil(nombre, [[(fin(y) + d, y, zt(fin(y) + d, y, h)) for d, h in sec] for y in ys], grupo="estructura", paso=60, **k)
     ys = np.linspace(-488, 488, 13)
     tira("Canal trasero del techo", ((0, 2), (-6, 12), (-20, 26), (-16, 34), (34, 42), (40, 32)), ys, r=4, agujeros=[punto(14, s) for s in (1, -1)])
