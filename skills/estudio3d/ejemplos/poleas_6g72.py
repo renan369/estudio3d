@@ -25,8 +25,8 @@ LEVAS, CIGUENAL = 48, 24                   # dientes
 PLANO = -233.0                             # punta de los árboles; la correa va centrada aquí
 HUNDIDO, LOMO = 0.686, 1.93                # de la línea de paso a la cresta de la polea y al lomo de la correa
 MARCA = -40.0                              # diente marcado del cigüeñal, en grados desde la vertical hacia +y (11E-60)
-# rodillos y bomba de agua: (y, z, radio), de la lámina 11E-60
-BOMBA, GUIA, TENSOR = (-11.9, 188.5, 36.5), (-145.6, 129.2, 33.2), (-14.2, 83.6, 29.4)
+# rodillos y bomba de agua: (y, z, radio), de la lámina 11E-60; la polea de la bomba, de 70 mm según el usuario (AUTODOC), en la lámina da 73; su centro baja 2,2 para que las marcas sigan en su diente
+BOMBA, GUIA, TENSOR = (-11.9, 186.3, 35.0), (-145.6, 129.2, 33.2), (-14.2, 83.6, 29.4)
 EJE_TENSOR = (27.0, 98.0)                  # tornillo del brazo: el agujero del bloque medido en las fotos (la lámina da 31, 105)
 
 

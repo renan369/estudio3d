@@ -1,0 +1,215 @@
+"""Cubiertas del 6G72 DOHC: cárter con colador, tapón y tornillos, tubo de agua del valle y tapas de válvulas.
+
+Uso: python cubiertas_6g72.py [carpeta] [muestras]
+Ejes, los del motor (ver tren_6g72.py); las tapas de válvulas se modelan en los de la culata y las monta cu.montar.
+Medido en los cortes 11E-6 y 11E-7 del manual: perfil, fondo y ancho del cárter, colador y alto de las tapas. De la lámina 11E-55 y de fotos del usuario: forma de las tapas.
+Dato del usuario, de catálogo: tapón M14x1,5, tornillos de tapa M6, tapón de aceite de 63 y tubo de agua para juntas de 33,4 de interior.
+Estimado: grosores de chapa, acanaladuras, deflector y recorrido recto del tubo de agua.
+"""
+import math
+import sys
+from pathlib import Path
+
+import manifold3d as mf
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import motor_6g72_fundido as b
+import culata_6g72 as cu
+from culata_6g72 import ALTO, LEVA_Y, TAPA, a_lo_largo, perno
+from frente_6g72 import BOCA_TUBO, CARTER_FRENTE, CHUPON, choques, fundida, mecaniza, seccion, tornillo
+from motor_6g72_fundido import CILINDROS, F, FALDON, TORNILLOS_CARTER, cil, dcaja, dpoligono, dprisma, dtrazo, hacia_x, rosca, suave
+from tren_6g72 import barra, une
+
+CHAPA = 2.2
+# perfil de lado (x, z), del corte 11E-6: hondo delante, bajo detrás
+PERFIL = [(-208.5, 30), (-208.5, -176), (-190, -196), (-120, -200), (-52, -194), (-35, -180), (19, -101), (150, -93), (188, -88), (203, -72), (203, 30)]
+TAPON = np.array([-150.0, 83.0, -190.0])
+BAJO_CARTER = [(x, y) for x in TORNILLOS_CARTER for y in (-104, 104)] + CARTER_FRENTE + [(F + 8, -71), (F + 8, 71)]
+
+
+# ---------- cárter ----------
+
+def carter():
+    d45 = np.array([0, 1, -1]) / math.sqrt(2)
+
+    def solido(x, y, z):
+        w = 95 - 5 * np.clip((-104 - z) / 5, 0, 1)                         # escalón a media altura
+        for x0 in (-170, -120, -70, -20, 60, 120, 170):                     # acanaladuras de la chapa
+            w = w - 2.2 * np.exp(-((x - x0) / 7) ** 2) * np.clip((-22 - z) / 10, 0, 1)
+        s = dprisma(dpoligono(x, z, PERFIL), y * 95 / w, -95, 95, 16)
+        hunde = lambda d: 2.2 * np.clip(0.5 - d / 5, 0, 1)
+        s = s + hunde(np.hypot(x + 118, y) - 46) * (z < -170)                # disco del fondo
+        for xb in (72, 122, 170):                                           # recuadros del piso bajo
+            for yb in (-52, 0, 52):
+                s = s + hunde(dcaja((x, y, 0 * z), (xb, yb, 0), (19, 21, 9), 5)) * (z < -70)
+        for yb in (-60, -30, 0, 30, 60):                                    # nervios de la rampa
+            s = s - 2.2 * np.exp(-((y - yb) / 6) ** 2) * np.clip((-108 - z) / 8, 0, 1) * np.clip((z + 176) / 8, 0, 1) * np.clip((x + 60) / 12, 0, 1)
+        return s
+
+    def f(x, y, z):
+        s = solido(x, y, z)
+        s = np.maximum(s, -dcaja((x, y, z), (-207, -61, -30), (16, 22, 34), 6))      # hueco del tapón de la válvula de alivio
+        for xb, yb in BAJO_CARTER[-4:]:                                     # rebajes de las cabezas de delante y de detrás
+            s = np.maximum(s, -np.maximum(np.hypot(np.maximum(-np.sign(xb) * (x - xb), 0), y - yb) - 9.5, -45 - z))
+        d = np.maximum(s, -(s + CHAPA))
+        # deflector que frena el aceite
+        d = np.minimum(d, np.maximum(np.maximum(np.abs(z + 114) - 1.0, s + 1), 44 - np.hypot(np.maximum(np.abs(x + 130) - 40, 0), y - 14)))
+        p = (y - TAPON[1]) * d45[1] + (z - TAPON[2]) * d45[2]               # refuerzo del tapón de vaciado
+        r = np.sqrt((x - TAPON[0]) ** 2 + ((y - TAPON[1]) * d45[2] - (z - TAPON[2]) * d45[1]) ** 2)
+        return suave(d, dprisma(r - 13, p, -7, 4, 1.5), 3)
+    m = fundida(1.1, ((-212, 208), (-104, 104), (-206, 2)), f)
+    borde = mf.CrossSection.square((420, 226), True).translate((-7, 0)).offset(-14, mf.JoinType.Miter).offset(14, mf.JoinType.Round, quality=64)
+    dentro = mf.CrossSection.square((406, 188), True).translate((-1.5, 0)).offset(-14, mf.JoinType.Miter).offset(14, mf.JoinType.Round, quality=64)
+    brida = mf.Manifold.extrude(borde - dentro, CHAPA).translate((0, 0, FALDON - 0.05 - CHAPA))
+    brida += mf.Manifold.cube((24, 226, CHAPA)).translate((-217, -113, FALDON - 0.05 - CHAPA)) ^ mf.Manifold.extrude(borde, 60).translate((0, 0, -40))
+    brida += mf.Manifold.cube((14, 188, CHAPA)).translate((189, -94, FALDON - 0.05 - CHAPA))
+    corte = [mf.Manifold.cube((600, 400, 60)).translate((-300, -200, FALDON - 0.05)), barra(57.3, -240, -189, n=192), barra(60.7, 186, 240, n=192),
+             cil(13.5, 40).translate((-207, -58, -40)), a_lo_largo(cil(12, 20, n=64), TAPON + d45 * 4, d45), a_lo_largo(rosca(14, 1.5, 20), TAPON + d45 * 4, d45)]
+    corte.append(mf.Manifold.cube((20, 38.6, 40)).translate((-208, -81, -36.3)))              # ahí cierra la propia caja de la bomba de aceite
+    corte += [cil(3.4, 20, n=32).translate((x, y, FALDON - 12)) for x, y in BAJO_CARTER]
+    cuerpo = m.trim_by_plane((0, 0, -1), -(FALDON - 0.05)) + brida
+    cuerpo, crudo = mecaniza(cuerpo.as_original(), corte)
+    tapon = a_lo_largo(cil(11, 1.6, n=64).translate((0, 0, 0.02)) + cil(10.5, 2, n=64).translate((0, 0, 1.6)) + mf.Manifold.extrude(mf.CrossSection.circle(17 / math.sqrt(3), 6), 8).translate((0, 0, 3.5)) + perno(14, 1.5, 20, 0.05, -11), TAPON + d45 * 4, d45)
+    vertical = lambda x, y: tornillo(6, 0, 0, -CHAPA - 0.05, 9 if x < -200 or x > F else 12, 0).rotate((0, -90, 0)).translate((x, y, FALDON))
+    return {"carter": (cuerpo, set()), "tapon_carter": (tapon, set())}, [vertical(x, y) for x, y in BAJO_CARTER]
+
+
+def colador():
+    cx, cy, cz = CHUPON
+    eje = [(cx, cy, cz - 3), (cx + 2, cy, cz - 20), (-183, 26, -104), (-160, 21, -116), (-130, 15, -121), (-108, 11, -130), (-97, 10, -146), (-95, 10, -168)]
+    tubo = lambda r, p: une([mf.Manifold.batch_hull([mf.Manifold.sphere(r, 40).translate(u), mf.Manifold.sphere(r, 40).translate(v)]) for u, v in zip(p, p[1:])])
+    brida = mf.CrossSection.batch_hull([mf.CrossSection.circle(12.5, 64)] + [mf.CrossSection.circle(7.5, 40).translate((0, s * 19)) for s in (-1, 1)]) ^ mf.CrossSection.square((13.6, 80), True)
+    campana = seccion([(8, -164), (10, -164), (12, -170), (34, -183), (36, -185), (36, -191), (33.5, -191), (33.5, -185.5), (11, -172.5), (8, -168)]).revolve(128).translate((-95, 10, 0))
+    m = tubo(9.5, eje).trim_by_plane((0, 0, -1), 70.05) + mf.Manifold.extrude(brida, 4).translate((cx, cy, cz - 4.05)) + campana
+    m -= tubo(7.6, [(cx, cy, cz + 20)] + eje[1:-1] + [(-95, 10, -178)]) + une([cil(4.3, 20, n=32).translate((cx, cy + s * 19, cz - 12)) for s in (-1, 1)])
+    malla = cil(33.6, 0.8, n=96) - une([mf.Manifold.cube((2.6, 2.6, 3), True).translate((4 * i, 4 * j, 0.4)) for i in range(-8, 9) for j in range(-8, 9) if math.hypot(i, j) < 7.6])
+    m += malla.translate((-95, 10, -190.6))
+    return {"colador": (m, set())}, [tornillo(8, 0, 0, -4.1, 14, 0).rotate((0, -90, 0)).translate((cx, cy + s * 19, cz)) for s in (-1, 1)]
+
+
+# ---------- tubo de agua del valle ----------
+
+def tubo_agua():
+    """De la bomba a la caja del termostato, detrás, con una junta tórica en cada boca."""
+    yb, zb = BOCA_TUBO
+    x1, x2 = -F + 4, F + 6
+    m = barra(17.2, x1, x2, n=128) - barra(14.9, x1 - 1, x2 + 1, n=128)
+    aros = []
+    for x in (x1 + 7, x2 - 7):
+        m -= barra(20, x - 1.7, x + 1.7) - barra(15.75, x - 3, x + 3)
+        t = mf.CrossSection.circle(0.78, 20).translate((16.54, 0)).revolve(128)
+        aros.append(hacia_x(t.scale((1, 1, 1.7)), 1).translate((x, 0, 0)))
+    return {"tubo_agua": (m.translate((0, yb, zb)), set()), "juntas_tubo": (une(aros).translate((0, yb, zb)), set())}
+
+
+# ---------- tapas de válvulas (ejes de la culata) ----------
+
+LLENADO = (-90.0, 64.0)                    # x, y de la boca de aceite, solo en la bancada derecha (11E-6)
+LOMO_TAPA = [(97, 118), (96.5, 152), (86, 175), (78, 180), (50, 180), (41, 175), (33, 152), (31, 118)]
+
+
+def letras(texto, alto):
+    """Rótulo centrado, de `alto` mm, con la letra que trae Pillow."""
+    from PIL import Image, ImageDraw, ImageFont
+    from skimage.measure import find_contours
+    im = Image.new("L", (160 * len(texto), 300))
+    ImageDraw.Draw(im).text((40, 40), texto, fill=255, font=ImageFont.load_default(160), stroke_width=5)
+    c = [k[:-1, ::-1] * (1, -1) for k in find_contours(np.asarray(im, float), 127)]
+    todo = np.vstack(c)
+    medio, h = (todo.max(0) + todo.min(0)) / 2, np.ptp(todo[:, 1])
+    area = lambda k: np.sum(k[:, 0] * np.roll(k[:, 1], -1) - k[:, 1] * np.roll(k[:, 0], -1))
+    c = [k if area(c[0]) > 0 else k[::-1] for k in c]                      # el primero, el más alto, es un borde de fuera
+    return mf.CrossSection([((k - medio) * alto / h).tolist() for k in c]).simplify(0.04)
+
+
+def tapa_valvulas(llenado):
+    base = ALTO + 1.0
+
+    def f(x, y, z):
+        s = dprisma(dpoligono(np.abs(y), z, LOMO_TAPA) + 1.5 * np.exp(-((np.abs(x) - 54) / 5) ** 2) * (z > 165), x, -192.3, 192.3, 6)      # los dos lomos
+        s = suave(s, dcaja((x, y, z), (0, 0, 130), (189, 50, 19), 4), 8)                            # canal de las bujías
+        for c in CILINDROS:
+            s = suave(s, dprisma(np.hypot(x - c, y) - 20.5, z, 118, 157, 2), 6)
+        if llenado:
+            s = suave(s, dprisma(np.hypot(x - LLENADO[0], y - LLENADO[1]) - 25, z, 150, 187, 2), 6)
+        for y0, x0 in TAPA:
+            y0 = y0 - np.sign(y0) * 2
+            t = np.sign(y0) * (y - y0) if y0 else np.sign(x0) * (x - x0)     # bolsillo abierto hacia fuera
+            u = np.hypot(np.maximum(-t, 0), (x - x0) if y0 else y)
+            s = np.maximum(s, -np.maximum(u - 7.9, base + 7 - z))
+        d = np.maximum(s, -(s + 3.2))
+        for y0, x0 in TAPA:
+            d = suave(d, dprisma(np.hypot(x - x0, y - y0 + np.sign(y0) * 2) - 7.4, z, 118, base + 7, 0.5), 2)
+        for c in CILINDROS:
+            d = suave(d, dprisma(np.hypot(x - c, y) - 20.5, z, 118, 157, 1), 2)
+        return d
+    m = fundida(1.1, ((-198, 198), (-102, 102), (116, 192)), f)
+    corte = [mf.Manifold.cube((500, 300, 60)).translate((-250, -150, base - 60))]
+    corte += [cil(15, 80).translate((c, 0, 100)) for c in CILINDROS] + [cil(3.4, 60, n=32).translate((x, y - np.sign(y) * 2, 110)) for y, x in TAPA]
+    for s in (-1, 1):
+        for l in (-1, 1):                                                 # arcos sobre las tapas de los extremos, y paso de los lóbulos
+            corte.append(hacia_x(cil(24.6, 60), 1).translate((s * 219 - 30, l * LEVA_Y, ALTO)))
+            corte.append(barra(24.6, *sorted((s * 171, s * 260)), l * LEVA_Y, ALTO))
+            corte.append(mf.Manifold.cube((26, 54.4, 28), True).translate((s * 185, l * LEVA_Y, ALTO)))
+            corte.append(mf.Manifold.cube((26, 20.8, 48.4), True).translate((s * 185, l * LEVA_Y, ALTO)))
+    corte += [cil(7.9, 60, n=48).translate((x, y - np.sign(y) * 2, base + 7)) for y, x in TAPA]
+    corte += [barra(22.4, c + k * 19.5 - 8, c + k * 19.5 + 8, l * LEVA_Y, ALTO) for c in CILINDROS for k in (-1, 1) for l in (-1, 1)]
+    if llenado:
+        corte.append(cil(18, 60).translate((*LLENADO, 160)))
+    m, crudo = mecaniza(m, corte)
+    lee = lambda t, x, y: mf.Manifold.extrude(letras(t, 15).rotate(180).translate((x, y)), 3).translate((0, 0, 178.3))
+    m += lee("MITSUBISHI", 0, -64) + (lee("V6 DOHC 24V", 60, 64) if llenado else mf.Manifold())
+    junta = mf.Manifold.extrude(m.slice(base + 0.3), 0.94).translate((0, 0, ALTO + 0.03))
+    return m, crudo, junta
+
+
+def tapas():
+    p, t = {}, []
+    for l in (1, -1):
+        m, crudo, junta = tapa_valvulas(l > 0)
+        n = "" if l > 0 else "_2"
+        p[f"tapa_valvulas{n}"] = (cu.montar(m, l), crudo)
+        p[f"junta_tapa{n}"] = (cu.montar(junta, l), set())
+        t += [cu.montar(tornillo(6, 0, 0, -8.05, 13, 0).rotate((0, 90, 0)).translate((x, y - np.sign(y) * 2, ALTO)), l) for y, x in TAPA]
+    tapon = cil(31.5, 9, 30, n=96) - cil(27.5, 5, n=96).translate((0, 0, -1)) + cil(17.6, 16, n=64).translate((0, 0, -10)) + mf.Manifold.cube((50, 9, 9), True).translate((0, 0, 11))
+    p["tapon_aceite"] = (cu.montar(tapon.translate((*LLENADO, 187.1)), 1), set())
+    return p, t
+
+
+def piezas():
+    p, t = {}, []
+    for f in (carter, colador, tapas):
+        d, k = f()
+        p.update(d)
+        t += k
+    p.update(tubo_agua())
+    p["tornillos_cubiertas"] = (une(t), set())
+    for n, (m, _) in p.items():
+        assert m.status() == mf.Error.NoError and m.volume() > 0, n
+    return p
+
+
+MATERIAL = {"carter": ("mate", "#23211f", 0.45), "tapon_carter": ("acero", "#a9a69f", 0.3), "colador": ("acero", "#8d8a83", 0.35), "tubo_agua": ("acero", "#8b8983", 0.35), "juntas_tubo": ("goma", "#1a1a1c", 0.6),
+            "junta_tapa": ("goma", "#1a1a1c", 0.6), "junta_tapa_2": ("goma", "#1a1a1c", 0.6), "tapon_aceite": ("mate", "#141414", 0.5), "tornillos_cubiertas": ("acero", "#8d8a83", 0.35)}
+for _n in ("tapa_valvulas", "tapa_valvulas_2"):
+    MATERIAL.update({_n: ("acero", "#8f8d88", 0.4), _n + "*": ("mate", "#3c3d40", 0.42)})
+
+
+def main(carpeta="salida/cubiertas_6g72", muestras=64):
+    carpeta = Path(carpeta)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    p = piezas()
+    for n, (m, _) in p.items():
+        k = m.to_mesh()
+        print(n, m.num_tri(), "triángulos", round(m.volume() / 1000, 1), "cm3", len(m.decompose()), flush=True)
+        b.guardar_stl(carpeta / f"{n}.stl", k.vert_properties[:, :3], k.tri_verts)
+    for c in choques(p):
+        print("CHOQUE", *c, flush=True)
+    b.VISTAS.update(cubiertas=(-1.0, -0.6, 0.35))
+    if int(muestras):
+        b.renderizar(b.escena(p, propio=MATERIAL), carpeta, int(muestras), ["cubiertas"])
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

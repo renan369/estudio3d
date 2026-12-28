@@ -39,6 +39,7 @@ def tapa_reten():
     m += une([barra(6, 0.03, 13, s * 71, z0 + 9) for s in (-1, 1)])
     m -= barra(52, -1, 3, n=144) + barra(57.5, 2.9, 20, n=180) + une([barra(3.3, -1, 20, y, z) for y, z in RETEN])
     m -= hacia_x(cil(57.5, 1.2, 58.7, 180), 1).translate((12.85, 0, 0)) + mf.Manifold.cube((40, 300, 80)).translate((-10, -150, z0 - 80)) ^ (mf.Manifold.cube((40, 300, 80)).translate((-10, -150, z0 - 80)) - barra(60.3, -20, 40, n=180))
+    m -= une([rosca(6, 1, 10).rotate((180, 0, 0)).translate((8, s * 71, z0)) for s in (-1, 1)])            # dos tornillos del cárter
     goma = barra(57.45, 3, 12.5, n=180) - barra(44.55, 0, 20, n=180) - (barra(55, 10.5, 20, n=180) - barra(47.5, 0, 30, n=180))
     goma += une([mf.Manifold.cube((2, 0.9, 3)).translate((10.4, k, 52)).rotate((a, 0, 0)) for a in range(0, 360, 30) for k in (-2, 1.1)])   # topes del molde
     tornillos = une([barra(4.6, 10.05, 14, y, z, 6) + barra(4.9, 10.05, 11.2, y, z) + barra(2.6, 0, 10.1, y, z) +
