@@ -602,23 +602,27 @@ def faros_y_barra():
     xf = lambda y: -1216 + 34 * (y / 425) ** 2
     perfil("Barra superior delantera", [[(a, y, 458), (a + 6, y, 478), (a + 18, y, 496), (a + 52, y, 496), (a + 62, y, 475), (-1092, y, 475), (-1062, y, 530), (-1016, y, 535), (-1013, y, 508)]
            for y, a in zip(ys, xf(ys))], r=5, grupo="frente", paso=50,
-           agujeros=[rr(401, 132, 230, 38, 12)] + [circ(401 + s * 250, 138, 8) for s in (1, -1)] + CERROJO + [punto(34)] + [circ(401 + s * 300, 244, 6) for s in (1, -1)])
+           agujeros=[rr(401, 132, 288, 38, 12)] + [circ(401 + s * 250, 138, 8) for s in (1, -1)] + CERROJO + [punto(34)] + [circ(401 + s * 300, 244, 6) for s in (1, -1)])
     perfil("Soporte del cerrojo del capó", [[(a + 2, y, 455), (a + 16, y, 424), (a + 52, y, 422), (a + 64, y, 472), (-1094, y, 472), (-1065, y, 524)] for y, a in zip(ys, xf(ys))], r=5, grupo="frente", paso=50,
-           agujeros=[rr(401, 156, 214, 32, 10)] + [(x, y, 472, 5) for x, y, *_ in CERROJO])
+           agujeros=[rr(401, 156, 272, 32, 10)] + [(x, y, 472, 5) for x, y, *_ in CERROJO])
     cont = [(-1186, 402), (-1180, 500), (-1150, 612), (-1095, 715), (-1020, 785), (-930, 818), (-795, 812), (-795, 540), (-806, 497), (-868, 406), (-1010, 404), (-1035, 402)]
     pared = [(-1200, 440), (-1060, 440), (-960, 450), (-895, 455), (-858, 510), (-842, 560), (-838, 760), (-836, 840)]
     suelo = np.array(pared + [(-1300, 840), (-1300, 440)])
-    fondo = lambda x, y: 424 + 10 * np.clip((y - 600) / 200, 0, 1)
+    # detalles medidos sobre la foto de la pieza original suelta (MB907979/980, 1994-99) en 3sx.com; profundidades estimadas
+    fondo = lambda x, y: 424 + 10 * np.clip((y - 600) / 200, 0, 1) + 24 * np.clip((x + 935) / 70, 0, 1) - 7 * np.clip(np.minimum(29 - np.abs(x + 974), 39 - np.abs(y - 628)) / 6, 0, 1)
 
     def cubo(x, y):
         q = np.c_[x, y]
         t = np.where(dentro(q, suelo), np.clip(1 - _dist(q, np.array(pared, float)) / 42, 0, 1), 1)
         return np.c_[x, y, fondo(x, y) + (orla(x) - fondo(x, y)) * t * t * (3 - 2 * t)]
-    panel("Caja del faro", cont, cubo, espejo=True, grupo="frente", paso=40,
-          agujeros=[rr(-934, 526, 42, 60, 8), rr(-925, 660, 34, 56, 17), rr(-930, 724, 28, 40, 14), circ(-820, 640, 14), circ(-818, 775, 8), circ(-960, 425, 8), circ(-1040, 420, 6), circ(-835, 735, 3.3)]
-          + [circ(x, y, 5) for x, y in ((-1000, 510), (-1045, 500), (-990, 667), (-985, 692), (-1040, 660), (-1060, 613), (-965, 752))],
-          nervios=[(rr(-980, 590, 70, 70, 14), 6)],
-          lineas=[desplaza(pared, d) for d in (0, 10, 21, 32, 42)] + [[(x, 395), (x, 436)] for x in (-1170, -1134, -1124, -1092, -1062, -1016, -950, -935, -862)])
+    ventana = lambda: np.array([(-854, 595), (-854, 680), (-866, 695), (-866, 567)], float)
+    placa = lambda k=0: np.array([(-1140 + k, 600 - k), (-1020 - k, 600 - k), (-1020 - k, 558 + k), (-1082 - k, 558 + k), (-1082 - k, 522 - k), (-1020 - k, 522 - k), (-1020 - k, 500 + k), (-1140 + k, 500 + k)], float)
+    for lado in ("der", "izq"):
+        panel(f"Caja del faro {lado}.", cont, cubo, lado=lado, grupo="frente", paso=40,
+              agujeros=[ventana, rr(-971, 526, 54, 46, 9), circ(-974, 628, 12), circ(-818, 775, 12), circ(-1087, 666, 5), circ(-1006, 724, 5), circ(-968, 716 if lado == "der" else 690, 4), circ(-1041, 716, 4),
+                        circ(-820, 640, 4), circ(-960, 425, 8), circ(-1040, 420, 6), circ(-835, 735, 3.3)] + ([circ(-955, 735, 15)] if lado == "izq" else []),
+              nervios=[(placa, 6, 5)],
+              lineas=[desplaza(pared, d) for d in (0, 10, 21, 32, 42)] + [[(x, 395), (x, 436)] for x in (-1170, -1134, -1124, -1092, -1062, -1016, -950, -935, -862)] + [[(-935, 500), (-935, 800)]] + [[(-974 + a * q, 628 + b * r) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))] for q, r in ((29, 39), (23, 33))])
     orilla = [(-1033, 401), (-1010, 402.5), (-950, 402.5), (-935, 402.5), (-867, 404), (-804, 496), (-793, 540)]
     perfil("Extensión de la caja del faro", [[(x + a, y + b, float(orla(x)) + 1), (x, y, float(orla(x)) - 2), (x, y, float(orla(x)) - 44), (x + a, y + b, float(orla(x)) - 48)]
            for (x, y), (a, b) in zip(orilla, desplaza(orilla, 14) - orilla)], r=4, suave=False, espejo=True, grupo="frente", paso=45)
@@ -1004,8 +1008,9 @@ def soldaduras():
     suelda("frente", "Placa del extremo exterior", 3, [(-1022, 372), (-960, 372)], a="tal cual")
     suelda("frente", "Placa del extremo exterior", 4, [(-867, 276), (-876, 126)], a="tal cual")
     suelda("frente", "Placa del extremo exterior", 7, [(-912, 106), (-948, 60), (-990, 55), (-1027, 64), (-1027, 100)], a="tal cual")
-    suelda("frente", "Caja del faro", 8, [(-845, 556), (-845, 790)], a="tal cual")
-    suelda("frente", "Caja del faro", 5, [(-1010, 415), (-880, 415)], a="tal cual")
+    for l in ("der.", "izq."):
+        suelda("frente", f"Caja del faro {l}", 8, [(-829, 556), (-829, 790)], a="tal cual")
+        suelda("frente", f"Caja del faro {l}", 5, [(-1010, 415), (-880, 415)], a="tal cual")
     suelda("frente", "Marco superior delantero", 10, 24, 0, -110, 175)
     for l in ("der.", "izq."):
         suelda("frente", f"Chapa interior posterior {l}", 9, [(-77, 12), (-77, 208)], a="tal cual")
