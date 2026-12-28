@@ -278,11 +278,12 @@ def torno(nombre, perfil, mat=None, pos=(0, 0, 0), rot=(0, 0, 0), pasos=96):
     caras = [(i * n + j, (i + 1) % pasos * n + j, (i + 1) % pasos * n + j + 1, i * n + j + 1)
              for i in range(pasos) for j in range(n - 1)]
     o = malla(nombre, verts, caras, mat, pos, rot, suave=True)
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.mesh.remove_doubles(threshold=1e-6)  # une los puntos con radio 0
-    bpy.ops.mesh.normals_make_consistent(inside=False)
-    bpy.ops.object.mode_set(mode="OBJECT")
+    b = bmesh.new()
+    b.from_mesh(o.data)
+    bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-6)  # une los puntos con radio 0
+    bmesh.ops.recalc_face_normals(b, faces=b.faces)
+    b.to_mesh(o.data)
+    b.free()
     return o
 
 
@@ -295,10 +296,10 @@ def tubo(nombre, puntos, mat=None):
     linea.bezier_points.add(len(puntos) - 1)
     for b, (x, y, z, radio) in zip(linea.bezier_points, puntos):
         b.co, b.radius, b.handle_left_type, b.handle_right_type = (x, y, z), radio, "AUTO", "AUTO"
-    o = bpy.data.objects.new(nombre, d)
-    bpy.context.collection.objects.link(o)
-    _activar(o)
-    bpy.ops.object.convert(target="MESH")
+    curva = bpy.data.objects.new(nombre, d)
+    _poner(nombre, bpy.data.meshes.new_from_object(curva))  # `convert` recorre toda la escena
+    bpy.data.objects.remove(curva)
+    bpy.data.curves.remove(d)
     return _listo(nombre, mat, (0, 0, 0), (0, 0, 0))
 
 

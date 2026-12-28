@@ -19,3 +19,5 @@ Se descargan de [Poly Haven](https://polyhaven.com) (CC0). Hace falta red hacia 
 ## Usar
 
 Pídele a Claude algo como «diseña una lámpara de vidrio». Los detalles están en `skills/estudio3d/SKILL.md`.
+
+La skill `optimizar` mide qué es lo más lento y lo acelera sin perder calidad: «busca optimizaciones».

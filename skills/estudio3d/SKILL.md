@@ -41,7 +41,7 @@ En encargos realistas, leer antes [referencias/realismo.md](referencias/realismo
 - Borrador con 16 muestras, **mirar la imagen**, pasar `revisar()`, corregir y repetir; final con 256 o más.
 - Personajes humanos y texturas escaneadas: importar un modelo hecho (`importar`), no improvisarlos con primitivas.
 
-Comprobar tras cambiar el módulo: `~/.venv3d/bin/python scripts/prueba_3d.py`.
+Comprobar tras cambiar el módulo: `~/.venv3d/bin/python scripts/prueba_3d.py`. Si el cambio afecta a la velocidad, o algo tarda de más, usar la skill `optimizar`.
 
 ## Biblioteca y planos
 
