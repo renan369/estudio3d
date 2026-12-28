@@ -21,10 +21,10 @@ from motor_6g72_fundido import (BANCADAS, CENTRO, CILINDROS, DESFASE, DIAMETRO, 
                                 cil, dcaja, dpoligono, dprisma, dtrazo, hacia_x, letras, matriz, rosca, suave)
 
 MANIVELA, BIELA, BULON, MUNEQUILLA = 38.0, 141.0, 11.0, 25.0
-CORONA = 31.2                              # del bulón a la cabeza: deja el pistón 0,3 mm por debajo del plano de junta
+CORONA = 31.5                              # del bulón a la cabeza (catálogo JE): deja el pistón a ras del plano de junta
 MEDIA = 10.2                               # semiancho de la biela
 PERNOS = (-32.4, 32.4)                     # tornillos de biela a cada lado (11E-7)
-REBAJE, REBAJE_RECTO = 17.4, 21.0         # radio de los rebajes de válvula e y de su borde recto (foto)
+REBAJE, REBAJE_RECTO = 17.4, 23.5         # radio de los rebajes de válvula e y de su borde recto (foto)
 PESO = 80.0                                # radio de los contrapesos (11E-6)
 # cilindro n: los impares en la bancada +1, los pares en la -1; enciende 1-2-3-4-5-6 cada 120 grados
 CILINDRO = [(n, CILINDROS[(n - 1) // 2], 1 if n % 2 else -1) for n in range(1, 7)]
@@ -185,7 +185,7 @@ def biela(paso):
 def piston():
     """Pistón, segmentos y bulón, con el bulón en el origen y la cabeza en +z; la admisión mira a -y y la flecha a -x."""
     r = DIAMETRO / 2 - 0.05
-    ranuras = ((7.0, 1.2), (12.2, 1.5), (17.6, 2.8))
+    ranuras = ((7.0, 1.2), (12.2, 1.5), (17.6, 3.0))
     caja = lambda a, c: mf.Manifold.cube(tuple(q - p for p, q in zip(a, c))).translate(a)
     s = cil(r - 0.6, 0.6, r - 1.2, 144).translate((0, 0, CORONA - 0.6)) + cil(r - 0.3, 23, n=144).translate((0, 0, CORONA - 23.6))
     s += cil(r, 48, n=144).translate((0, 0, -32)) ^ caja((-34, -60, -40), (34, 60, 30))    # falda: solo a los lados de empuje y junto al bulón
@@ -208,7 +208,21 @@ def piston():
         seg.append((aro - mf.Manifold.cube((12, 0.4, 6), True).translate((45, 0, CORONA - z))).rotate((0, 0, 40 + 120 * i)))
     s = sorted(s.decompose(), key=lambda k: -k.volume())
     assert sum(k.volume() for k in s[1:]) < 1, "el pistón no es una sola pieza"
-    return {"pistones": (s[0], set()), "segmentos": (une(seg), set()), "bulones": (barra(BULON - 0.02, -32, 32) - barra(6.5, -40, 40), set())}
+    return {"pistones": (s[0], set()), "segmentos": (une(seg), set()), "bulones": (barra(BULON - 0.02, -28.575, 28.575) - barra(6.5, -40, 40), set())}
+
+
+def compresion():
+    """(relación de compresión, cm3 de la cámara de la culata, cm3 de los rebajes del pistón), medidas sobre los sólidos con las válvulas cerradas."""
+    c, y0 = CILINDROS[0], DIAMETRO / 2
+    v = cu.distribucion(-1, 0)                # con el cilindro 1 en su PMS de encendido las cuatro válvulas están cerradas
+    gas = une(cu.cortes(1.5)["gases"]) ^ cil(y0, 40).translate((c, 0, 0))
+    gas = (gas - une([v["asientos"][0], *(v["valvulas"][0].translate(tuple(-0.03 * k for k in eje(l))) for l in (-1, 1))])).decompose()
+    camara = min((k for k in gas if k.bounding_box()[2] < 0.01), key=lambda k: k.bounding_box()[5]).volume() / 1000
+    alto = CORONA + BIELA + MANIVELA - b.CULATA
+    rebajes = (cil(y0 - 0.05, 9, n=144).translate((0, 0, CORONA - 9)) - une([piston()[n][0] for n in ("pistones", "segmentos")])).trim_by_plane((0, 0, 1), CORONA - 6.9).volume() / 1000
+    area = math.pi * DIAMETRO ** 2 / 400
+    muerto = camara + rebajes + math.pi * 91.8 ** 2 / 400 * cu.JUNTA / 10 - area * alto / 10
+    return 1 + area * 2 * MANIVELA / 10 / muerto, camara, rebajes
 
 
 def piezas(paso=1.0):

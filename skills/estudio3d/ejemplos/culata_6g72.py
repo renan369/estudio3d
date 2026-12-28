@@ -30,6 +30,7 @@ LADOS = {-1: (16.5, 17.3, 18.0, 13.5, 45.5, 106.28), 1: (17.5, 15.3, 16.5, 12.0,
 TAQUE = (27.0, 114.0)                      # y, z de la rótula del taqué hidráulico
 GALERIA_Z, CRUCE_X = 82.0, -67.3         # las galerías salen por los tapones Allen de los extremos
 GALERIA_LEVA = (87.0, 90.0)                # y, z de la galería de los apoyos de leva, por la pared exterior (manual, 11E-11)
+CONICIDAD, CUMBRERA, ASOMA = 0.3, 14.0, 1.3          # paredes inclinadas de la cámara (foto) y radio del techo: dejan 44 cm3 con válvulas y bujía
 OREJAS = (-33.0, 33.0)                     # y de las dos ventanas del extremo x=181
 # las fotos se midieron con 105 entre cilindros: lo de en medio se estira a 108 y los extremos se quedan
 estira = lambda x: x * 108 / 105 if abs(x) < 160 else x
@@ -45,9 +46,9 @@ TORNILLO_TAPA = {True: (8, 1.25, 40), False: (6, 1.0, 38)}
 
 
 def asiento(c, sx, l):
-    """Centro de la cara de la válvula, sobre el techo de la cámara."""
+    """Centro de la cara de la válvula, que asoma `ASOMA` mm del techo de la cámara."""
     y = LADOS[l][0]
-    return np.array([c + sx * VALVULA_X, l * y, (34 - y) * TA])
+    return np.array([c + sx * VALVULA_X, l * y, (34 - y) * TA - ASOMA / CA])
 
 
 def eje(l):
@@ -285,9 +286,9 @@ def cortes(paso):
                             hacia_x(cil(19, 30), sx).translate((sx * 193, l * LEVA_Y, ALTO))]
     for l in (-1, 1):
         q["planos"].append(hacia_x(cil(13.03, 400), 1).translate((-200, l * LEVA_Y, ALTO)))
-    techo = mf.CrossSection([[(-34 - 60 / TA, -60), (34 + 60 / TA, -60), (0, 34 * TA)]]).offset(-10, mf.JoinType.Miter).offset(10, mf.JoinType.Round, quality=96)  # cumbrera con radio 10
+    techo = mf.CrossSection([[(-34 - 60 / TA, -60), (34 + 60 / TA, -60), (0, 34 * TA)]]).offset(-CUMBRERA, mf.JoinType.Miter).offset(CUMBRERA, mf.JoinType.Round, quality=96)
     for c in CILINDROS:
-        q["gases"].append(cil(43, 30) ^ hacia_x(mf.Manifold.extrude(techo, 100).rotate((0, 0, 90)), 1).translate((c - 50, 0, 0)).translate((-c, 0, 0)))
+        q["gases"].append(cil(43, 30, 43 - 30 * CONICIDAD, n=144) ^ hacia_x(mf.Manifold.extrude(techo, 100).rotate((0, 0, 90)), 1).translate((c - 50, 0, 0)).translate((-c, 0, 0)))
         q["gases"][-1] = q["gases"][-1].translate((c, 0, 0))
         q["seco"] += [rosca(14, 1.25, 22.6).rotate((180, 0, 0)).translate((c, 0, 13.9)), cil(11, 120).translate((c, 0, 36)), rosca(6, 1, 16).translate((c + 26, 0, ALTO))]
         q["seco"] += [cil(1.6, 14).translate((c + sx * 21, y0, 80)) for sx in (-1, 1) for y0 in (-9, 9)]
@@ -295,7 +296,7 @@ def cortes(paso):
     for c, sx, l in VALVULAS:
         a, d = asiento(c, sx, l), eje(l)
         q["gases"].append(a_lo_largo(cil(LADOS[l][2] + 0.02, 7.5), a - d * 1.5, d))
-        q["seco"] += [a_lo_largo(cil(6.05, 45), a + d * 20, d), a_lo_largo(cil(14, 46), a + d * MUELLE, d)]
+        q["seco"] += [a_lo_largo(cil(6.05, 45), a + d * 20, d), a_lo_largo(cil(14.6, 46), a + d * MUELLE, d)]
         x0 = c + sx * VALVULA_X
         q["aceite"].append(cil(6.05, 40).translate((x0, l * TAQUE[0], 74)))
     for x0 in GAPS + EXTREMOS:
@@ -407,7 +408,7 @@ MARCA_LEVA = {-1: ("J", "I"), 1: ("K", "E")}   # sin turbo desde 1993: letra del
 
 # reglaje de fábrica sin turbo (manual, 11E-13): grados de cigüeñal desde el PMS de encendido en que abre y cierra cada válvula
 REGLAJE = {-1: (360 - 16, 540 + 55), 1: (180 - 48, 360 + 15)}
-ALZADA = {-1: 8.5, 1: 8.0}                 # alzada de válvula (dato del usuario); el balancín multiplica la de la leva
+ALZADA = {-1: 8.89, 1: 8.89}               # alzada de válvula (perfil de serie según Brian Crower); el balancín multiplica la de la leva
 ALTO_LEVA, RODILLO = 34.91, 7.95           # altura de leva desde 1993 (manual) y radio del rodillo
 GIRO = 40.0                                # posición del cigüeñal, en grados desde el PMS del cilindro 1
 
@@ -486,11 +487,11 @@ def distribucion(salida=-1, giro=None):
         margen = 1.0 if l < 0 else 1.5
         rv = 3.28 if l < 0 else 3.27
         hueco = cil(9, 1.6, n=48).translate((0, 0, -1)) if l < 0 else mf.Manifold.sphere(14, 96).translate((0, 0, -10.7))  # admisión: rebaje plano; escape: copa
-        p["valvulas"].append(pon(cil(rc, margen) + cil(rc, 3.2, rc - 3.2).translate((0, 0, margen)) + cil(rc - 3.2, 9, rv).translate((0, 0, margen + 3.2)) + cil(rv, lv) - hueco, -baja))
-        p["asientos"].append(pon(cil(rs, 5) - cil(rp, 20).translate((0, 0, -5)) - cil(rc + 1.05, 4.25, rc - 3.2).translate((0, 0, margen - 1)) - cil(rc + 1.05, 6).translate((0, 0, margen - 6.9)), 1))
+        p["valvulas"].append(pon(cil(rc, margen, n=96) + cil(rc, 3.2, rc - 3.2, n=96).translate((0, 0, margen)) + cil(rc - 3.2, 9, rv).translate((0, 0, margen + 3.2)) + cil(rv, lv) - hueco, -baja))
+        p["asientos"].append(pon(cil(rs, 5) - cil(rp, 20).translate((0, 0, -5)) - cil(rc + 1.05, 4.25, rc - 3.2, n=96).translate((0, 0, margen - 2.04)) - cil(rc + 1.05, 6).translate((0, 0, margen - 8.03)), 1))
         p["guias"].append(pon(cil(6.04, lg) - cil(3.31, lg + 2).translate((0, 0, -1)), 71 - lg))
-        p["platillos"].append(pon(cil(13.6, 1.6) - cil(6.2, 3).translate((0, 0, -1)), MUELLE + 0.05))
-        p["muelles"].append(pon(muelle(11.2, 1.8, 37.9 - baja, 6.5), MUELLE + 1.7))
+        p["platillos"].append(pon(cil(14.2, 1.6) - cil(6.2, 3).translate((0, 0, -1)), MUELLE + 0.05))
+        p["muelles"].append(pon(muelle(12.05, 1.9, 37.9 - baja, 6.5), MUELLE + 1.7))
         p["platillos"].append(pon(cil(9.2, 3.6) + cil(12.5, 1.6, 10.4).translate((0, 0, 3.5)) - cil(3.3, 9).translate((0, 0, -1)), MUELLE + 1.7 + 37.9 - 3.4 - baja))
         # balancín con rodillo: de la rótula del taqué a la punta de la válvula, con la leva encima del rodillo
         x0, punta = a[0], a + d * lv
@@ -581,7 +582,7 @@ def junta():
     hueco += [casco([d(-54, -TY, 8.5), d(*SUBIDA, 4)])]
     hueco += [mf.CrossSection.square((9, 20), True).offset(2).translate((178, 33)), casco([d(173, -25, 3), d(180, -27, 3), d(180, -35, 3), d(171, -36, 3)])]
     cuerpo = mf.Manifold.extrude(mf.CrossSection([borde[::-1]]).offset(-3).offset(3, mf.JoinType.Round) - mf.CrossSection.batch_boolean(hueco, mf.OpType.Add), JUNTA)
-    aros = [mf.Manifold.extrude(d(x, 0, 48.98) - d(x, 0, 46.6), JUNTA) for x in CILINDROS]
+    aros = [mf.Manifold.extrude(d(x, 0, 48.98) - d(x, 0, 45.9), JUNTA) for x in CILINDROS]
     assert len(cuerpo.decompose()) == 1, "la junta queda en varios trozos"
     return {"junta": (cuerpo.translate((0, 0, -JUNTA)), set()), "aros_junta": (mf.Manifold.batch_boolean(aros, mf.OpType.Add).translate((0, 0, -JUNTA)), set())}
 
