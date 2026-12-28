@@ -19,12 +19,11 @@ Modelo del 6G72 DOHC sin turbo (3000GT SL de 1994, caja manual F5M33). Ejecutar 
 
 Hecho: `cubiertas_6g72.py` (cárter, colador, tapas de válvulas), `exterior_6g72.py` (admisión, inyección, escapes, agua, encendido, varilla), `remates_6g72.py` (tapas de la correa, embrague) y `completo_6g72.py`, que junta todo y saca los renders. El usuario pidió verlo sin las tapas de plástico: van ocultas (`TAPAS`).
 La cara de admisión de la culata va inclinada 30° (11E-7), y el tubo de agua va a z 187, no a 240.
-Falta: llevar la culata corregida al 3D Builds de las culatas (el del motor ya está completo, sin tapas de correa porque el usuario las quitó), aire acondicionado, dirección y caja de cambios.
+Falta: llevar la culata corregida al 3D Builds de las culatas (el del motor ya está completo, sin tapas de correa porque el usuario las quitó) y caja de cambios.
 `electrico_6g72.py`: arranque, alternador, sensores, escape con sondas, aire, radiador, gasolina, batería, computadora y banco, todo estimado y solo para aprender. En el 3D Builds del motor ya giran cigüeñal, bielas, pistones, levas, válvulas y balancines (`apoyo_6g72/anima.py`, `une_asm.py`, `elec.py`, `une_elec.py`; orden en `hazlo.sh`, y `escena.py` para la pestaña Try it; las rutas son las del borrador de aquella sesión). Las correas, los muelles y los taqués se quedan quietos.
 Estimado, sin dato: sitio de la bobina, recorrido de los cables, tirante del pleno, protectores del escape, prensa y diafragma del embrague.
 Fotos del usuario del 28-12-2026: múltiple inferior visto recto desde arriba (6 bocas en fila, 3 y 2 tornillos alternos, un espárrago en cada punta, 4 brazos), escapes de fundición sin turbo (brida de 2 espárragos), caja del termostato y tubo.
 Datos del usuario, de catálogo y sin medir: tornillos de culata M12x1,25 (ya era así en el modelo), polea del cigüeñal 153,4 (puesto), polea lisa de la bomba 70 (puesto; la lámina 11E-60 da 73), pleno con M8, mariposa de 60 con 4 M8, escape con 2 M10, tubo de agua de unos 34 a 35.
-Sin resolver: sitio del filtro y su soporte, estimados. El agujero (-116, 41) del bloque queda sin tornillo.
 Comparado con las fotos (28-12-2026) y corregido: salida de agua hacia el otro lado, orejas de la brida de escape, letras y rombos solo en la tapa derecha, rótulo del pleno, soporte del filtro, polea de la bomba, sellos rojos de los rodillos. Cárter de una pieza, como ya está en el modelo: el usuario cree que el suyo es así (28-12-2026), sin confirmar.
 `fluidos_6g72.py`: aceite (4,1 l en el cárter y 0,2 en los conductos) y anticongelante (6,9 l: camisas, tubo, mangueras y radiador; falta el de las culatas) y depósito de reserva. Nivel y reserva estimados.
 `enciende_6g72.py` + `pagina_6g72.html`: página ligera (9 MB) que enciende el motor completo con un botón. El 3D Builds pesa mucho más y el usuario dijo que ahí no enciende; causa sin confirmar.
@@ -41,7 +40,15 @@ Espesores del volante y de la tapa del retén, módulo 2,54 de la corona, agua d
 - Puesto: radiador de 718 x 380 x 16 (718 x 375 confirmado en tiendas de repuestos; el grueso no, dan de 25 a 42), alternador 130 x 140 con orejas a 165, arranque de 80 con tornillos a 115, embrague de 47 de alto, 4,3 l de aceite entre cárter y conductos, sonido de marcha a 750 vueltas/min.
 - Ya coincidía: biela 141, muñón 50, bulón 22, disco 225, bocas de unos 35. La altura de compresión sigue en 31,5: 38 + 141 + 31,5 = 210,5, la altura del bloque de 11E-117.
 - No se usa: volante de 120 dientes y 295 a 305 (la foto y LuK LFW227 dan 110 dientes; LuK, corona de 282; el modelo, 284,5) y cárter de 270 de ancho y 145 de fondo (los tornillos del corte 11E-7 dan 226; el fondo sale de la foto).
-- Falta: tirante delantero del pleno (existe, 11E-34 n.º 3, pero la lámina no dice dónde se atornilla abajo); filtro a 45 grados sin confirmar; agua de las culatas (hay 6,9 l de los 8,0).
+- Falta: tirante delantero del pleno (existe, 11E-34 n.º 3, pero la lámina no dice dónde se atornilla abajo); agua de las culatas (hay 6,9 l de los 8,0).
+
+## Accesorios y filtro (28-12-2026)
+
+- El filtro, su soporte, la válvula de alivio y el chupón estaban en el lado contrario: van en +y, el del compresor (11E-102 y tres fotos del usuario). Filtro vertical de 68 x 85.
+- Dos correas (`electrico_6g72.py`): seis canales para tensora, compresor, alternador y rodillo loco; cuatro canales para la dirección. Recorrido de Stealth316 (https://ww.stealth316.com/2-alt-drivebelt.htm).
+- Medidos en la foto de frente, a escala con la polea de 153,4: compresor, tensora, bomba de dirección y su tensora. De la lámina de la correa: alternador y rodillo loco. Movidos unos milímetros para no chocar.
+- Estimado: cuerpos del compresor y de la bomba, los soportes, el fondo de cada pieza y el diámetro de la garganta de la dirección (112). Sin mangueras de aire acondicionado ni de dirección.
+- La recopilación que pasó el usuario ponía una sola correa y los accesorios en otros sitios; no se usa porque contradice su foto.
 
 ## Compendio que pasó el usuario (28-12-2026), sin fuente citada: comprobar cada cota antes de usarla
 

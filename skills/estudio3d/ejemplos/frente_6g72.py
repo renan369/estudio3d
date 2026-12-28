@@ -28,12 +28,12 @@ from tren_6g72 import barra, molde, une
 X = -F                                     # cara delantera del bloque
 RUEDA = (PLANO - 16.8, PLANO + 16.8)       # ancho de las ruedas lisas
 ORUGA = (92.0, 72.0)                       # tornillo de arriba del tensor hidráulico, en la caja de la bomba (11E-60)
-CARTER_FRENTE = [(-210.5, -83.0), (-210.5, 72.0)]   # x, y de los dos tornillos del cárter que van en la caja
-FILTRO = (-238.0, -160.0)                  # x, y del eje del filtro
-CARA_FILTRO, TRES = -214.0, [(-89, 53), (-131, 61), (-137, 4)]   # cara donde apoya su soporte y sus tornillos (foto)
-PLACA_FILTRO = [(-84, 58), (-122, 71), (-139, 69), (-148, 3), (-138, -7), (-86, 7)]
-USA_CAJA = [p for i, p in enumerate(BOMBA_ACEITE) if i not in (2, 6)]   # el 2 es del tensor; el 6 queda bajo el soporte del filtro
-CHUPON = (-195.9, 28.0, -70.0)             # boca de la aspiración: x, y, z de su cara
+CARTER_FRENTE = [(-210.5, 83.0), (-210.5, -72.0)]   # x, y de los dos tornillos del cárter que van en la caja
+FILTRO = (-233.0, 136.0)                   # x, y del eje del filtro: del lado del compresor, como en 11E-102 y las fotos del motor de frente
+CARA_FILTRO, TRES = -214.0, [(109, 53), (151, 61), (157, 4)]   # cara donde apoya su soporte y sus tornillos (foto)
+PLACA_FILTRO = [(104, 58), (142, 71), (159, 69), (168, 3), (158, -7), (106, 7)]
+USA_CAJA = [p for i, p in enumerate(BOMBA_ACEITE) if i != 2]   # el 2 es del tensor
+CHUPON = (-195.9, -28.0, -70.0)             # boca de la aspiración: x, y, z de su cara
 
 
 # ---------- correa ----------
@@ -307,22 +307,22 @@ def bomba_aceite():
             d = suave(d, dcaja((x, y, z), (-203, y0, FALDON + 4), (14, 10, 6), 2), 4)
         d = suave(d, dcaja((x, y, z), (cx, cy, cz + 22), (6.4, 27, 22), 3), 5)      # aspiración
         d = suave(d, dprisma(dpoligono(y, z, PLACA_FILTRO), x, CARA_FILTRO, -192, 2), 5)     # cara del filtro
-        return suave(d, dprisma(np.hypot(x + 207, y + 58) - 12, z, -34, 0, 2), 5)              # válvula de alivio
-    m = fundida(1.1, ((-222, X + 12), (-154, 122), (-78, 86)), f)
+        return suave(d, dprisma(np.hypot(x + 207, y - 58) - 12, z, -34, 0, 2), 5)              # válvula de alivio
+    m = fundida(1.1, ((-222, X + 12), (-134, 174), (-78, 86)), f)
     corte = [mf.Manifold.cube((40, 400, 400)).translate((X - 0.03, -200, -200)), mf.Manifold.cube((60, 300, 40)).translate((-240, -150, cz - 40))]
-    corte += [mf.Manifold.cube((60, 100, 60)).translate((-240, 56, FALDON - 60)), mf.Manifold.cube((60, 80, 60)).translate((-240, -160, FALDON - 60)) - mf.Manifold.cube((60, 26, 70)).translate((-240, -76, FALDON - 60))] + [mf.Manifold.cube((40, 240, 60)).translate((-247.3, -120, FALDON - 60)) - barra(56.6, -250, -190)]
-    corte += [mf.Manifold.cube((14, 400, 400)).translate((-218, -200, -200)) - barra(80, -230, -190)]
+    corte += [mf.Manifold.cube((60, 100, 60)).translate((-240, -156, FALDON - 60)), mf.Manifold.cube((60, 100, 60)).translate((-240, 80, FALDON - 60)) + mf.Manifold.cube((60, 4, 60)).translate((-240, 76, FALDON - 60))] + [mf.Manifold.cube((40, 240, 60)).translate((-247.3, -120, FALDON - 60)) - barra(56.6, -250, -190)]
+    corte += [mf.Manifold.cube((14, 400, 400)).translate((-218, -200, -200)) - barra(80, -230, -190) - mf.Manifold.cube((30, 80, 100)).translate((-225, 103.5, -15))]
     dentro, fuera, exc = rotores()
     corte += [barra(44, -203.7, X + 1, exc, 0, 160), barra(50.05, X - 5.3, X + 1), barra(24, -230, X), barra(31.02, -230, -204.5, n=128)]
     corte += [barra(4.4, -300, 0, *p, 32) for p in BOMBA_ACEITE] + [barra(15, -230, -201.68, *ORUGA), hacia_x(rosca(8, 1.25, 12), -1).translate((-201.7, *ORUGA))]
     # aspiración (abajo) y descarga hacia la entrada de la galería del bloque y hacia el filtro
     corte += [cil(8, 36, n=48).translate((cx, cy, cz - 1)), une([rosca(8, 1.25, 14).rotate((180, 0, 0)).translate((cx, cy + s * 19, cz)) for s in (-1, 1)])]
-    corte += [mf.Manifold.cube((30, 400, 400)).translate((-237.3, -200, -200)) - barra(40, -240, -200) - mf.Manifold.cube((40, 200, 12)).translate((-240, -100, FALDON - 2)) - mf.Manifold.cube((40, 90, 110)).translate((-240, -170, -15))]
+    corte += [mf.Manifold.cube((30, 400, 400)).translate((-237.3, -200, -200)) - barra(40, -240, -200) - mf.Manifold.cube((40, 200, 12)).translate((-240, -100, FALDON - 2)) - mf.Manifold.cube((40, 90, 110)).translate((-240, 90, -15))]
     corte += [barra(9.6, -230, -200.4, *p, 48) for p in USA_CAJA]
     corte += [hacia_x(rosca(8, 1.25, 14), -1).translate((CARA_FILTRO, *p)) for p in TRES]
-    corte += [hacia_x(cil(rr, 14), 1).translate((CARA_FILTRO - 1, *p)) for *p, rr in ((-113, 27, 7), (-112, 52, 7))]
-    corte += [hacia_x(cil(7, 14), 1).translate((CARA_FILTRO - 1, -121, 27)), rosca(18, 1.5, 24).rotate((180, 0, 0)).translate((-207, -58, -34))]
-    corte.append(cil(13.6, 30, n=64).translate((-207, -58, -64)))         # asiento del tapón de alivio
+    corte += [hacia_x(cil(rr, 14), 1).translate((CARA_FILTRO - 1, *p)) for *p, rr in ((133, 27, 7), (132, 52, 7))]
+    corte += [hacia_x(cil(7, 14), 1).translate((CARA_FILTRO - 1, 141, 27)), rosca(18, 1.5, 24).rotate((180, 0, 0)).translate((-207, 58, -34))]
+    corte.append(cil(13.6, 30, n=64).translate((-207, 58, -64)))         # asiento del tapón de alivio
     tapa = extruye(mf.CrossSection.circle(50, 160), X - 5.25, X - 0.05) - barra(24, -230, 0)
     corte += [rosca(6, 1, 9).rotate((180, 0, 0)).translate((x, y, FALDON)) for x, y in CARTER_FRENTE]
     caja = mecaniza(m, corte)
@@ -340,7 +340,7 @@ def bomba_aceite():
     tornillos = [tornillo(8, *p, -200.4, 12) for p in USA_CAJA]
     return {"caja_bomba_aceite": caja, "tapa_bomba_aceite": (tapa, set()), "rotor_interior": (ri, set()), "rotor_exterior": (re, set()),
             "reten_delantero": (reten, set()), "casquillo_ciguenal": (casquillo, set()), "disco_sensor": (disco, set()),
-            "tapon_alivio": (cil(13, 2.4, n=64).translate((-207, -58, -36.5)) + mf.Manifold.extrude(mf.CrossSection.circle(22 / math.sqrt(3), 6), 11).translate((-207, -58, -47.4)) + perno(18, 1.5, 24, 0.05, -18).rotate((180, 0, 0)).translate((-207, -58, -34.05)), set())}, tornillos
+            "tapon_alivio": (cil(13, 2.4, n=64).translate((-207, 58, -36.5)) + mf.Manifold.extrude(mf.CrossSection.circle(22 / math.sqrt(3), 6), 11).translate((-207, 58, -47.4)) + perno(18, 1.5, 24, 0.05, -18).rotate((180, 0, 0)).translate((-207, 58, -34.05)), set())}, tornillos
 
 
 BASE = -30.0                               # z del plato donde enrosca el filtro
@@ -353,24 +353,24 @@ def filtro():
 
     def f(x, y, z):
         d = dprisma(dpoligono(y, z, PLACA_FILTRO), x, x0 - 12, x0 + 6, 2)
-        d = suave(d, dcaja((x, y, z), (x0 - 16, -124, 26), (14, 22, 22), 8), 8)
-        d = suave(d, dprisma(np.hypot(x - xf, y - yf) - 36, z, BASE, BASE + 12, 2), 8)
+        d = suave(d, dcaja((x, y, z), (x0 - 16, 144, 26), (14, 22, 22), 8), 8)
+        d = suave(d, dprisma(np.hypot(x - xf, y - yf) - 33, z, BASE, BASE + 12, 2), 8)
         d = suave(d, dprisma(np.hypot(x - xf, y - yf) - 17, z, BASE, BASE + 24, 5), 8)
-        d = suave(d, dtubo((x, y, z), np.array([(x0 - 17, -126, 36, 14), (xf, yf, BASE + 20, 15)])), 8)               # brazo macizo hasta el plato (fotos)
+        d = suave(d, dtubo((x, y, z), np.array([(x0 - 17, 146, 36, 14), (xf, yf, BASE + 20, 15)])), 8)               # brazo macizo hasta el plato (fotos)
         for t in (0, 60, 120):
-            d = suave(d, np.maximum(np.maximum(np.abs((x - xf) * math.sin(math.radians(t)) - (y - yf) * math.cos(math.radians(t))) - 1.8, np.hypot(x - xf, y - yf) - 33), np.maximum(z - BASE - 19, BASE - z)), 4)
+            d = suave(d, np.maximum(np.maximum(np.abs((x - xf) * math.sin(math.radians(t)) - (y - yf) * math.cos(math.radians(t))) - 1.8, np.hypot(x - xf, y - yf) - 30), np.maximum(z - BASE - 19, BASE - z)), 4)
         return d
-    m = fundida(1.1, ((-280, x0 + 8), (-202, -78), (BASE - 6, 90)), f)
-    corte = [mf.Manifold.cube((40, 200, 200)).translate((x0 - 0.05, -240, -60)), mf.Manifold.cube((120, 130, 20)).translate((-300, -210, BASE - 20))]
+    m = fundida(1.1, ((-275, x0 + 8), (92, 190), (BASE - 6, 90)), f)
+    corte = [mf.Manifold.cube((40, 200, 200)).translate((x0 - 0.05, 40, -60)), mf.Manifold.cube((120, 130, 20)).translate((-300, 80, BASE - 20))]
     corte += [barra(4.4, -300, 0, *p, 32) for p in TRES] + [barra(9.8, -300, x0 - 12, *p, 48) for p in TRES] + [rosca(20, 1.5, 16).rotate((180, 0, 0)).translate((xf, yf, BASE))]
     soporte = mecaniza(m, corte)
     # cartucho de chapa con sus acanaladuras para la llave
-    perfil = [(0, -76), (30, -76), (35.5, -73.5), (38, -69), (38, -2), (36.5, 1.0), (31, 1.9), (27, 1.9), (27, -0.5), (0, -0.5)]
+    perfil = [(0, -83), (26, -83), (31.5, -80.5), (34, -76), (34, -2), (32.5, 1.0), (28, 1.9), (24, 1.9), (24, -0.5), (0, -0.5)]      # 68 x 85, de catálogo
     lata = seccion(perfil).revolve(144)
-    lata -= une([cil(2.2, 16, n=12).translate((39.4, 0, -77)).rotate((0, 0, 24 * i)) for i in range(15)])
+    lata -= une([cil(2.2, 16, n=12).translate((35.4, 0, -84)).rotate((0, 0, 24 * i)) for i in range(15)])
     lata = (lata + perno(20, 1.5, 16, 1.6, -11).rotate((180, 0, 0)).translate((0, 0, 2))).translate((xf, yf, BASE - 2))
     # interruptor de presión de aceite, encima del brazo
-    sonda = (cil(12, 9, n=6) + cil(11, 9, n=48).translate((0, 0, 9)) + cil(6, 10, n=32).translate((0, 0, 18)) + cil(1.6, 9, n=16).translate((0, 0, 28)) + cil(4.8, 8.1, n=32).translate((0, 0, -8))).translate((x0 - 17, -108, 48.1))
+    sonda = (cil(12, 9, n=6) + cil(11, 9, n=48).translate((0, 0, 9)) + cil(6, 10, n=32).translate((0, 0, 18)) + cil(1.6, 9, n=16).translate((0, 0, 28)) + cil(4.8, 8.1, n=32).translate((0, 0, -8))).translate((x0 - 17, 128, 48.1))
     soporte = (soporte[0] - sonda, soporte[1])
     return {"soporte_filtro": soporte, "sonda_aceite": (sonda, set()), "filtro_aceite": (lata, set())}, [tornillo(8, *p, x0 - 12, 14, x0) for p in TRES]
 
@@ -385,8 +385,9 @@ def polea_exterior():
         c = -272.6 - 3.56 * i
         v += [(76.7, c + 1.4), (73.7, c), (76.7, c - 1.4)]
     v += [(76.7, -293.6), (76.7, -296.6), (66, -296.6)]
+    w = [(50, -268.95), (56.2, -268.95)] + [k for i in range(4) for c in (-266.0 + 3.56 * i,) for k in ((56, c - 1.4), (53, c), (56, c + 1.4))] + [(56.2, -253.6), (50, -253.6)]      # garganta de la correa de la dirección
     gira = lambda p: hacia_x(seccion([(r, x + 300) for r, x in p]).revolve(192), 1).translate((-300, 0, 0))
-    llanta, goma = gira(v), gira([(62, -270), (66, -270), (66, -295.6), (62, -295.6)])
+    llanta, goma = gira(v) + gira(w) + gira([(50, -269.05), (66.5, -269.05), (66.5, -268.9), (50, -268.9)]), gira([(62, -270), (66, -270), (66, -295.6), (62, -295.6)])
     cubo = gira([(0, x0), (26, x0), (30, -262), (56, -266), (62, -269), (62, -296), (57, -296), (56, -274), (31, -271.5), (0, -271.5)])
     cubo -= barra(7.4, -300, 0) + une([barra(4.2, -300, 0, 42 * math.cos(a), 42 * math.sin(a), 32) for a in np.radians([45, 135, 225, 315])])
     giro = lambda m: m.rotate((cu.GIRO, 0, 0))

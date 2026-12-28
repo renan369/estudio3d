@@ -23,7 +23,7 @@ tornillos_bancada capuchones junta_tapa junta_tapa_2 aros_junta juntas_admision 
 cuerpo_mariposa colador tapon_carter soporte_sensor tornillos_soporte soporte_filtro casquillos_guia tubo_agua""".split()
 BANCO = """manguera_alta manguera_baja manguera_reserva deposito_reserva radiador panal_radiador marco_ventilador ventilador caja_filtro filtro_aire patas_filtro deposito bomba_gasolina filtro_gasolina bateria bornes_bateria computadora
 conector_computadora tablero bombin llave tablero_banco postes_banco""".split()
-TOPE.update(aceite=5000, aceite_presion=16000, anticongelante=8000)
+TOPE.update(polea_admision_der=9000, polea_admision_izq=9000, polea_escape_der=9000, polea_escape_izq=9000, aceite=5000, aceite_presion=16000, anticongelante=8000)
 VALVULAS = ("valvula", "muelle", "balancin", "taque")
 
 

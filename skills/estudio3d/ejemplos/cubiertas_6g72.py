@@ -49,7 +49,7 @@ def carter():
 
     def f(x, y, z):
         s = solido(x, y, z)
-        s = np.maximum(s, -dcaja((x, y, z), (-207, -61, -30), (16, 22, 34), 6))      # hueco del tapón de la válvula de alivio
+        s = np.maximum(s, -dcaja((x, y, z), (-207, 61, -30), (16, 22, 34), 6))      # hueco del tapón de la válvula de alivio
         for xb, yb in BAJO_CARTER[-4:]:                                     # rebajes de las cabezas de delante y de detrás
             s = np.maximum(s, -np.maximum(np.hypot(np.maximum(-np.sign(xb) * (x - xb), 0), y - yb) - 9.5, -45 - z))
         d = np.maximum(s, -(s + CHAPA))
@@ -65,8 +65,8 @@ def carter():
     brida += mf.Manifold.cube((24, 226, CHAPA)).translate((-217, -113, FALDON - 0.05 - CHAPA)) ^ mf.Manifold.extrude(borde, 60).translate((0, 0, -40))
     brida += mf.Manifold.cube((14, 188, CHAPA)).translate((189, -94, FALDON - 0.05 - CHAPA))
     corte = [mf.Manifold.cube((600, 400, 60)).translate((-300, -200, FALDON - 0.05)), barra(57.3, -240, -189, n=192), barra(60.7, 186, 240, n=192),
-             cil(13.5, 40).translate((-207, -58, -40)), a_lo_largo(cil(12, 20, n=64), TAPON + d45 * 4, d45), a_lo_largo(rosca(14, 1.5, 20), TAPON + d45 * 4, d45)]
-    corte.append(mf.Manifold.cube((20, 38.6, 40)).translate((-208, -81, -36.3)))              # ahí cierra la propia caja de la bomba de aceite
+             cil(13.5, 40).translate((-207, 58, -40)), a_lo_largo(cil(12, 20, n=64), TAPON + d45 * 4, d45), a_lo_largo(rosca(14, 1.5, 20), TAPON + d45 * 4, d45)]
+    corte.append(mf.Manifold.cube((20, 38.6, 40)).translate((-208, 42.4, -36.3)))              # ahí cierra la propia caja de la bomba de aceite
     corte += [cil(3.4, 20, n=32).translate((x, y, FALDON - 12)) for x, y in BAJO_CARTER]
     cuerpo = m.trim_by_plane((0, 0, -1), -(FALDON - 0.05)) + brida
     cuerpo, crudo = mecaniza(cuerpo.as_original(), corte)
@@ -77,7 +77,7 @@ def carter():
 
 def colador():
     cx, cy, cz = CHUPON
-    eje = [(cx, cy, cz - 3), (cx + 2, cy, cz - 20), (-183, 26, -104), (-160, 21, -116), (-130, 15, -121), (-108, 11, -130), (-97, 10, -146), (-95, 10, -168)]
+    eje = [(cx, cy, cz - 3), (cx + 2, cy, cz - 20), (-183, -24, -104), (-160, -13, -116), (-130, -2, -121), (-108, 7, -130), (-97, 10, -146), (-95, 10, -168)]
     tubo = lambda r, p: une([mf.Manifold.batch_hull([mf.Manifold.sphere(r, 40).translate(u), mf.Manifold.sphere(r, 40).translate(v)]) for u, v in zip(p, p[1:])])
     brida = mf.CrossSection.batch_hull([mf.CrossSection.circle(12.5, 64)] + [mf.CrossSection.circle(7.5, 40).translate((0, s * 19)) for s in (-1, 1)]) ^ mf.CrossSection.square((13.6, 80), True)
     campana = seccion([(8, -164), (10, -164), (12, -170), (34, -183), (36, -185), (36, -191), (33.5, -191), (33.5, -185.5), (11, -172.5), (8, -168)]).revolve(128).translate((-95, 10, 0))

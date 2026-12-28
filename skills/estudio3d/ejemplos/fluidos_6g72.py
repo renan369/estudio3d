@@ -72,7 +72,7 @@ def presion():
 def recorrido():
     """Líneas por donde corre el aceite, en los ejes del motor. Del colador a la galería principal es aproximado; lo demás sigue los taladros."""
     g = b.GALERIA
-    sale = [(-130, 10, -175), (-130, 20, -110), (-200, 30, -20), (-215, -60, 5), (-236, -150, 20), (-236, -160, -60), (-225, -140, 30), (-195, -40, 60), (-190, 0, b.ENTRADA), (-185, 0, g)]
+    sale = [(-130, 10, -175), (-130, -2, -115), (-196, -28, -60), (-212, 40, 10), (-230, 140, 20), (-233, 136, -60), (-225, 125, 35), (-195, 40, 60), (-190, 0, b.ENTRADA), (-185, 0, g)]
     lineas = [sale + [(180, 0, g)]] + [[(x0, 0, g), (x0, 0, 30)] for x0 in b.BANCADAS]
     for l in (1, -1):
         t = np.array(b.matriz(l), float)

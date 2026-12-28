@@ -109,7 +109,7 @@ function monta(p){
  todas.push([o,p]);if(p.n==='piston')pistones.push(o);
  if(p.tipo!=='fija'&&p.tipo!=='taque')vivas.push([o,pos]);
 }
-const FUERA=/^(mazo|cable|manguera|tubos_escape|panal|anticongelante|sonda|bujia|protector|escape|alternador|correa_alt|soporte_alt|arranque|marco|tubo_gas|lineas)/;
+const FUERA=/^(mazo|cable|manguera|tubos_escape|panal|anticongelante|sonda|bujia|protector|escape|alternador|correa_(alt|dir)|soporte_(alt|dir|tensora)|compresor|bomba_dir|polea_(comp|loca|tensora|dir)|arranque|marco|tubo_gas|lineas)/;
 function viste(){const v=$('ver').value,oleo=v==='aceite';for(const[o,p]of todas){o.visible=oleo?p.capa!=='banco'&&!FUERA.test(p.n):v!=='nada'||p.tipo!=='fija';const c=oleo?!/^aceite/.test(p.n):v==='clara'&&p.capa!=='dentro'&&!!p.capa;const mov=p.tipo!=='fija';
  Object.assign(o.material,{transparent:c&&!mov,opacity:c&&!mov?(oleo?.05:p.capa==='tapa'?.06:.3):1,depthWrite:!c||mov});o.renderOrder=c&&!mov?1:0;o.material.needsUpdate=true}sucio=true}
 function pinta(){
