@@ -15,7 +15,7 @@ from fluidos_6g72 import recorrido
 from pagina_6g72 import malla
 
 TOPE = dict(bloque=26000, culata=24000, multiple_inferior=12000, pleno=11000, tapa_valvulas=11000, tapa_valvulas_2=11000, escape=8000, escape_2=8000, ciguenal=14000,
-            ciguenal_bruto=12000, tornillos=6000, tornillos_exterior=8000, correa=9000, volante=6000, piston=6000, biela=6000, carter=6000, muelles_embrague=2500,
+            ciguenal_bruto=12000, tornillos=6000, tornillos_exterior=8000, correa=9000, volante=6000, piston=6000, biela=6000, carter=9000, muelles_embrague=2500,
             panal_radiador=9000, bomba_agua=7000, caja_bomba_aceite=6000, caja_termostato=6000, tubos_escape=3500, mazo=5000)
 TAPA = """bloque culata tapa_valvulas tapa_valvulas_2 bancada carter tapas_de_leva tapas_de_leva_2 multiple_inferior pleno tapa_pleno protector protector_2 escape escape_2
 rotulo_pleno letras_tapa emblema_tapa tornillos_exterior tornillos_cubiertas tirante_pleno tapones_agua junta esparragos tornillos rieles guia_varilla varilla tapon_aceite cojinetes cojinetes_bajos

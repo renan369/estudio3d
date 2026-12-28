@@ -4,7 +4,7 @@ Uso: python cubiertas_6g72.py [carpeta] [muestras]
 Ejes, los del motor (ver tren_6g72.py); las tapas de válvulas se modelan en los de la culata y las monta cu.montar.
 Medido en los cortes 11E-6 y 11E-7 del manual: perfil, fondo y ancho del cárter, colador y alto de las tapas. De la lámina 11E-55 y de fotos del usuario: forma de las tapas.
 Dato del usuario, de catálogo: tapón M14x1,5, tornillos de tapa M6 y tapón de aceite de 63.
-Estimado: grosores de chapa, acanaladuras y deflector.
+De una foto del cárter desde arriba: boca, nervios y desagües del deflector. Estimado: grosores de chapa, acanaladuras y altura del deflector.
 """
 import math
 import sys
@@ -39,7 +39,7 @@ def carter():
             w = w - 2.2 * np.exp(-((x - x0) / 7) ** 2) * np.clip((-22 - z) / 10, 0, 1)
         s = dprisma(dpoligono(x, z, PERFIL), y * 95 / w, -95, 95, 16)
         hunde = lambda d: 2.2 * np.clip(0.5 - d / 5, 0, 1)
-        s = s + hunde(np.hypot(x + 118, y) - 46) * (z < -170)                # disco del fondo
+        s = s + 0.6 * hunde(np.hypot(x + 95, y - 10) - 33) * (z < -170)            # hundido del fondo, centrado con la campana (foto)
         for xb in (72, 122, 170):                                           # recuadros del piso bajo
             for yb in (-52, 0, 52):
                 s = s + hunde(dcaja((x, y, 0 * z), (xb, yb, 0), (19, 21, 9), 5)) * (z < -70)
@@ -54,7 +54,12 @@ def carter():
             s = np.maximum(s, -np.maximum(np.hypot(np.maximum(-np.sign(xb) * (x - xb), 0), y - yb) - 9.5, -45 - z))
         d = np.maximum(s, -(s + CHAPA))
         # deflector que frena el aceite
-        d = np.minimum(d, np.maximum(np.maximum(np.abs(z + 114) - 1.0, s + 1), 44 - np.hypot(np.maximum(np.abs(x + 130) - 40, 0), y - 14)))
+        t = np.clip((-95 - x) / 75, 0, 1)                                    # boca en gota: redonda en la campana y estrecha hacia el tubo (foto desde arriba)
+        placa = np.maximum(s + 1, 45 - 24 * t - np.hypot(x + 95 + 75 * t, y - 10 + 35 * t))
+        nervio = np.minimum(np.hypot(x + 20, np.maximum(np.abs(y + 5) - 52, 0)), np.hypot(x + 176, np.maximum(np.abs(y - 36) - 12, 0)))
+        for xr, yr, g in ((-164, 74, 0.6), (-8, 70, -0.6), (-4, -68, 0.6), (-172, -72, -0.6)):      # desagües de las cuatro esquinas
+            placa = np.maximum(placa, 4 - np.hypot(np.maximum(np.abs((x - xr) * math.cos(g) + (y - yr) * math.sin(g)) - 9, 0), (y - yr) * math.cos(g) - (x - xr) * math.sin(g)))
+        d = np.minimum(d, np.maximum(np.abs(z + 114 - 3 * np.clip((6 - nervio) / 3, 0, 1)) - 1.0, placa))
         p = (y - TAPON[1]) * d45[1] + (z - TAPON[2]) * d45[2]               # refuerzo del tapón de vaciado
         r = np.sqrt((x - TAPON[0]) ** 2 + ((y - TAPON[1]) * d45[2] - (z - TAPON[2]) * d45[1]) ** 2)
         return suave(d, dprisma(r - 13, p, -7, 4, 1.5), 3)

@@ -8,6 +8,8 @@ elif modo=='bobina':
     P=x.encendido()[0]; [sale(n,P[n][0],24000) for n in('bobina','soporte_bobina','capuchones','cables_bujia')]
 elif modo=='escapes':
     P={**x.escapes()[0],**x.varilla()[0]}; [sale(n,P[n][0],20000) for n in('protector','protector_2','guia_varilla','varilla')]
+elif modo=='carter':
+    import cubiertas_6g72 as cb; sale('carter',cb.carter()[0]['carter'][0],24000)
 elif modo=='torn':
     P=x.piezas(); sale('tornillos_exterior',P['tornillos_exterior'][0])
 elif modo=='fluid':

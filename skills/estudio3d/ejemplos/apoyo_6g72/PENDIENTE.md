@@ -113,3 +113,10 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Protector en codo con chapa pequeña: sigue fuera. El texto lo pone en el tubo de bajada delantero, pero la foto enseña ese tubo desnudo.
 - La tapa real parece llevar tres huecos de tornillo a la vista en el lado del escape, no cuatro. Sin comprobar.
 - Falta el pie atornillado del tubo de agua del valle (lámina, 10034 y 10198).
+
+## Novena tanda: deflector del cárter (28-12-2026)
+
+- Boca en gota, nervios y desagües del deflector, y hundido del fondo centrado con la campana. De tres fotos desde arriba, dos de ellas de cárteres del turbo o de tienda (3SX). La altura de la placa (z -114) sigue estimada.
+- En esas fotos el piso bajo lleva la rejilla solo en un lado y un bloque levantado en el otro. No se pasa: son del turbo y no se sabe si el de sin turbo lo lleva.
+- Pie del tubo de agua (10034): sin hacer. La foto da unos 90 mm de largo, pero ni la foto ni la lámina enseñan a qué se atornilla.
+- Texto del usuario: ancho 584 y alto 610 con tapa de 55 no cuadran. Con 55 (7 más que el modelo) saldrían unos 551 y 585. Repite además culata de 120 (manual 11E-14: 132).
