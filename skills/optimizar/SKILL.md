@@ -1,6 +1,6 @@
 ---
 name: optimizar
-description: Busca, mide y aplica optimizaciones de velocidad en estudio3d sin perder calidad. This skill should be used when the user asks to "optimizar", "que vaya más rápido", "menos tiempo", "acelerar el render", "está lento", "tarda mucho" o "busca optimizaciones", y también, sin que lo pidan, después de añadir o cambiar funciones en los scripts de estudio3d, o cuando un modelado, una lectura o un render tarde más de lo esperable.
+description: Busca, mide y aplica optimizaciones de velocidad en estudio3d sin perder calidad. This skill should be used when the user asks to "optimizar", "que vaya más rápido", "menos tiempo", "acelerar el render", "está lento", "tarda mucho" o "busca optimizaciones", "revisión diaria" o "cheque todo", y también, sin que lo pidan, después de añadir o cambiar funciones en los scripts de estudio3d, o cuando un modelado, una lectura o un render tarde más de lo esperable.
 ---
 
 # Optimizar estudio3d
@@ -32,6 +32,24 @@ Para un encargo lento concreto, cronometrar ese guion y no el banco general.
 6. Anotar una fila en el registro, también si se descartó. Si se queda, fijar la mejora con `--guardar`.
 7. Repetir desde 2 hasta cumplir la meta pedida, o hasta que dos ideas seguidas no ganen nada.
 
+## Revisión diaria
+
+Aplica mejoras sin preguntar, pero solo en la rama `claude/optimizar-diario`: nunca en `main`, sin fusionar ni abrir pull request.
+
+1. **Preparar.** `git fetch origin`. Partir de `claude/optimizar-diario` si existe en el remoto, y fusionarle `origin/main`; si no existe, crearla desde la rama que indique el encargo. Si la fusión da conflicto, abortarla, avisar y terminar.
+2. **Chequear todo.** Correr todas las `prueba_*.py` de `skills/estudio3d/scripts/`. `prueba_biblioteca.py` usa la red: si la bloquea, decirlo y no contarlo como fallo. Si otra falla, arreglar la causa es el trabajo del día y no se optimiza nada.
+3. **Comparar en la misma máquina.** Los tiempos de otro día no sirven, porque el equipo cambia. Medir primero la versión anterior y después la actual, una tras otra:
+
+       git worktree add /tmp/antes COMMIT_ANTERIOR
+       ~/.venv3d/bin/python /tmp/antes/skills/optimizar/scripts/tiempos.py --guardar
+       ~/.venv3d/bin/python skills/optimizar/scripts/tiempos.py
+       git worktree remove /tmp/antes
+
+   `COMMIT_ANTERIOR` es el último que tocó `REGISTRO.md` (`git log -1 --format=%h -- skills/optimizar/REGISTRO.md`). Si desde él no cambió ningún `.py`, medir solo la versión actual.
+4. **Optimizar.** Arreglar lo que empeoró. Si no hay nada, intentar **una** idea nueva con el ciclo de arriba: primero las de «Sin medir todavía».
+5. **Guardar.** Repetir las pruebas, anotar el intento en el registro, hacer commit y subir la rama. Si no se intentó nada, no crear commit.
+6. **Informar** en pocas líneas y español sencillo: si las pruebas pasan, qué mejoró, con su antes y después, y qué necesita una decisión. Si no hubo nada, decirlo en una línea; no inventar mejoras para llenar el día.
+
 ## Dónde buscar
 
 | Síntoma | Probar |
@@ -47,6 +65,6 @@ Para un encargo lento concreto, cronometrar ese guion y no el banco general.
 ## Límites
 
 - No bajar en silencio la resolución ni las muestras que se pidieron: eso no es optimizar.
-- Si se corre en segundo plano o sin que lo pidan, proponer el cambio con sus números y no aplicarlo sin permiso.
+- Fuera de la revisión diaria, si nadie pidió optimizar, proponer el cambio con sus números y no aplicarlo sin permiso.
 - Al terminar, decir qué ganó, qué no, y lo que no se pudo medir. Dar los tiempos reales aunque no lleguen a la meta.
 - Tras añadir una función lenta, darle su tarea en `TAREAS`, dentro de `scripts/tiempos.py`.
