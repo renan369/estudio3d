@@ -13,16 +13,18 @@ Modelo del 6G72 DOHC sin turbo (3000GT SL de 1994, caja manual F5M33). Ejecutar 
 
 - `poleas_6g72.py`: cuatro poleas de leva (48 dientes) y la del cigüeñal (24), a tiempo. `recorrido()` da el camino de la correa (257 dientes, 2056 mm) y `tensa()` el sitio del tensor. Los árboles izquierdos llevan la punta 40 mm más larga y los collarines delante.
 - Fuente: manual de taller 6G72 en 3sx.com (Service-Manual-Mitsubishi-Engines-6G72.pdf); distribución en 11E-55 a 11E-60, cortes en 11E-6 y 11E-7.
+- `frente_6g72.py`: correa a tiempo, tensor hidráulico, rodillo guía, bomba de agua, bomba de aceite con rotores y retén, disco del sensor, filtro y polea exterior. Contorno de las dos bombas, de fotos del usuario (de frente). Ya está en el 3D Builds del motor; el del tren aún lleva los planos de la punta sin girar con el cigüeñal.
 
 ## Pendiente
 
-Vamos por partes. Lo siguiente: la correa sobre `recorrido()`, con tensor, rodillo guía y polea de la bomba de agua. Después: disco del sensor de cigüeñal, lengüeta de la polea de escape izquierda y polea exterior del cigüeñal.
+Vamos por partes. Lo siguiente, en este orden: cárter con colador (la caja de la bomba ya tiene su aspiración en `CHUPON` y sus dos tornillos en `CARTER_FRENTE`), tapas de válvulas, múltiple de admisión con mariposa, múltiples de escape, y termostato con su tubo trasero. Después, lengüeta de la polea de escape izquierda, tapas de la correa y embrague.
+Sin resolver: polea lisa de la bomba de agua, 70 mm según el usuario y 73 en el modelo (medida en 11E-60, donde da entre 73 y 75). Sitio del filtro y su soporte, estimados. El agujero (-116, 41) del bloque queda sin tornillo.
 La página de girar el motor aún no lleva las poleas ni los árboles corregidos.
 
 ## Estimado, sin dato de fábrica
 
 Espesores del volante y de la tapa del retén, módulo 2,54 de la corona, agua dentro de la culata, taladros de aceite del cigüeñal, contrapesos, curva exacta de leva y profundidad del equilibrado. Perfil del diente de las poleas (HTD 8M). Bulón de 57,15 mm y altura de compresión de 31,5 mm son de pistón JE.
-Falta modelar: bomba de aceite y tapa delantera, cárter, bomba de agua, correa y polea exterior, tapas de válvulas, múltiples y embrague.
+Falta modelar: cárter, tapas de válvulas, múltiples y embrague.
 
 ## Compendio que pasó el usuario (28-12-2026), sin fuente citada: comprobar cada cota antes de usarla
 
