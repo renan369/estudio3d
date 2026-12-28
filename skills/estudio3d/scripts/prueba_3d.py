@@ -1,5 +1,6 @@
 """Prueba rápida de cada área: python prueba_3d.py"""
 import tempfile
+import time
 from pathlib import Path
 
 import bpy
@@ -24,6 +25,15 @@ with tempfile.TemporaryDirectory() as t:
     e.nueva()
     c = e.restar(e.caja("c", bisel=0), e.cilindro("h", 0.2, 2, bisel=0))
     assert len(c.data.polygons) > 6
+    # MANIFOLD corta mal, sin avisar, mallas abiertas o del revés: esas deben ir por EXACT
+    assert e._maciza(e.caja("m")) and not e._maciza(e.caja("espejo", (-1, 1, 1)))
+    assert not e._maciza(e.malla("abierta", [(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 1, 2)]))
+    # rendimiento: crear piezas no debe encarecerse con las que ya hay (antes, 400 cajas tardaban ~5 s)
+    inicio = time.perf_counter()
+    for i in range(400):
+        e.caja(f"n{i}")
+    assert time.perf_counter() - inicio < 2.5
+    e.nueva()
     tubo = e.tubo('tubo', [(0, 5, 0, .1), (0, 5, 1, .1)])
     assert abs(tubo.dimensions.x - .2) < 1e-3
     # juegos: respeta el presupuesto y no altera el original

@@ -8,9 +8,10 @@ import tempfile
 from pathlib import Path
 
 import bpy
+import bmesh  # solo existe después de importar bpy
 import build123d as cad
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import normal
 
@@ -211,27 +212,49 @@ def _listo(nombre, mat, pos, rot, bisel=0.0, suave=True):
         b = o.modifiers.new("bisel", "BEVEL")
         b.width, b.segments = bisel, 4
     if suave and o.type == "MESH":
-        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
+        o.data.shade_smooth()
+        o.data.set_sharp_from_angle(angle=math.radians(40))
     return o
 
 
+def _primitiva(nombre, crear, **medidas):
+    """Malla nueva sin `bpy.ops.mesh.primitive_*`, que recorre toda la escena en cada llamada."""
+    b, d = bmesh.new(), bpy.data.meshes.new(nombre)
+    b.loops.layers.uv.new("UVMap")
+    crear(b, calc_uvs=True, **medidas)
+    b.to_mesh(d)
+    b.free()
+    for partes in (d.vertices, d.edges, d.polygons):  # seleccionada, como la dejan los operadores
+        partes.foreach_set("select", np.ones(len(partes), bool))
+    return d
+
+
+def _poner(nombre, d):
+    o = bpy.data.objects.new(nombre, d)
+    bpy.context.collection.objects.link(o)
+    _activar(o)
+
+
 def caja(nombre, medidas=(1, 1, 1), mat=None, pos=(0, 0, 0), rot=(0, 0, 0), bisel=0.02):
-    bpy.ops.mesh.primitive_cube_add(size=1)
-    bpy.context.object.scale = medidas
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    _poner(nombre, _primitiva(nombre, bmesh.ops.create_cube, size=1, matrix=Matrix.Diagonal((*medidas, 1))))
     return _listo(nombre, mat, pos, rot, bisel)
 
 
 def esfera(nombre, radio=0.5, mat=None, pos=(0, 0, 0), rot=(0, 0, 0), detalle=64):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=radio, segments=detalle, ring_count=detalle // 2)
+    molde = f".esfera{detalle}"  # crearla tarda ~23 ms y copiarla nada; sin usuarios, no se guarda en el .blend
+    d = (bpy.data.meshes.get(molde) or _primitiva(
+        molde, bmesh.ops.create_uvsphere, u_segments=detalle, v_segments=detalle // 2, radius=1)).copy()
+    d.name = nombre
+    d.transform(Matrix.Scale(radio, 4))
+    _poner(nombre, d)
     return _listo(nombre, mat, pos, rot)
 
 
 def cilindro(nombre, radio=0.5, alto=1, mat=None, pos=(0, 0, 0), rot=(0, 0, 0), bisel=0.02,
              lados=64, radio_sup=None):
     """`lados` bajo = prisma; `radio_sup` distinto = cono."""
-    bpy.ops.mesh.primitive_cone_add(vertices=lados, radius1=radio, depth=alto,
-                                    radius2=radio if radio_sup is None else radio_sup)
+    _poner(nombre, _primitiva(nombre, bmesh.ops.create_cone, segments=lados, radius1=radio, depth=alto, cap_ends=True,
+                              radius2=radio if radio_sup is None else radio_sup))
     return _listo(nombre, mat, pos, rot, bisel)
 
 
@@ -292,14 +315,38 @@ def texto(nombre, contenido, alto=0.5, fondo=0.08, mat=None, pos=(0, 0, 0), rot=
 
 
 def _activar(o):
-    bpy.ops.object.select_all(action="DESELECT")
+    for x in bpy.context.selected_objects:
+        x.select_set(False)
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
 
 
+def _leer(partes, campo, tipo=np.float32, ancho=1):
+    v = np.empty(len(partes) * ancho, tipo)
+    partes.foreach_get(campo, v)
+    return v.reshape(-1, ancho) if ancho > 1 else v
+
+
+def _maciza(o):
+    """Malla cerrada y con las caras hacia fuera. Sin eso MANIFOLD corta mal, y no avisa."""
+    d = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    if not d.polygons or o.matrix_world.determinant() <= 0:
+        return False
+    arista = _leer(d.loops, "edge_index", np.int32)
+    ida = _leer(d.loops, "vertex_index", np.int32) == _leer(d.edges, "vertices", np.int32, 2)[arista, 0]
+    if any((np.bincount(arista[lado], minlength=len(d.edges)) != 1).any() for lado in (ida, ~ida)):
+        return False
+    caras = d.polygons
+    alturas = (_leer(caras, "center", ancho=3) * _leer(caras, "normal", ancho=3)).sum(1)
+    return alturas @ _leer(caras, "area") > 0  # volumen con signo
+
+
 def _booleana(o, otro, operacion):
     m = o.modifiers.new(operacion, "BOOLEAN")
-    m.operation, m.solver, m.object = operacion, "EXACT", otro
+    m.operation, m.object = operacion, otro
+    m.show_viewport = False  # para que `_maciza` vea la pieza sin cortar
+    m.solver = "MANIFOLD" if _maciza(o) and _maciza(otro) else "EXACT"  # EXACT admite mallas abiertas, pero es lento
+    m.show_viewport = True
     _activar(o)
     for nombre in [x.name for x in o.modifiers]:  # en orden, para respetar biseles previos
         bpy.ops.object.modifier_apply(modifier=nombre)
@@ -533,17 +580,41 @@ def girar(objetos, cuadros=96):
 def fisica(o, activo=True, masa=1.0, rebote=0.3):
     """Cuerpo rígido: cae y choca. Usar activo=False en suelos y obstáculos."""
     _activar(o)
-    bpy.ops.rigidbody.object_add(type="ACTIVE" if activo else "PASSIVE")
+    mundo = bpy.context.scene.rigidbody_world
+    if not mundo or not mundo.collection:
+        bpy.ops.rigidbody.object_add()
+    elif not o.rigid_body:  # el operador recorre toda la escena; enlazar a la colección hace lo mismo
+        mundo.collection.objects.link(o)
+    o.rigid_body.type = "ACTIVE" if activo else "PASSIVE"
     o.rigid_body.mass, o.rigid_body.restitution = masa, rebote
     o.rigid_body.collision_shape = "CONVEX_HULL" if activo else "MESH"
 
 
 # ---------- salida ----------
 
+def _dispositivo():
+    """"GPU" si Cycles encuentra una tarjeta compatible; si no, "CPU"."""
+    ajustes = bpy.context.preferences.addons["cycles"].preferences
+    for tipo in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
+        try:
+            ajustes.compute_device_type = tipo
+        except TypeError:  # no existe en este sistema operativo
+            continue
+        ajustes.refresh_devices()
+        tarjetas = [d for d in ajustes.devices if d.type == tipo]
+        for d in tarjetas:
+            d.use = True
+        if tarjetas:
+            return "GPU"
+    ajustes.compute_device_type = "NONE"
+    return "CPU"
+
+
 def _motor(muestras):
     esc = bpy.context.scene
     esc.render.engine = "CYCLES"
-    esc.cycles.device, esc.cycles.samples, esc.cycles.use_denoising = "CPU", muestras, True
+    esc.cycles.device, esc.cycles.samples, esc.cycles.use_denoising = _dispositivo(), muestras, True
+    esc.cycles.adaptive_threshold = 0.05 if muestras < 256 else 0.01  # 0,05: casi el doble de rápido, mismo aspecto
     esc.cycles.max_bounces = esc.cycles.transmission_bounces = 24  # con menos, el vidrio grueso sale negro
     esc.render.use_persistent_data = True
     esc.render.image_settings.file_format = "PNG"
