@@ -16,6 +16,8 @@ with tempfile.TemporaryDirectory() as t:
     p = e.pieza("placa", s, e.material("metal"), carpeta=t)
     assert [round(x * 1000, 3) for x in p.dimensions] == [60, 40, 10]
     assert abs(cad.import_step(str(t / "placa.step")).volume - s.volume) < 0.01
+    o = e.pieza("chaflan", cad.chamfer(cad.Cylinder(20, 10).edges().group_by(cad.Axis.Z)[-1], 2, 3.5))  # canto de 30 grados
+    assert any(x.use_edge_sharp and all(o.data.vertices[i].co.z > .0049 for i in x.vertices) for x in o.data.edges)
     try:
         e.pieza("vacia", cad.Box(1, 1, 1) - cad.Box(2, 2, 2))
         raise SystemExit("aceptó un sólido vacío")

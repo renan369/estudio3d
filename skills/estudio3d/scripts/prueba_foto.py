@@ -81,6 +81,34 @@ with tempfile.TemporaryDirectory() as t:
     cerca(d["ancho"], 80, .8), cerca(d["alto"], 60, .8), cerca(d["agujeros"][0]["diametro"], 20, .4)
     assert foto.medir(*foto.enderezar(t / "gruesa.png"))["ancho"] > 82  # sin el espesor sale agrandada
 
+    # metal gris en hoja blanca: ni la sombra suma, ni tapa los agujeros; con bisel no se inventa el borde
+    def gris(bisel):
+        luz = np.full((900, 1300), 210, np.float32)
+        sombra = np.zeros_like(luz)
+        cv2.rectangle(sombra, (220, 212), (1022, 688), 1, -1)
+        luz -= 26 * cv2.GaussianBlur(sombra, (0, 0), 5)
+        cv2.rectangle(luz, (200, 200), (1000, 680), 177, -1)
+        if bisel:
+            cv2.rectangle(luz, (206, 206), (994, 674), 160, 12)
+        cv2.circle(luz, (400, 400), 60, 210, -1)
+        media = np.zeros_like(luz)
+        cv2.circle(media, (400, 400), 60, 1, -1)
+        cv2.circle(media, (425, 400), 60, 0, -1)  # media luna de sombra dentro del agujero
+        luz -= 26 * cv2.GaussianBlur(media, (0, 0), 3) * (luz > 200)
+        cv2.circle(luz, (750, 450), 50, 150, -1)  # hueco ciego: se avisa, no se cuenta
+        luz = cv2.GaussianBlur(luz, (3, 3), 0) + np.random.default_rng(2).normal(0, 1, luz.shape)
+        return cv2.cvtColor(np.clip(luz, 0, 255).astype(np.uint8), cv2.COLOR_GRAY2BGR)
+    d = foto.medir(gris(False), mm_px=.1)
+    cerca(d["ancho"], 80, .5), cerca(d["alto"], 48, .5)
+    assert len(d["agujeros"]) == 1 and any("Hueco redondo" in a for a in d["avisos"]), d
+    cerca(d["agujeros"][0]["diametro"], 12, .5)
+    limpia = np.full((900, 1300, 3), 210, np.uint8)
+    cv2.rectangle(limpia, (200, 200), (1000, 680), (40, 40, 40), -1)
+    cv2.circle(limpia, (400, 400), 60, (210, 210, 210), -1, cv2.LINE_AA)
+    cerca(foto.medir(limpia, mm_px=.1)["agujeros"][0]["diametro"], 12.1, .15)  # 121 px dibujados; sin sombra no se toca
+    d = foto.medir(gris(True), mm_px=.1)
+    assert d["ancho"] > 79.5 and any("borde dudoso" in a for a in d["avisos"]), d
+
     # video: un cuadro por tramo, el nítido y no el borroso
     v = cv2.VideoWriter(str(t / "v.avi"), cv2.VideoWriter_fourcc(*"MJPG"), 10, (320, 240))
     for i in range(40):

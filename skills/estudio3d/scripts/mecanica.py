@@ -9,6 +9,7 @@ import build123d as cad
 
 FASES = {1: (0,), 2: (0, 180), 3: (0, 120, 240), 4: (0, 180, 180, 0), 5: (0, 144, 216, 72, 288),
          6: (0, 120, 240, 240, 120, 0)}  # motores en línea de 4 tiempos
+FASES_V = {6: (0, 120, 240), 8: (0, 90, 270, 180), 10: FASES[5], 12: FASES[6]}  # una por pareja de cilindros enfrentados
 
 
 def _positivos(**medidas):
@@ -135,13 +136,18 @@ def biela(largo, cabeza, pie, ancho):
     return s - _barra(cabeza / 2, 2 * ancho) - _barra(pie / 2, 2 * ancho, z=largo)
 
 
-def ciguenal(carrera, paso, apoyo, muneca, largo_muneca, fases=(0, 180, 180, 0), contrapeso=None):
-    """Cigüeñal macizo sobre X, una muñequilla cada `paso` mm. `apoyo` y `muneca`: diámetros; `fases` en grados
-    (0 = arriba; ver FASES). `contrapeso`: radio exterior. Sin taladros de aceite ni equilibrado calculado."""
+def ciguenal(carrera, paso, apoyo, muneca, largo_muneca, fases=(0, 180, 180, 0), contrapeso=None, entre=0.0):
+    """Cigüeñal macizo sobre X, un codo cada `paso` mm. `apoyo` y `muneca`: diámetros; `fases` en grados
+    (0 = arriba; ver FASES). `contrapeso`: radio exterior. Sin taladros de aceite ni equilibrado calculado.
+    En V, cada fase es una pareja (g1, g2): dos muñequillas de `largo_muneca` separadas `entre` mm."""
     _positivos(carrera=carrera, paso=paso, apoyo=apoyo, muneca=muneca, largo_muneca=largo_muneca)
-    r, grueso = carrera / 2, (paso - largo_muneca) / 4
+    fases = [f if isinstance(f, (tuple, list)) else (f,) for f in fases]
+    if any(len(f) == 2 for f in fases) and entre <= 0:
+        raise ValueError("las parejas de muñequillas necesitan entre > 0")
+    ocupa = max(len(f) for f in fases) * (largo_muneca + entre) - entre
+    r, grueso = carrera / 2, (paso - ocupa) / 4
     if grueso <= 0:
-        raise ValueError("paso debe ser mayor que largo_muneca")
+        raise ValueError(f"paso debe ser mayor que {ocupa:.1f}, lo que ocupan las muñequillas")
     contrapeso = contrapeso or r + 0.5 * muneca
     n, partes = len(fases), []
     perfil = _union(0.62 * apoyo, 0.62 * muneca, r)
@@ -150,10 +156,13 @@ def ciguenal(carrera, paso, apoyo, muneca, largo_muneca, fases=(0, 180, 180, 0),
     for i in range(n + 1):
         partes.append(_barra(apoyo / 2, 2 * grueso + 2, (i - 0.5) * paso))
     for i, f in enumerate(fases):
-        tramo = _barra(muneca / 2, largo_muneca + 2, z=r)
-        for lado in (-1, 1):
-            tramo += _placa(perfil, grueso, lado * (largo_muneca + grueso) / 2)
-        partes.append(cad.Pos(i * paso, 0, 0) * cad.Rot(-f, 0, 0) * tramo)
+        for lado, g in zip((-1, 1), (f[0], f[-1])):
+            x = lado * (len(f) - 1) * (largo_muneca + entre) / 2
+            tramo = _barra(muneca / 2, largo_muneca + 2, x, z=r) + _placa(perfil, grueso, lado * (ocupa + grueso) / 2)
+            partes.append(cad.Pos(i * paso, 0, 0) * cad.Rot(-g, 0, 0) * tramo)
+        if len(f) == 2:  # brazo que une las dos muñequillas de la pareja; si van alineadas, basta la barra
+            codos = [cad.Rot(0, 0, -g) * cad.Pos(0, r) * cad.Circle(muneca / 2 * (1 if abs((f[0] - f[1] + 180) % 360 - 180) < 1e-6 else 1.24)) for g in f]
+            partes.append(_placa(cad.make_hull((codos[0] + codos[1]).edges()), entre, i * paso))
     partes.append(_barra(0.4 * apoyo, apoyo, -0.5 * paso - grueso - apoyo / 2))  # espiga de la polea
     partes.append(_barra(0.8 * apoyo, 0.2 * apoyo, (n - 0.5) * paso + grueso + 0.1 * apoyo))  # brida del volante
     return partes[0].fuse(*partes[1:])
@@ -208,23 +217,96 @@ def largo_biela_habitual(diametro, carrera):
     return 1.2 * carrera + 0.55 * diametro
 
 
-def tren(cilindros=4, diametro=86.0, carrera=86.0, angulo=0.0, largo_biela=None):
-    """{nombre: sólido} del cigüeñal, bielas, bulones y pistones de un motor en línea, montados con el cigüeñal a
-    `angulo` grados. Proporciones habituales, no las de un motor concreto; para eso, llamar a cada pieza con sus medidas."""
-    if cilindros not in FASES:
-        raise ValueError(f"cilindros debe ser uno de {list(FASES)}; para otros, usar ciguenal(fases=...)")
+def codos(cilindros, v=None):
+    """[(grados de la muñequilla, inclinación de la bancada)] de cada cilindro de `tren`, en orden."""
+    if v:  # la segunda muñequilla enciende 720/n grados después que la primera; así vale para cualquier v
+        return [par for f in FASES_V[cilindros] for par in ((f - v / 2, -v / 2), (f + v / 2 - 720 / cilindros, v / 2))]
+    return [(f, 0) for f in FASES[cilindros]]
+
+
+def tren(cilindros=4, diametro=86.0, carrera=86.0, angulo=0.0, largo_biela=None, v=None, paso=None, apoyo=None,
+         muneca=None, bulon=None):
+    """{nombre: sólido} del cigüeñal, bielas, bulones y pistones de un motor, montados con el cigüeñal a `angulo` grados.
+    `v`: grados entre bancadas (6, 8, 10 o 12 cilindros); sin `v`, en línea. En V, los impares van hacia -Y y los pares
+    hacia +Y, y el cigüeñal reparte las explosiones por igual. `paso`: entre cilindros de una bancada.
+    Lo omitido sale por proporciones habituales, no las de un motor concreto: dar las medidas que se conozcan."""
+    tabla = FASES_V if v else FASES
+    if cilindros not in tabla:
+        raise ValueError(f"cilindros debe ser uno de {list(tabla)}{' en V' if v else ''}; para otros, usar ciguenal(fases=...)")
+    if v and not 45 <= v <= 120:
+        raise ValueError("v va de 45 a 120 grados")
     _positivos(diametro=diametro, carrera=carrera)
     d, r, l = diametro, carrera / 2, largo_biela or largo_biela_habitual(diametro, carrera)
-    paso, muneca, bulon, ancho, luz = 1.2 * d, 0.52 * d, 0.24 * d, 0.26 * d, 0.05
-    contrapeso = r + 0.3 * d
+    paso, muneca, bulon, luz = paso or 1.2 * d, muneca or 0.52 * d, bulon or 0.24 * d, 0.05
+    ancho, entre = 0.26 * d, 0.08 * d if v else 0.0
+    largo_muneca, contrapeso = ancho + 0.02 * d, r + 0.3 * d
     if l - r - 0.3 * d < contrapeso + 1:
         raise ValueError(f"los pistones tocarían el contrapeso: largo_biela mínimo {r + 0.3 * d + contrapeso + 1:.0f}")
-    salida = {"ciguenal": ciguenal(carrera, paso, 0.6 * d, muneca, ancho + 0.02 * d, FASES[cilindros], contrapeso)}
-    salida["ciguenal"] = cad.Rot(-angulo, 0, 0) * salida["ciguenal"]
+    if paso <= d:
+        raise ValueError("paso debe ser mayor que diametro: los cilindros se pisan")
+    grados = codos(cilindros, v)
+    if v:
+        fases = [(a, b) for (a, _), (b, _) in zip(grados[::2], grados[1::2])]
+        equis = [i * paso + lado * (largo_muneca + entre) / 2 for i in range(len(fases)) for lado in (-1, 1)]
+    else:
+        fases, equis = [f for f, _ in grados], [i * paso for i in range(cilindros)]
+    salida = {"ciguenal": cad.Rot(-angulo, 0, 0) * ciguenal(
+        carrera, paso, apoyo or 0.6 * d, muneca, largo_muneca, fases, contrapeso, entre)}
     b, p, e = biela(l, muneca + luz, bulon + luz, ancho), piston(d, bulon + luz), _barra(bulon / 2, 0.8 * d)
-    for i, f in enumerate(FASES[cilindros]):
-        x, (y, z, inclina, alto) = i * paso, posicion(f + angulo, carrera, l)
-        arriba = cad.Pos(x, 0, alto)
-        salida[f"biela{i + 1}"] = cad.Pos(x, y, z) * cad.Rot(math.degrees(inclina), 0, 0) * b
+    for i, (x, (f, bancada)) in enumerate(zip(equis, grados)):
+        y, z, inclina, alto = posicion(f + angulo - bancada, carrera, l)  # en los ejes de su bancada, el cilindro es vertical
+        giro = cad.Rot(-bancada, 0, 0)
+        arriba = giro * cad.Pos(x, 0, alto)
+        salida[f"biela{i + 1}"] = giro * cad.Pos(x, y, z) * cad.Rot(math.degrees(inclina), 0, 0) * b
         salida[f"bulon{i + 1}"], salida[f"piston{i + 1}"] = arriba * e, arriba * p
     return salida
+
+
+# ---------- comprobación ----------
+
+def _cotas(solido):
+    """(diámetros, distancias entre ejes paralelos) de las caras cilíndricas, sin importar cómo esté girada la pieza."""
+    caras = [(c.radius, c.axis_of_rotation) for c in solido.faces().filter_by(cad.GeomType.CYLINDER)]
+    ejes = []
+    for _, e in caras:
+        if not any(e.is_coaxial(o, 0.01, 1e-3) or e.is_coaxial(o.reverse(), 0.01, 1e-3) for o in ejes):
+            ejes.append(e)
+    entre = [(a.position - b.position).cross(b.direction).length for i, a in enumerate(ejes) for b in ejes[i + 1:]
+             if a.is_parallel(b, 0.01)]
+    return [2 * r for r, _ in caras], entre
+
+
+def comprobar(piezas, medidas=None, tolerancia=0.05, minimo=0.01):
+    """Avisos de {nombre: sólido} ([] = nada que objetar): piezas que se atraviesan más de `minimo` mm3 y medidas que no son
+    las reales. `medidas`: {pieza: {cota: (mm, "fuente")}}; sin fuente, avisa de que es estimada. Cotas: `x`, `y`, `z`
+    (caja que ocupa), las que empiezan por `diametro` y las que empiezan por `entre_ejes`: se comparan con la más parecida
+    de la pieza, así que conviene dar todas las conocidas."""
+    avisos = []
+    for nombre, cotas in (medidas or {}).items():
+        if nombre not in piezas:
+            raise ValueError(f"{nombre} no está entre las piezas: {', '.join(piezas)}")
+        diametros, entre = _cotas(piezas[nombre])
+        caja = piezas[nombre].bounding_box().size
+        for cota, dato in cotas.items():
+            real, fuente = dato if isinstance(dato, (tuple, list)) else (dato, "")
+            hay = (diametros if cota.startswith("diametro") else entre if cota.startswith("entre_ejes") else
+                   [getattr(caja, cota.upper())] if cota in ("x", "y", "z") else None)
+            if hay is None:
+                raise ValueError(f"cota desconocida: {cota}; usar x, y, z, diametro... o entre_ejes...")
+            mide = min(hay, key=lambda m: abs(m - real), default=None)
+            if mide is None or abs(mide - real) > tolerancia:
+                avisos.append(f"{nombre}: {cota} " + ("no se encuentra" if mide is None else f"mide {mide:.2f}") + f", real {real:g}")
+            if not fuente:
+                avisos.append(f"{nombre}: {cota} {real:g} es estimada, sin fuente")
+    cajas = {n: s.bounding_box() for n, s in piezas.items()}
+    nombres = list(piezas)
+    for i, a in enumerate(nombres):
+        for b in nombres[i + 1:]:
+            ca, cb = cajas[a], cajas[b]
+            if any(getattr(ca.min, k) >= getattr(cb.max, k) or getattr(cb.min, k) >= getattr(ca.max, k) for k in "XYZ"):
+                continue
+            comun = piezas[a] & piezas[b]
+            volumen = sum(x.volume for x in comun.solids()) if comun else 0
+            if volumen > minimo:
+                avisos.append(f"{a} y {b} se atraviesan: {volumen:.2f} mm3")
+    return avisos
