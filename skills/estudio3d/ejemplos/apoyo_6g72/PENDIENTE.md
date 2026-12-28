@@ -120,3 +120,11 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - En esas fotos el piso bajo lleva la rejilla solo en un lado y un bloque levantado en el otro. No se pasa: son del turbo y no se sabe si el de sin turbo lo lleva.
 - Pie del tubo de agua (10034): sin hacer. La foto da unos 90 mm de largo, pero ni la foto ni la lámina enseñan a qué se atornilla.
 - Texto del usuario: ancho 584 y alto 610 con tapa de 55 no cuadran. Con 55 (7 más que el modelo) saldrían unos 551 y 585. Repite además culata de 120 (manual 11E-14: 132).
+
+## Décima tanda: texto con cinco referencias, sin fotos (28-12-2026)
+
+- Solo llegó el texto; las fotos que describe no. Las páginas citadas no se alcanzan desde aquí.
+- Rotores de 9 y 10 lóbulos con dos planos: el modelo ya los lleva así.
+- Rodete: el texto dice 8 aspas y dos versiones; en la web unas fichas de la AW7129 dan 6 y otras 8. Sin cambiar.
+- Tubo del valle: el texto pone la pestaña en la zona media, con tornillo M8x16 (10190, MQ300646). La foto del usuario la enseña en un extremo y la lámina la marca con 10198. Sin hacer.
+- Tapa: 54-56 de alto, calculado de un ancho de 215, sin medir. Tercer valor distinto (37, 52-58, 54-56).
