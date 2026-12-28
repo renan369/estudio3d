@@ -50,6 +50,14 @@ Espesores del volante y de la tapa del retén, módulo 2,54 de la corona, agua d
 - Estimado: cuerpos del compresor y de la bomba, los soportes, el fondo de cada pieza y el diámetro de la garganta de la dirección (112). Sin mangueras de aire acondicionado ni de dirección.
 - La recopilación que pasó el usuario ponía una sola correa y los accesorios en otros sitios; no se usa porque contradice su foto.
 
+## Tercera tanda de datos del usuario (28-12-2026)
+
+- Puesto: polea del cigüeñal de 156,4 en las pestañas y 150 en la pista (según el usuario, medida en 3SI.org; el hilo no se encontró) en vez de 153,4; panal del radiador de 718 x 375 x 25,4 (Spectra CU1298, confirmado en una tienda) en vez de 16; tensora de la dirección de 17,3 de ancho; las dos tomas del compresor juntas detrás.
+- Polea del alternador de 65: de una ficha de tienda de un alternador de 110 A del 3000GT, no del usuario.
+- Ya coincidía: polea del compresor de 120; cárter de una pieza.
+- No se usa: 76 de fondo de la polea del cigüeñal (es de un repuesto; el modelo, unos 40, del corte 11E-6).
+- Compresor: MSC105CVS, AKC201A402A, Denso 471-1388, según el usuario; sin confirmar. Falta el largo, el cuerpo y los tornillos.
+
 ## Compendio que pasó el usuario (28-12-2026), sin fuente citada: comprobar cada cota antes de usarla
 
 - Sirve para lo que falta, sin contrastar: tornillo de la polea exterior M14x1,5 de 49 mm; retén delantero 45x62x8; filtro M20x1,5; bomba de aceite trocoidal movida por los planos del cigüeñal; tapón de cárter M14x1,5; tensor hidráulico con 2 M8; colector de escape con 6 espárragos M8 por bancada; mariposa de 60; disco de embrague de 225.

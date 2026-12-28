@@ -380,11 +380,11 @@ def filtro():
 def polea_exterior():
     """Polea de acanaladuras con anillo de goma entre el cubo y la llanta (11E-6)."""
     x0 = -257.03
-    v = [(66, -269), (76.7, -269), (76.7, -270.6)]
+    v = [(66, -269), (78.2, -269), (78.2, -270.6), (75, -270.7)]      # 156,4 en las pestañas y 150 en la pista
     for i in range(6):
         c = -272.6 - 3.56 * i
-        v += [(76.7, c + 1.4), (73.7, c), (76.7, c - 1.4)]
-    v += [(76.7, -293.6), (76.7, -296.6), (66, -296.6)]
+        v += [(75, c + 1.4), (72, c), (75, c - 1.4)]
+    v += [(75, -293.5), (78.2, -293.6), (78.2, -296.6), (66, -296.6)]
     w = [(50, -268.95), (56.2, -268.95)] + [k for i in range(4) for c in (-266.0 + 3.56 * i,) for k in ((56, c - 1.4), (53, c), (56, c + 1.4))] + [(56.2, -253.6), (50, -253.6)]      # garganta de la correa de la dirección
     gira = lambda p: hacia_x(seccion([(r, x + 300) for r, x in p]).revolve(192), 1).translate((-300, 0, 0))
     llanta, goma = gira(v) + gira(w) + gira([(50, -269.05), (66.5, -269.05), (66.5, -268.9), (50, -268.9)]), gira([(62, -270), (66, -270), (66, -295.6), (62, -295.6)])

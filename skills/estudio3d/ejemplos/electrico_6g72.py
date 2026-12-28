@@ -14,8 +14,8 @@ from motor_6g72_fundido import hacia_x
 from tren_6g72 import barra
 
 TABLA = -318.0                                       # cara de arriba del tablero
-ALT, R_ALT, R_CIG = (342.0, 129.0), 28.0, 76.9       # eje del alternador y radios donde corre la correa
-# y, z, radio: de la foto del motor de frente, a escala con la polea de 153,4; el alternador y el rodillo, de la lámina de tensado del DOHC con aire
+ALT, R_ALT, R_CIG = (342.0, 129.0), 29.5, 75.2       # eje del alternador y radios donde corre la correa
+# y, z, radio: de la foto del motor de frente, a escala con una polea de 153,4; el alternador y el rodillo, de la lámina de tensado del DOHC con aire
 COMPRESOR, TENSORA, LOCA = (235.0, -5.0, 57.0), (131.0, -55.0, 30.0), (120.0, 112.0, 35.0)
 DIRECCION = (-265.0, 102.0, 51.0)
 TENSORA_DIR, R_CIG_DIR = (-167.0, -12.0, 26.0), 56.0
@@ -105,7 +105,9 @@ def alternador():
     comp = barra(55, -236, -120, yc, zc) + barra(57.5, -120, -96, yc, zc) + barra(57.5, -246, -236, yc, zc) + barra(24, -268, -246, yc, zc) + une([barra(57, x, x + 3, yc, zc) for x in range(-226, -124, 14)])
     patas = [(x, zp) for x in (-176, -122) for zp in (45, -55)]
     comp += une([mf.Manifold.batch_hull([cil(10, 40, n=48).rotate((-90, 0, 0)).translate((x, 143.05, zp)), caja(x - 10, x + 10, 190, 215, *sorted((zp - math.copysign(8, zp), zp - math.copysign(30, zp))), 2)]) for x, zp in patas])
-    comp += une([cil(11, 16, n=48).translate((x, yc + 14, zc + 52)) - cil(7, 20, n=32).translate((x, yc + 14, zc + 60)) for x in (-152, -112)])
+    comp += caja(-126, -98, yc - 26, yc + 32, zc + 40, zc + 61, 4)            # las dos tomas de gas, juntas detrás, con un tornillo en medio
+    comp -= une([cil(rt, 30, n=40).translate((-112, yc + d, zc + 48)) for d, rt in ((-13, 7), (19, 9))])
+    comp += cil(4, 10, n=32).translate((-112, yc + 3, zc + 60)) + mf.Manifold.extrude(mf.CrossSection.circle(6.5, 6), 4).translate((-112, yc + 3, zc + 61))
     comp -= barra(8.6, -300, -230, yc, zc, 48) + une([cil(4.3, 60, n=32).rotate((-90, 0, 0)).translate((x, 140, zp)) + cil(9, 40, n=40).rotate((-90, 0, 0)).translate((x, 183.05, zp)) for x, zp in patas])
     pc = acanalada(rc, yc, zc, -293.5, -271.5, 6, 25) + barra(rc - 6, -299.5, -296, yc, zc) + barra(14, -303, -299.45, yc, zc, 64) + barra(8.5, -300, -232, yc, zc, 48)      # polea y plato del embrague magnético
     pc += barra(rc - 8, -296.05, -293, yc, zc) - barra(40, -297, -290, yc, zc) + une([barra(3.5, -301, -299.45, yc + 34 * math.cos(a), zc + 34 * math.sin(a), 24) for a in np.radians((90, 210, 330))])
@@ -146,7 +148,7 @@ def direccion():
     P1, P2 = (-150, 26, 122.1), (-108, 32, 130.1)
     sop = [caja(x - 11, x + 11, -141, -cara, z0 - 11, z0 + 11, 5) for x, z0, cara in (P1, P2)] + [caja(-186, -96, -141, -135, 10, 46, 5)]
     sop.append(en_x(mf.CrossSection.batch_hull([disco(-143, 40, 8), disco(-143, 20, 8), disco(y + 30, z - 30, 14)]), -186, -176))
-    sop.append(en_x(mf.CrossSection.batch_hull([disco(-143, 34, 8), disco(-143, 18, 8), disco(yt, zt, 13)]), -186, -176) + barra(10, -251.5, -176, yt, zt, 64))
+    sop.append(en_x(mf.CrossSection.batch_hull([disco(-143, 34, 8), disco(-143, 18, 8), disco(yt, zt, 13)]), -186, -176) + barra(10, -251.2, -176, yt, zt, 64))
     sop.append(en_x(mf.CrossSection.batch_hull([disco(y, z, 53)]), -186, -176))
     sop = une(sop) - barra(36.1, -240, -160, y, z) - barra(5, -270, -200, yt, zt, 40)
     patas = [(y + 45 * math.cos(a), z + 45 * math.sin(a)) for a in np.radians((60, 180, 300))]
@@ -156,7 +158,7 @@ def direccion():
     sop -= ag + une([cil(5.2, 60, n=40).rotate((90, 0, 0)).translate((x, -100, z0)) + cil(11, 25, n=48).rotate((90, 0, 0)).translate((x, -140.99, z0)) for x, z0, _ in (P1, P2)])
     t = [tornillo_lateral(-1, x, z0, cara, 141 - cara) for x, z0, cara in (P1, P2)] + [barra(3.9, -198, -177, *p, 32) + en_x(disco(*p, 6.6, 6), -200, -194.05) for p in patas]
     t.append(barra(4.9, -274, -205, yt, zt, 40) + en_x(disco(yt, zt, 9.8, 6), -277, -270))
-    rueda = acanalada(rt, yt, zt, x1, x2, 4, 5.05)
+    rueda = acanalada(rt, yt, zt, -266.6, -253.3, 4, 5.05)            # 17,3 de ancho, de catálogo
     return {"bomba_direccion": bomba - ag, "polea_direccion": polea, "correa_direccion": correa, "soporte_direccion": sop, "polea_tensora_direccion": rueda}, t
 
 
@@ -252,11 +254,11 @@ def aire():
 
 # ---------- agua ----------
 
-RADIADOR = (-309, 409, -460, -300, 170)                 # x1, x2, y, z1, z2: panal de 718 x 380 x 16, de catálogo
+RADIADOR = (-309, 409, -460, -295, 170)                 # x1, x2, y, z1, z2: panal de 718 x 375 x 25,4, de catálogo (Spectra CU1298)
 BOCA = 280                                              # x de las dos bocas
 # recorrido de las dos mangueras, del motor al radiador
 ALTA = [(235.4, 64, 314.6), (236, 86, 318), (242, 108, 311), (264, 134, 298), (296, 128, 290), (318, 90, 290), (326, 0, 290), (328, -120, 270), (322, -260, 200), (300, -350, 165), (280, -390, 148), (280, -430, 148)]
-BAJA = [(277, 66, 217.7), (277, 94, 213), (278, 112, 209), (294, 146, 192), (330, 146, 170), (346, 100, 150), (346, 0, 130), (340, -110, 110), (318, -200, 70), (300, -250, 0), (290, -290, -150), (286, -340, -260), (280, -390, -278), (280, -430, -278)]
+BAJA = [(277, 66, 217.7), (277, 94, 213), (278, 112, 209), (294, 146, 192), (330, 146, 170), (346, 100, 150), (346, 0, 130), (340, -110, 110), (318, -200, 70), (300, -250, 0), (290, -290, -150), (286, -340, -260), (280, -390, -273), (280, -430, -273)]
 
 
 def agua_radiador(holgura=0.1):
@@ -271,9 +273,9 @@ def radiador():
     x1, x2, y, z1, z2 = RADIADOR
     tan = lambda a, b: caja(x1 - 10, x2 + 10, y - 26, y + 26, a, b, 10)
     dep = tan(z1, z1 + 45) + tan(z2 - 45, z2) + caja(x1 - 12, x1 - 0.05, y - 20, y + 20, z1 + 10, z2 - 10, 3) + caja(x2 + 0.05, x2 + 12, y - 20, y + 20, z1 + 10, z2 - 10, 3)
-    tubos = une([caja(x, x + 3, y - 8, y + 8, z1 + 45.05, z2 - 45.05, 1.4) for x in range(x1 + 8, x2, 40)])
-    aletas = une([mf.Manifold.cube((x2 - x1 - 1, 15, 1)).translate((x1 + 0.5, y - 7.5, z)) for z in np.arange(z1 + 50, z2 - 47, 16)])
-    boca = lambda z: cil(17, 40, n=64).rotate((-90, 0, 0)).translate((BOCA, y + 20, z))
+    tubos = une([caja(x, x + 3, y - 12.7, y + 12.7, z1 + 45.05, z2 - 45.05, 1.4) for x in range(x1 + 8, x2, 40)])
+    aletas = une([mf.Manifold.cube((x2 - x1 - 1, 24.4, 1)).translate((x1 + 0.5, y - 12.2, z)) for z in np.arange(z1 + 50, z2 - 47, 16)])
+    boca = lambda z: cil(17.5, 40, n=64).rotate((-90, 0, 0)).translate((BOCA, y + 20, z))
     dep += boca(z2 - 22) + boca(z1 + 22) + cil(24, 14, n=48).translate((0, y, z2)) + caja(x1 + 20, x1 + 60, y - 20, y + 20, TABLA, z1 + 1, 4) + caja(x2 - 60, x2 - 20, y - 20, y + 20, TABLA, z1 + 1, 4)
     dep -= agua_radiador(0)
     alta, baja = ALTA, BAJA
