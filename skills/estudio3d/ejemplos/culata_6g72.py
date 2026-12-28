@@ -488,7 +488,7 @@ def distribucion(salida=-1, giro=None):
         rv = 3.28 if l < 0 else 3.27
         hueco = cil(9, 1.6, n=48).translate((0, 0, -1)) if l < 0 else mf.Manifold.sphere(14, 96).translate((0, 0, -10.7))  # admisión: rebaje plano; escape: copa
         p["valvulas"].append(pon(cil(rc, margen, n=96) + cil(rc, 3.2, rc - 3.2, n=96).translate((0, 0, margen)) + cil(rc - 3.2, 9, rv).translate((0, 0, margen + 3.2)) + cil(rv, lv) - hueco, -baja))
-        p["asientos"].append(pon(cil(rs, 5) - cil(rp, 20).translate((0, 0, -5)) - cil(rc + 1.05, 4.25, rc - 3.2, n=96).translate((0, 0, margen - 2.04)) - cil(rc + 1.05, 6).translate((0, 0, margen - 8.03)), 1))
+        p["asientos"].append(pon(cil(rs, 5) - cil(max(rp, rc - 3.15), 20, n=96).translate((0, 0, -5)) - cil(rc + 1.05, 4.25, rc - 3.2, n=96).translate((0, 0, margen - 2.04)) - cil(rc + 1.05, 6).translate((0, 0, margen - 8.03)), 1))
         p["guias"].append(pon(cil(6.04, lg) - cil(3.31, lg + 2).translate((0, 0, -1)), 71 - lg))
         p["platillos"].append(pon(cil(14.2, 1.6) - cil(6.2, 3).translate((0, 0, -1)), MUELLE + 0.05))
         p["muelles"].append(pon(muelle(12.05, 1.9, 37.9 - baja, 6.5), MUELLE + 1.7))

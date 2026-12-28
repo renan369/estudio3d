@@ -216,7 +216,7 @@ def compresion():
     c, y0 = CILINDROS[0], DIAMETRO / 2
     v = cu.distribucion(-1, 0)                # con el cilindro 1 en su PMS de encendido las cuatro válvulas están cerradas
     gas = une(cu.cortes(1.5)["gases"]) ^ cil(y0, 40).translate((c, 0, 0))
-    gas = (gas - une([v["asientos"][0], *(v["valvulas"][0].translate(tuple(-0.03 * k for k in eje(l))) for l in (-1, 1))])).decompose()
+    gas = (gas - une([v["asientos"][0], *(v["valvulas"][0].translate(tuple(0.03 * k for k in eje(l))) for l in (-1, 1))])).decompose()
     camara = min((k for k in gas if k.bounding_box()[2] < 0.01), key=lambda k: k.bounding_box()[5]).volume() / 1000
     alto = CORONA + BIELA + MANIVELA - b.CULATA
     rebajes = (cil(y0 - 0.05, 9, n=144).translate((0, 0, CORONA - 9)) - une([piston()[n][0] for n in ("pistones", "segmentos")])).trim_by_plane((0, 0, 1), CORONA - 6.9).volume() / 1000

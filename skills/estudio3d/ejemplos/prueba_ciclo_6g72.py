@@ -18,3 +18,5 @@ for g in range(a0,a0+180,15):
                 if w>(1 if "balancines" in (A,B) or "valvulas" in (A,B) else 30): mal+=1; print(g,sal,A,B,round(w),[round(z) for z in (m[A]^m[B]).bounding_box()])
 print('ciclo',a0,'problemas',mal,'holgura valvula-piston',round(peor,2))
 assert not mal and peor > 1
+if a0 == 0:
+    r=t.compresion()[0]; print('compresion',round(r,2)); assert abs(r-10) < 0.1
