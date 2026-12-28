@@ -436,7 +436,7 @@ ARCO_EX = np.array([(1742, 120), (1744, 230), (1752, 300), (1775, 365), (1815, 4
 
 def y_aleta(x, zb):
     """Ancho de la aleta trasera en su borde bajo."""
-    return float(S(x, [1600, 1750, 2050, 2400, 2650, 2800], [840, 872, 900, 904, 892, 868])) - 50 * np.clip((500 - zb) / 330, 0, 1) - 6
+    return float(S(x, [1600, 1750, 2050, 2400, 2650, 2800], [840, 872, 900, 904, 903, 889])) - 50 * np.clip((500 - zb) / 330, 0, 1) * float(I(x, [2400, 2550], [1, .2])) - 6
 
 
 def pasos_de_rueda():
@@ -843,11 +843,17 @@ def aletas():
     s = []
     for x, zb in zip(bajo_x, bajo_z):
         yt, zt, zc = float(S(x, *YQ)), float(S(x, *ZQ)), float(I(x, [1600, 2800], [650, 690]))
-        w = float(S(x, [1600, 1750, 2050, 2400, 2650, 2800], [840, 872, 900, 904, 892, 868]))
+        w = float(S(x, [1600, 1750, 2050, 2400, 2650, 2800], [840, 872, 900, 904, 903, 889]))
         yb = y_aleta(x, zb)
         m = (zb + zc) / 2
-        s.append([(x, yb - 16, zb + 1), (x, yb, zb), (x, (yb + w) / 2 + 5, m), (x, w, zc), (x, w - 10, zc + 26), (x, w * .72 + yt * .28, zc + (zt - zc) * .62), (x, w * .35 + yt * .65, zc + (zt - zc) * .9), (x, yt, zt)])
-    for l, ag in (("izq.", []), ("der.", [rr(1115, 169, 160, 140, 20)])):   # la boca de combustible va a la derecha (3-66 y manual de servicio, 42-23); sitio y tamaño medidos en una foto lateral con teleobjetivo
+        plano = np.array([(yb, zb), ((yb + w) / 2 + 5, m), (w, zc), (w - 10, zc + 26), (w * .72 + yt * .28, zc + (zt - zc) * .62), (w * .35 + yt * .65, zc + (zt - zc) * .9), (yt, zt)])
+        # hombro redondo de la parte de atrás, medido en una foto trasera con teleobjetivo; hacia la puerta pasa a la sección plana
+        k = float(I(x, [1600, 1950], [0, 1]))
+        z = zt - np.array([215, 190, 165, 142, 117, 91, 65, 30, 0])
+        z = np.r_[(zb + z[0]) / 2, z]
+        y = np.interp(z, plano[:, 1], plano[:, 0]) * (1 - k) + k * np.r_[(yb + 3 * w) / 4 + 2, w - np.array([0, 8, 17, 29, 47, 72, 110, 50 + .55 * (w - yt), w - yt])]
+        s.append([(x, yb - 16, zb + 1), (x, yb, zb)] + [(x, a, b) for a, b in zip(y, z)])
+    for l, ag in (("izq.", []), ("der.", [rr(1088, 181, 160, 140, 20)])):   # la boca de combustible va a la derecha (3-66 y manual de servicio, 42-23); sitio y tamaño medidos en una foto lateral con teleobjetivo
         perfil(f"Aleta trasera {l}", s, ag, r=12, grupo="exterior", paso=50, lado=None if ag else "izq")
     # caja de la boca de combustible, desde el borde real de su hueco (pieza 11 de la lámina 1-17)
     *_, boca = bordes_de_agujero("Aleta trasera der.", (2643, 890, 585), 125)
