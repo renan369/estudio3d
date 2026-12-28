@@ -15,12 +15,12 @@ import numpy as np
 from skimage.measure import marching_cubes
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from motor_6g72 import (BANCADAS, CILINDROS, COJINETE, CULATA, DESFASE, DIAMETRO, FALDON, LARGO, MUNON,
-                        TORNILLOS_BANCADA, TORNILLOS_CARTER)
+from motor_6g72 import (BANCADAS, CILINDROS, COJINETE, CULATA, DESFASE, DIAMETRO, FALDON, LARGO, MUNON, PASO,
+                        TORNILLOS_BANCADA, TORNILLOS_CARTER, TY)
 
 F = LARGO / 2                              # plano del frente (-F) y de la trasera (+F)
 C30, S30 = math.cos(math.radians(30)), 0.5
-DRENAJES, GAPS, EXTREMOS = (-68.0, 40.0, 150.0), (-54.0, 54.0), (-162.0, 162.0)
+DRENAJES, GAPS, EXTREMOS = (-66.0, 40.0, 150.0), BANCADAS[1:3], BANCADAS[::3]
 # resaltes laterales por lado: x, z, radio, hasta |y|, radio del agujero
 LATERAL = {1: [(-168, -30, 9, 126, 4.2), (-121, -22, 10, 124, 4.2), (-98, 6, 14, 124, 0), (-82, -28, 10, 125, 4.2),
                (-48, -24, 9, 122, 4.2), (-20, 10, 9, 120, 4.2), (28, 2, 21, 127, 0), (76, -26, 10, 123, 4.2), (112, 8, 9, 122, 4.2)],
@@ -59,7 +59,9 @@ class Molde:
         s.campo[z] = np.maximum(a, b) + h * h * k / 4
 
     def malla(s):
-        v, c, _, _ = marching_cubes(np.pad(s.campo, 1, constant_values=60), 0)
+        # un nodo justo en la superficie da triángulos degenerados y una malla abierta
+        campo = np.where(np.abs(s.campo) < 0.01, 0.01, s.campo)
+        v, c, _, _ = marching_cubes(np.pad(campo, 1, constant_values=60), 0)
         v = (v - 1) * s.paso + s.origen
         m = mf.Manifold(mf.Mesh(v.astype(np.float32), c[:, ::-1].astype(np.uint32)))
         if m.status() != mf.Error.NoError or m.is_empty():
@@ -142,7 +144,7 @@ def fundir_bancada(m, l):
         columna(c, 0, 65.5, 42, k=9)
     mas(lambda x, y, z: dprisma(planta_culata(x, y), z, CULATA - 13, CULATA + 6, 2), 6)
     for x in GAPS + EXTREMOS:
-        for y in (-46, 46):
+        for y in (-TY, TY):
             columna(x, y, 9 if x in EXTREMOS else 11, 66)
     for x in DRENAJES:
         columna(x, 63, 9.5, 48)
@@ -234,8 +236,8 @@ def fundir_centro(m):
 def vaciar_carter(m):
     for x0 in CILINDROS:
         m.menos(((x0 - 46, x0 + 46), (-92, 92), (FALDON - 8, 100)), lambda x, y, z: suave(
-            dcaja((x, y, z), (x0, 0, -40), (43, 87, 52), 14),
-            dprisma(np.hypot(y, z) - 87, x, x0 - 43, x0 + 43, 14), 8), 6)
+            dcaja((x, y, z), (x0, 0, -40), (PASO / 2 - 11, 87, 52), 14),
+            dprisma(np.hypot(y, z) - 87, x, x0 - PASO / 2 + 11, x0 + PASO / 2 - 11, 14), 8), 6)
     # paso de las tapas; los apoyos de los cojinetes se fresan después
     for y0 in (-70, 70):
         m.menos(((-F - 8, F + 8), (y0 - 20, y0 + 20), (-70, 14)),
@@ -290,6 +292,11 @@ def rosca(d, paso, fondo, n=24):
     return m + cil(r1 - 1, 2.6, r1 + 1.6, 36).translate((0, 0, -1.6))
 
 
+def perno(d, paso_, fondo, hasta, desde=-4):
+    """Vástago roscado que encaja en `rosca(d, paso_, fondo)`: misma hélice con 0,15 mm de holgura."""
+    return rosca(d - 0.3, paso_, fondo).trim_by_plane((0, 0, 1), hasta).trim_by_plane((0, 0, -1), -desde)
+
+
 def matriz(l):
     return np.array([[l, 0, 0, -l * DESFASE], [0, l * C30, l * S30, 0], [0, -S30, C30, 0]])
 
@@ -315,15 +322,15 @@ def cortes_bancada(l):
     camisas = mf.Manifold.batch_boolean([sube(cil(58.5, 93), x, 0, 106) for x in CILINDROS] +
                                         [mf.Manifold.cube((30, 60, 93), True).translate((x, 0, 152.5)) for x in GAPS], mf.OpType.Add)
     camisas -= mf.Manifold.batch_boolean([sube(cil(r + 6.5, 120), x, 0, 90) for x in CILINDROS] +
-                                         [sube(cil(9.5, 120), x, y, 90) for x in GAPS + EXTREMOS for y in (-46, 46)], mf.OpType.Add)
+                                         [sube(cil(9.5, 120), x, y, 90) for x in GAPS + EXTREMOS for y in (-TY, TY)], mf.OpType.Add)
     fund.append(camisas)
     agua += [sube(cil(4.5, 24), x, y, CULATA - 22) for x in GAPS for y in (-24, 24)]
     # entrada de la bomba: del frente a la camisa del primer cilindro, sin llegar a su pared
     fuera, dentro = DESFASE - l * (F + 2), -l * 160
     agua.append(hacia_x(cil(15, abs(fuera - dentro)), 1).translate((min(fuera, dentro), 0, 150)))
     culata = rosca(12, 1.25, 55)
-    c += [sube(culata, x, y) for x in GAPS + EXTREMOS for y in (-46, 46)]
-    c += [sube(cil(8.5, 12), x, -46, CULATA - 10) for x in EXTREMOS]
+    c += [sube(culata, x, y) for x in GAPS + EXTREMOS for y in (-TY, TY)]
+    c += [sube(cil(8.5, 12), x, -TY, CULATA - 10) for x in EXTREMOS]
     retorno = [sube(cil(5.5, 172), x, 63, 42) for x in DRENAJES]
     aceite = [sube(cil(2.5, 120), -54, -60, CULATA - 118)]  # sube a la culata desde la galería principal
     fund.append(mf.Manifold.extrude(mf.CrossSection([[(157, 20), (168, 24), (158, 31)]]).offset(1.5), 22).translate((0, 0, CULATA - 20)))
@@ -344,14 +351,14 @@ def cortes_centro():
     caja = lambda a, b: mf.Manifold.cube(tuple(q - p for p, q in zip(a, b))).translate(a)
     planos += [caja((-F - 30, -250, -100), (-F, 250, 260)), caja((F, -250, -100), (F + 30, 250, 260)), caja((-250, -250, -100), (250, 250, FALDON))]
     planos += [caja((x - 11.5, -51, -30), (x + 11.5, 51, 0)) for x in BANCADAS]  # asiento de cada tapa
-    planos += [caja((-F - 1, -51, -30), (-162, 51, 0)), caja((162, -51, -30), (F + 1, 51, 0))]
+    planos += [caja((-F - 1, -51, -30), (BANCADAS[0], 51, 0)), caja((BANCADAS[3], -51, -30), (F + 1, 51, 0))]
     planos.append(hacia_x(cil(COJINETE / 2, LARGO + 40), 1).translate((-F - 20, 0, 0)))
     planos.append(hacia_x(cil(46, 14), 1).translate((F - 12, 0, 0)))
     # galería principal con sus dos bocas roscadas, bajada a cada bancada y entrada desde la bomba
     boca = rosca(16, 1.5, 14)
     aceite = [hacia_x(cil(6.5, LARGO + 10), 1).translate((-F - 5, 0, GALERIA))] + \
         [hacia_x(boca, s).translate((s * F, 0, GALERIA)) for s in (1, -1)] + [cil(3.5, GALERIA - 26).translate((x, 0, 26)) for x in BANCADAS] + \
-        [hacia_x(cil(5, 28), 1).translate((-F - 2, 0, ENTRADA))]
+        [hacia_x(cil(5, 33), 1).translate((-F - 2, 0, ENTRADA))]
     # el aceite que cae al valle vuelve al cárter
     retorno = [cil(4.5, 72).translate((s * 41, s * 13.5, 68)) for s in (1, -1)]
     for x in BANCADAS:
@@ -477,7 +484,7 @@ def tornillos_soporte():
 
 
 def guias():
-    return mf.Manifold.batch_boolean([(cil(8.4, 17) - cil(6.6, 30).translate((0, 0, -5))).translate((x, -46, CULATA - 9.8)).transform(matriz(l))
+    return mf.Manifold.batch_boolean([(cil(8.4, 17) - cil(6.6, 30).translate((0, 0, -5))).translate((x, -TY, CULATA - 9.8)).transform(matriz(l))
                                       for l in (1, -1) for x in EXTREMOS], mf.OpType.Add)
 
 
@@ -487,13 +494,44 @@ def tapones():
                                       for l in (1, -1) for c in CILINDROS], mf.OpType.Add)
 
 
+def _barra(r, x1, x2):
+    return hacia_x(cil(r, x2 - x1, n=96), 1).translate((x1, 0, 0))
+
+
+def bancada_inferior(paso):
+    """Cuatro sombreretes unidos por dos largueros en una sola pieza (manual, 11E-115, n.º 14)."""
+    todo = ((-F - 2, F + 2), (-80, 80), (-58, 6))
+    m = Molde(paso)
+    m.origen, m.ejes = np.array([a for a, _ in todo], float), [np.arange(a, c, paso, np.float32) for a, c in todo]
+    m.campo = np.full([len(e) for e in m.ejes], 60, np.float32)
+    medio = [(51, 4), (51, -20), (75, -40), (75, -50), (58, -50), (50, -36), (28, -36), (18, -48)]
+    perfil = medio + [(-y, z) for y, z in reversed(medio)]
+    tramos = [(x - 11, x + 11) for x in BANCADAS]
+    tramos[0], tramos[3] = (-F + 0.5, tramos[0][1]), (tramos[3][0], F - 13)   # los extremos cierran el hueco del bloque
+    for x1, x2 in tramos:
+        m.mas(todo, lambda x, y, z: dprisma(dpoligono(y, z, perfil) + 0.3, x, x1, x2, 2), 4)
+    for s in (-1, 1):
+        m.mas(todo, lambda x, y, z: dcaja((x, y, z), (0, s * 69, -46), (F - 14, 6, 5), 2), 8)
+    corte = [_barra(COJINETE / 2, -F - 9, F + 9), mf.Manifold.cube((500, 200, 20), True).translate((0, 0, 9.95))]
+    corte += [mf.Manifold.cube((500, 40, 60), True).translate((0, s * 70.95, 10)) for s in (-1, 1)]   # guías laterales, hasta z=-20
+    corte += [cil(5.3, 80).translate((x, y, -60)) for x in BANCADAS for y in TORNILLOS_BANCADA]
+    corte += [cil(11.5, 20).translate((x, y, -54)) for x in BANCADAS for y in TORNILLOS_BANCADA]
+    cuerpo = m.malla().simplify(0.05).as_original()
+    pieza = max((cuerpo - mf.Manifold.batch_boolean(corte, mf.OpType.Add).as_original()).decompose(), key=lambda t: t.volume()), {cuerpo.original_id()}
+    hexa = mf.Manifold.extrude(mf.CrossSection.circle(9.2, 6), 8)
+    uno = perno(10, 1.25, 42, -38).rotate((180, 0, 0)) + cil(4.3, 40).translate((0, 0, -34.5)) + cil(10.6, 2).translate((0, 0, -36.05)) + hexa.translate((0, 0, -44))
+    bajo = [_barra(COJINETE / 2 - 0.02, x - 9.5, x + 9.5) - _barra(MUNON / 2, x - 12, x + 12) - mf.Manifold.cube((60, 100, 60), True).translate((x, 0, 29.95)) for x in BANCADAS]
+    return {"bancada": pieza, "tornillos_bancada": (mf.Manifold.batch_boolean([uno.translate((x, y, 0)) for x in BANCADAS for y in TORNILLOS_BANCADA], mf.OpType.Add), set()),
+            "cojinetes_bajos": (mf.Manifold.batch_boolean(bajo, mf.OpType.Add), set())}
+
+
 def piezas(paso=1.3):
     """nombre -> (manifold, ids de fundición)."""
     p = {"bloque": bloque(paso), "soporte_sensor": soporte_sensor(), "tornillos_soporte": (tornillos_soporte(), set()),
-            "cojinetes": (casquillos(), set()), "casquillos_guia": (guias(), set()), "tapones_agua": (tapones(), set())}
+            "cojinetes": (casquillos(), set()), "casquillos_guia": (guias(), set()), "tapones_agua": (tapones(), set()), **bancada_inferior(min(paso, 1.3))}
     for n, (m, _) in p.items():
         assert m.status() == mf.Error.NoError and m.volume() > 0, n
-    for n in ("cojinetes", "casquillos_guia", "soporte_sensor"):
+    for n in ("cojinetes", "casquillos_guia", "soporte_sensor", "bancada", "tornillos_bancada"):
         choque = (p["bloque"][0] ^ p[n][0]).volume()
         assert choque < 60, f"{n} se mete {choque:.0f} mm3 en el bloque"
     return p
@@ -531,7 +569,7 @@ def escena(partes, tono="#3f3b38", mancha="#64391f", propio=None, relieve=0.55):
     acero = e.material("acero", "#c9c8c4", **{"Roughness": 0.25})
     negro = e.material("acero", "#5a5650", variacion=0.4, **{"Roughness": 0.45})
     laton = e.material("laton", "#a5946a", variacion=0.4, **{"Roughness": 0.45})
-    propio = {"tornillos_soporte": negro, "cojinetes": acero, "casquillos_guia": acero, "tapones_agua": laton,
+    propio = {"tornillos_soporte": negro, "tornillos_bancada": negro, "cojinetes_bajos": acero, "cojinetes": acero, "casquillos_guia": acero, "tapones_agua": laton,
               **{n: e.material(t, c, **{"Roughness": r}) for n, (t, c, r) in (propio or {}).items()}}
     objetos = {}
     for n, (m, crudos) in partes.items():
@@ -593,7 +631,7 @@ def renderizar(objetos, carpeta, muestras, vistas=VISTAS, tam=(1600, 1200)):
         for o in lista:
             o.hide_render = n == "foto1" and "soporte" in o.name
         e.camara(VISTAS[n], lista, lente=75, aire=0.93, tam=tam)
-        cerca = {"roscas": ([GAPS[1] - 8, -20, CULATA, 1], (-0.3, -0.12, 0.3)), "corte": ([0, 46, 172, 1], (-0.1, -0.44, -0.02))}
+        cerca = {"roscas": ([GAPS[1] - 8, -20, CULATA, 1], (-0.3, -0.12, 0.3)), "corte": ([0, TY, 172, 1], (-0.1, -0.44, -0.02))}
         if n in cerca:
             c = bpy.context.scene.camera
             hacia = Vector(matriz(-1) @ cerca[n][0]) / 1000
@@ -605,7 +643,7 @@ def renderizar(objetos, carpeta, muestras, vistas=VISTAS, tam=(1600, 1200)):
 def partido(partes):
     """El conjunto sin lo que queda delante de la fila de tornillos de culata, para ver las roscas por dentro."""
     n = matriz(-1)[:, 1]
-    d = float(n @ (matriz(-1) @ [0, 46, 0, 1]))
+    d = float(n @ (matriz(-1) @ [0, TY, 0, 1]))
     return {k: (m.trim_by_plane(tuple(-n), -d), c) for k, (m, c) in partes.items() if not m.trim_by_plane(tuple(-n), -d).is_empty()}
 
 

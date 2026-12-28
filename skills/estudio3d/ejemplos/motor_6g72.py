@@ -18,10 +18,11 @@ import estudio3d as e
 # PUBLICADO (manual de taller)
 DIAMETRO, CARRERA, CULATA, MUNON = 91.1, 76.0, 210.5, 60.0
 # ESTIMADO
-PASO, DESFASE = 108.0, 14.0          # entre cilindros; adelanto de cada bancada
+PASO, DESFASE = 105.0, 14.0          # entre cilindros (medido en las fotos); adelanto de cada bancada
+TY = 43.0                            # tornillos de culata a ±TY del eje de los cilindros (fotos)
 COJINETE = MUNON + 4                 # alojamiento = muñón + casquillos
 LARGO, FALDON = 376.0, -58.0         # total; plano del cárter
-BANCADAS = (-162.0, -54.0, 54.0, 162.0)
+BANCADAS = tuple(PASO * k for k in (-1.5, -0.5, 0.5, 1.5))
 CILINDROS = (-PASO, 0.0, PASO)
 DRENAJES = (-68.0, 40.0)             # retorno de aceite, en los lóbulos exteriores
 LOBULOS = [(x, 63, 11) for x in DRENAJES] + [(-54, -61, 9), (54, -56, 12), (162, -52, 14), (-162, -52, 12)]
@@ -61,7 +62,7 @@ def cuerpo_bancada():
     s = cad.Pos(0, 0, CULATA - 14) * cad.extrude(planta, 14)
     s += cad.Pos(0, 0, 120) * cad.Box(330, 100, 160)
     s += [columna(c, 0, 65, 40) for c in CILINDROS]
-    s += [columna(x, y, 12, 60) for x in (-162, -54, 54, 162) for y in (-46, 46)]
+    s += [columna(x, y, 12, 60) for x in BANCADAS for y in (-TY, TY)]
     s += [columna(x, 63, 10, 45) for x in DRENAJES] + [columna(-54, -60, 9, 110)]
     s += cad.Pos(-162, 0, 130) * cad.Box(24, 112, 140)   # testero corto
     s += cad.Pos(181, 0, 130) * cad.Box(42, 112, 140)    # testero con orejas
@@ -111,8 +112,8 @@ def cortes_bancada(lado):
             c += cad.Pos(x + 55.5 * math.cos(t), 55.5 * math.sin(t), 194) * cad.Rot(0, 0, (a - (90 if a < 180 else 270)) * 0.6) * ranura
         c += cad.Pos(x, 66, 150) * cad.Rot(90, 0, 0) * cad.Cylinder(17.5, 22)
     c += [taladro(x, y, 4.5, 22) for x in (-54, 54) for y in (-24, 24)]
-    c += [taladro(x, y, 5.4, 80) for x in (-162, -54, 54, 162) for y in (-46, 46)]  # 8 tornillos de culata M12, sin roscar
-    c += [taladro(x, -46, 8.5, 12) for x in (-162, 162)]  # alojamiento de los casquillos guía
+    c += [taladro(x, y, 5.4, 80) for x in BANCADAS for y in (-TY, TY)]  # 8 tornillos de culata M12, sin roscar
+    c += [taladro(x, -TY, 8.5, 12) for x in BANCADAS[::3]]  # alojamiento de los casquillos guía
     c += [taladro(x, 63, 5.5, 158) for x in DRENAJES] + [taladro(-54, -61, 2.5, 70)]
     c += cad.Pos(160, 22, 194) * cad.extrude(cad.Triangle(a=9, b=9, c=9), 20)
     c += cad.Pos(198, 4, 214) * cad.Box(36, 38, 50)  # muesca entre las orejas
@@ -237,7 +238,7 @@ def main(carpeta="salida/6g72", muestras=256):
         copas = [bancada(lado) * cad.Pos(c, 63, 150) * cad.Rot(-90, 0, 0) *
                  (cad.Cylinder(17.4, 6) - cad.Pos(0, 0, 2) * cad.Cylinder(15.5, 6)) for c in CILINDROS]
         piezas.append(e.pieza(f"tapones_agua_{lado}", cad.Compound(copas), laton))
-        guias = [bancada(lado) * cad.Pos(x, -46, CULATA - 1) * (cad.Cylinder(8.4, 17) - cad.Cylinder(6.4, 30)) for x in (-162, 162)]
+        guias = [bancada(lado) * cad.Pos(x, -TY, CULATA - 1) * (cad.Cylinder(8.4, 17) - cad.Cylinder(6.4, 30)) for x in BANCADAS[::3]]
         piezas.append(e.pieza(f"casquillos_guia_{lado}", cad.Compound(guias), vivo))
     print("superpuestas:", e.superpuestas())
     e.exportar_juego(carpeta / "bloque_6g72.glb", piezas, 150_000)

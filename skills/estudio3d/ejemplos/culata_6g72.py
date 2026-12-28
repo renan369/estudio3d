@@ -16,8 +16,8 @@ from skimage.measure import label
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import motor_6g72_fundido as b
-from motor_6g72_fundido import (CILINDROS, CULATA, DRENAJES, EXTREMOS, GAPS, Molde, cil, dcaja, dpoligono, dprisma,
-                                hacia_x, matriz, rosca, suave)
+from motor_6g72_fundido import (CILINDROS, CULATA, DRENAJES, EXTREMOS, GAPS, TY, Molde, cil, dcaja, dpoligono, dprisma,
+                                hacia_x, matriz, perno, rosca, suave)
 
 ALTO, LEVA_Y, ANGULO, VALVULA_X = 132.0, 64.0, math.radians(28), 19.5
 SA, CA, TA = math.sin(ANGULO), math.cos(ANGULO), math.tan(ANGULO)
@@ -26,7 +26,7 @@ APOYOS = CILINDROS + (-180.0, 180.0)
 # lado (-1 admisión, 1 escape): y de la válvula, radio de cabeza, asiento, conducto, guía, largo de válvula
 LADOS = {-1: (16.5, 17.3, 18.0, 13.5, 45.5, 106.28), 1: (17.5, 15.3, 16.5, 12.0, 50.5, 105.4)}
 TAQUE = (27.0, 114.0)                      # y, z de la rótula del taqué hidráulico
-GALERIA_Z, CRUCE_X = 82.0, -69.7         # las galerías salen por los tapones Allen de los extremos
+GALERIA_Z, CRUCE_X = 82.0, -67.3         # las galerías salen por los tapones Allen de los extremos
 OREJAS = (-33.0, 33.0)                     # y de las dos ventanas del extremo x=181
 CONTORNO = [(x, y) for y, x in (  # visto por la cara de junta, en sentido de giro
     (-43, 196), (-12, 199), (-7, 178), (16, 178), (20, 197), (64, 194), (71, 160), (68, 125), (66, 70), (74, 52), (74, 33), (67, 26),
@@ -37,11 +37,6 @@ ESPARRAGOS = [(x, 26, 5) for x in (155, 52, -55, -158)] + [(x, 60, 5) for x in (
 
 # tornillos de las tapas de leva: M8x40 en los extremos y M6x38 en las centrales (catálogo y pares del manual)
 TORNILLO_TAPA = {True: (8, 1.25, 40), False: (6, 1.0, 38)}
-
-
-def perno(d, paso_, fondo, hasta, desde=-4):
-    """Vástago roscado que encaja en `rosca(d, paso_, fondo)`: misma hélice con 0,15 mm de holgura."""
-    return rosca(d - 0.3, paso_, fondo).trim_by_plane((0, 0, 1), hasta).trim_by_plane((0, 0, -1), -desde)
 
 
 def asiento(c, sx, l):
@@ -148,7 +143,7 @@ def fundir(paso):
         mas(lambda p: dcaja(p, (c + 19, 0, 119), (6, 3, 18), 2), 4)
     mas(lambda p: dcaja(p, (0, 0, 52), (150, 22, 10), 3), 6)
     for x0 in GAPS + EXTREMOS:
-        for y0 in (-46, 46):
+        for y0 in (-TY, TY):
             col(x0, y0, 14, 0, 62)
     for x0 in GAPS:
         col(x0, 0, 13, 30, 70)
@@ -167,7 +162,7 @@ def fundir(paso):
         a, d = asiento(c, sx, l), eje(l)
         m.menos(todo, lambda x, y, z: dbarra((x, y, z), a + d * (MUELLE + 3), a + d * 115, 14.8, 2), 4)
     for x0 in GAPS + EXTREMOS:
-        for y0 in (-46, 46):
+        for y0 in (-TY, TY):
             m.menos(todo, lambda x, y, z: dprisma(np.hypot(x - x0, y - y0) - 12.6, z, 61, 150, 2), 4)
     # chimenea rectangular del extremo de las orejas y sus dos subidas
     m.mas(((132, 176), (-28, 20), (56, ALTO + 6)), lambda x, y, z: dcaja((x, y, z), (153.5, -4, 100), (14.5, 20, 38), 4), 4)
@@ -238,7 +233,7 @@ def dagua(p):
         a, d = asiento(c, sx, l), eje(l)
         lejos += [-dbarra(p, a, a + d * 9, LADOS[l][2] + 3.5, 1), -dbarra(p, a, a + d * 90, 10, 1),
                   -dbarra(p, a + d * (MUELLE - 1), a + d * 110, 20, 1)]
-    lejos += [10.5 - np.hypot(x - x0, y - y0) for x0 in GAPS + EXTREMOS for y0 in (-46, 46)]
+    lejos += [10.5 - np.hypot(x - x0, y - y0) for x0 in GAPS + EXTREMOS for y0 in (-TY, TY)]
     lejos += [13.5 - np.hypot(x - x0, y - 62) for x0 in DRENAJES]
     lejos += [-dbarra(p, (-54, -60, 0), (CRUCE_X, -60, GALERIA_Z), 7)]
     lejos += [-dcaja(p, (180, y0, 4), (13, 12, 86 if y0 < 0 else 20), 3) for y0 in OREJAS]
@@ -297,9 +292,9 @@ def cortes(paso):
         x0 = c + sx * VALVULA_X
         q["aceite"].append(cil(6.05, 40).translate((x0, l * TAQUE[0], 74)))
     for x0 in GAPS + EXTREMOS:
-        for y0 in (-46, 46):
+        for y0 in (-TY, TY):
             q["seco"] += [cil(6.6, 70).translate((x0, y0, -4)), cil(11, 17).translate((x0, y0, 59))]
-    q["seco"] += [cil(8.5, 8).translate((x0, -46, -0.5)) for x0 in EXTREMOS]
+    q["seco"] += [cil(8.5, 8).translate((x0, -TY, -0.5)) for x0 in EXTREMOS]
     for c in CILINDROS:
         for sx in (-1, 1):
             for sy in (-1, 1):  # las mismas ranuras que la cara del bloque
@@ -332,11 +327,12 @@ def cortes(paso):
             d, h, largo = TORNILLO_TAPA[abs(x0) > 150]
             q["seco"] += [rosca(d, h, largo - 9).translate((x0, l * LEVA_Y + dy, ALTO)) for dy in (-20, 20)]
     q["retorno"] += [cil(r, 70).translate((x0, 63, -4)) for x0, r in zip(DRENAJES, (7, 7, 5.5))]
-    # ventana de admisión: sube y entra en la chimenea; la de escape queda ciega (no se ve a dónde va)
+    # ventana de admisión: sube y entra en la chimenea; la de escape es un conducto ciego corto hacia el último puerto (paso de EGR, según el usuario)
     ventana = lambda y0, h: mf.Manifold.extrude(mf.CrossSection.square((8, 11), True).offset(3.5, mf.JoinType.Round, 2, 24), h + 3).translate((181, y0, -3))
     codo = caja((173, -37, 50), (182, -28, 54))
     q["retorno"] += [mf.Manifold.batch_hull([ventana(-33, 4), codo]), mf.Manifold.batch_hull([codo, caja((154, -18, 69), (163, -8, 73))]),
-                     caja((143, -20, 69), (164, 12, 140)), ventana(33, 20)]
+                     caja((143, -20, 69), (164, 12, 140)), ventana(33, 8),
+                     mf.Manifold.batch_hull([ventana(33, 5), caja((166, 34, 24), (176, 44, 30))])]
     corta = rosca(6, 1, 14)
     q["seco"] += [corta.translate((x0, y0 - np.sign(y0) * 2, ALTO)) for y0, x0 in TAPA]
     q["seco"] += [rosca(2 * r, 1.25, 12).rotate((-90, 0, 0)).translate((x0, 88, z0)) for x0, z0, r in ESPARRAGOS]
@@ -459,7 +455,7 @@ def distribucion(salida=-1):
                 p["tornillos"].append(k.translate((x0, l * LEVA_Y + dy, ALTO + 11.05)))
     hexa = mf.Manifold.extrude(mf.CrossSection.circle(5.8, 6), 20)
     for x0 in GAPS + EXTREMOS:
-        for y0 in (-46, 46):
+        for y0 in (-TY, TY):
             p["tornillos_culata"].append(((cil(9, 12) - hexa.translate((0, 0, 5))).translate((0, 0, 3)) + cil(10.7, 3) + cil(5.1, 65).translate((0, 0, -64)) + perno(12, 1.25, 55, 59.05 - 98.95).translate((0, 0, -59.05))).translate((x0, y0, 59.05)))
     for x0, z0, r in ESPARRAGOS:
         p["esparragos"].append(cil(r - 0.75, 41).rotate((-90, 0, 0)).translate((x0, 77, z0)) +
