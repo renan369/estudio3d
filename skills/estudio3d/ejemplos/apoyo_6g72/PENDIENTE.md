@@ -19,7 +19,7 @@ Modelo del 6G72 DOHC sin turbo (3000GT SL de 1994, caja manual F5M33). Ejecutar 
 
 Hecho: `cubiertas_6g72.py` (cárter, colador, tapas de válvulas), `exterior_6g72.py` (admisión, inyección, escapes, agua, encendido, varilla), `remates_6g72.py` (tapas de la correa, embrague) y `completo_6g72.py`, que junta todo y saca los renders. El usuario pidió verlo sin las tapas de plástico: van ocultas (`TAPAS`).
 La cara de admisión de la culata va inclinada 30° (11E-7), y el tubo de agua va a z 187, no a 240.
-Falta: llevar lo nuevo y la culata corregida a los 3D Builds (el usuario solo pidió renders), sensores de árbol y cigüeñal, soportes de motor, alternador, aire y dirección.
+Falta: llevar la culata corregida al 3D Builds de las culatas (el del motor ya está completo, sin tapas de correa porque el usuario las quitó), sensores de árbol y cigüeñal, soportes de motor, alternador, aire y dirección.
 Estimado, sin dato: sitio de la bobina, recorrido de los cables, tirante del pleno, protectores del escape, prensa y diafragma del embrague.
 Fotos del usuario del 28-12-2026: múltiple inferior visto recto desde arriba (6 bocas en fila, 3 y 2 tornillos alternos, un espárrago en cada punta, 4 brazos), escapes de fundición sin turbo (brida de 2 espárragos), caja del termostato y tubo.
 Datos del usuario, de catálogo y sin medir: tornillos de culata M12x1,25 (ya era así en el modelo), polea del cigüeñal 153,4 (puesto), polea lisa de la bomba 70 (puesto; la lámina 11E-60 da 73), pleno con M8, mariposa de 60 con 4 M8, escape con 2 M10, tubo de agua de unos 34 a 35.
@@ -38,4 +38,4 @@ Espesores del volante y de la tapa del retén, módulo 2,54 de la corona, agua d
 
 ## Guiones de esta carpeta
 
-Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta temporal (`S=`) que hay que cambiar. `lig3`, `ligb` y `trs` generan los STL ligeros de 3D Builds; `choca`, `hc`, `cc` y `v4_*` buscan choques; `recto` endereza fotos; `rd` dibuja la distribución; `cp` mide la compresión.
+Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta temporal (`S=`) que hay que cambiar. `lig3`, `ligb`, `trs` y `extstl` generan los STL ligeros de 3D Builds; `choca`, `hc`, `cc` y `v4_*` buscan choques; `recto` endereza fotos; `rd` dibuja la distribución; `cp` mide la compresión.
