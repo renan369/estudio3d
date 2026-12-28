@@ -28,12 +28,14 @@ LADOS = {-1: (16.5, 17.3, 18.0, 13.5, 45.5, 106.28), 1: (17.5, 15.3, 16.5, 12.0,
 TAQUE = (27.0, 114.0)                      # y, z de la rótula del taqué hidráulico
 GALERIA_Z, CRUCE_X = 82.0, -67.3         # las galerías salen por los tapones Allen de los extremos
 OREJAS = (-33.0, 33.0)                     # y de las dos ventanas del extremo x=181
-CONTORNO = [(x, y) for y, x in (  # visto por la cara de junta, en sentido de giro
+# las fotos se midieron con 105 entre cilindros: lo de en medio se estira a 108 y los extremos se quedan
+estira = lambda x: x * 108 / 105 if abs(x) < 160 else x
+CONTORNO = [(estira(x), y) for y, x in (  # visto por la cara de junta, en sentido de giro
     (-43, 196), (-12, 199), (-7, 178), (16, 178), (20, 197), (64, 194), (71, 160), (68, 125), (66, 70), (74, 52), (74, 33), (67, 26),
     (66, -45), (75, -57), (75, -76), (67, -86), (66, -120), (63, -160), (52, -174), (-5, -175), (-50, -174), (-59, -164), (-61, -145),
     (-66, -115), (-65, -88), (-69, -63), (-60, -50), (-60, -38), (-66, -22), (-66, 22), (-60, 42), (-60, 65), (-66, 90), (-66, 115), (-62, 142), (-57, 162))]
-TAPA = [(s * 90, x) for s in (-1, 1) for x in (-148, -34, 61, 141)] + [(0, -178), (0, 178)]  # tornillos de la tapa: y, x
-ESPARRAGOS = [(x, 26, 5) for x in (155, 52, -55, -158)] + [(x, 60, 5) for x in (66, -25, -130)]  # 14 de M10 en el motor, según el catálogo
+TAPA = [(s * 90, estira(x)) for s in (-1, 1) for x in (-148, -34, 61, 141)] + [(0, -178), (0, 178)]  # tornillos de la tapa: y, x
+ESPARRAGOS = [(estira(x), 26, 5) for x in (155, 52, -55, -158)] + [(estira(x), 60, 5) for x in (66, -25, -130)]  # 14 de M10 en el motor, según el catálogo
 
 # tornillos de las tapas de leva: M8x40 en los extremos y M6x38 en las centrales (catálogo y pares del manual)
 TORNILLO_TAPA = {True: (8, 1.25, 40), False: (6, 1.0, 38)}
@@ -178,7 +180,7 @@ def fundir(paso):
             mas(brida, 5, ((c - 52, c + 52), (l * 90 - 16, l * 90 + 16) if l > 0 else (-106, -74), (zp - 24, zp + 26)))
     for x0, z0, r in ESPARRAGOS:
         mas(lambda p: dbarra(p, (x0, 45, z0 + 4), (x0, 90, z0), r + 5.5, 2), 6)
-    for x0 in (133, 50, -52):  # orejas del lado de admisión
+    for x0 in (137, 51.4, -53.5):  # orejas del lado de admisión
         mas(lambda p: dprisma(suave(np.hypot(p[0] - x0, p[1] + 80) - 9.5, np.maximum(np.abs(p[0] - x0) - 7, np.abs(p[1] + 68) - 12), 4), p[2], 12, 26, 2), 5)
     mas(lambda p: dbarra(p, (22, -50, 30), (22, -76, 14), 13, 2), 5)
     mas(lambda p: dprisma(np.hypot(p[0] - 179, p[1] - 75) - 9.5, p[2], -4, 16, 2), 5)  # orejas con pasador, junto a la junta
@@ -329,15 +331,15 @@ def cortes(paso):
     q["retorno"] += [cil(r, 70).translate((x0, 63, -4)) for x0, r in zip(DRENAJES, (7, 7, 5.5))]
     # ventana de admisión: sube y entra en la chimenea; la de escape es un conducto ciego corto hacia el último puerto (paso de EGR, según el usuario)
     ventana = lambda y0, h: mf.Manifold.extrude(mf.CrossSection.square((8, 11), True).offset(3.5, mf.JoinType.Round, 2, 24), h + 3).translate((181, y0, -3))
-    codo = caja((173, -37, 50), (182, -28, 54))
+    codo = caja((175, -37, 50), (184, -28, 54))
     q["retorno"] += [mf.Manifold.batch_hull([ventana(-33, 4), codo]), mf.Manifold.batch_hull([codo, caja((154, -18, 69), (163, -8, 73))]),
                      caja((143, -20, 69), (164, 12, 140)), ventana(33, 8),
-                     mf.Manifold.batch_hull([ventana(33, 5), caja((166, 34, 24), (176, 44, 30))])]
+                     mf.Manifold.batch_hull([ventana(33, 5), caja((172, 33, 24), (179, 43, 30))])]
     corta = rosca(6, 1, 14)
     q["seco"] += [corta.translate((x0, y0 - np.sign(y0) * 2, ALTO)) for y0, x0 in TAPA]
     q["seco"] += [rosca(2 * r, 1.25, 12).rotate((-90, 0, 0)).translate((x0, 88, z0)) for x0, z0, r in ESPARRAGOS]
     q["seco"] += [rosca(8, 1.25, 18).rotate((90, 0, 0)).translate((c + sx * 38, -88, 38)) for c in CILINDROS for sx in (-1, 1)]
-    q["seco"] += [cil(4.2, 40).translate((x0, -80, 5)) for x0 in (133, 50, -52)] + [cil(5, 12).translate((x0, y0, -1)) for x0, y0 in ((179, 75), (-105, 76))]
+    q["seco"] += [cil(4.2, 40).translate((x0, -80, 5)) for x0 in (137, 51.4, -53.5)] + [cil(5, 12).translate((x0, y0, -1)) for x0, y0 in ((179, 75), (-105, 76))]
     return q
 
 
@@ -365,7 +367,7 @@ def culata(paso):
     crudo = mf.Manifold.batch_boolean(q.pop("agua_fundida") + [q["gases"].pop(len(CILINDROS))], mf.OpType.Add).as_original()
     corte = mf.Manifold.batch_boolean(sum(q.values(), []), mf.OpType.Add).as_original()
     # oreja roscada que baja de la cara de junta, por delante del bloque
-    oreja = (hacia_x(cil(8.5, 15), 1).translate((175, 2, 2)) - hacia_x(rosca(8, 1.25, 12), 1).translate((190, 2, 2))).as_original()
+    oreja = (hacia_x(cil(8.5, 13.4), 1).translate((176.6, 2, 2)) - hacia_x(rosca(8, 1.25, 12), 1).translate((190, 2, 2))).as_original()
     s = sorted((cuerpo - crudo - corte + oreja).decompose(), key=lambda t: -t.volume())
     suelto = [(round(t.volume()), [round(v) for v in t.bounding_box()]) for t in s[1:] if t.volume() > 1]
     assert not suelto, f"queda material suelto: {suelto[:6]}"
