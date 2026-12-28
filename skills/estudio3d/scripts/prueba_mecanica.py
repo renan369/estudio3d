@@ -50,14 +50,39 @@ for n, angulo in ((4, 0), (4, 50), (3, 95), (1, 180)):
     t = m.tren(n, angulo=angulo)
     for s in t.values():
         sano(s)
-    nombres = list(t)
-    for i, a in enumerate(nombres):
-        for b in nombres[i + 1:]:
-            ca, cb = t[a].bounding_box(), t[b].bounding_box()
-            if ca.min.X < cb.max.X and cb.min.X < ca.max.X:
-                assert choque(t[a], t[b]) < 0.01, (n, angulo, a, b, choque(t[a], t[b]))
+    assert m.comprobar(t) == [], (n, angulo)
 arriba, abajo = (m.tren(1, angulo=g)["piston1"].bounding_box().max.Z for g in (0, 180))
 assert abs(arriba - abajo - 86) < 1e-3  # recorre justo la carrera
+# motores en V: explosiones a intervalos iguales, sin choques, y las medidas pedidas (las del 6G72, de su manual de taller)
+for n, v in ((6, 60), (6, 90), (8, 90), (8, 60), (10, 72), (12, 60)):
+    turnos = sorted(round(-x) % 360 for f in m.FASES_V[n] for x in (f, f - 720 / n))  # grado en que cada pistón está arriba
+    assert turnos == sorted(int(720 / n * i) % 360 for i in range(n)), (n, turnos)
+real = dict(diametro=91.1, carrera=76, largo_biela=141, v=60, paso=108, apoyo=60, muneca=50, bulon=22)
+for angulo in (0, 100, 215):
+    t = m.tren(6, angulo=angulo, **real)
+    for s in t.values():
+        sano(s)
+    assert m.comprobar(t, {
+        "ciguenal": {"diametro_apoyo": (60, "manual"), "diametro_muneca": (50, "manual"), "entre_ejes": (38, "manual")},
+        "piston1": {"diametro": (91.1, "manual")}, "biela4": {"entre_ejes": (141, "manual")},
+        "bulon6": {"diametro": (22, "manual")}}) == [], angulo
+    for k, g in ((1, 0), (2, 120), (3, 240), (4, 0), (5, 120), (6, 240)):  # enciende 1-2-3-4-5-6
+        giro = m.cad.Rot(30 if k % 2 == 0 else -30, 0, 0)  # endereza la bancada
+        alto = (giro * t[f"piston{k}"]).bounding_box()
+        assert abs(alto.center().Y) < 1e-3, (k, alto.center())
+        assert (abs(alto.max.Z - 38 - 141 - 0.42 * 91.1) < 1e-3) == (angulo == g), (k, angulo)
+sano(m.tren(8, v=90)["ciguenal"])
+# y comprobar avisa de lo que está mal
+avisos = m.comprobar({"a": m.cad.Box(10, 10, 10), "b": m.cad.Pos(9, 0, 0) * m.cad.Box(10, 10, 10), "c": m.cad.Pos(14, 0, 9.9) * m.cad.Cylinder(4, 10)},
+                     {"a": {"x": (12, "catálogo"), "y": 10}, "b": {"diametro": (3, "foto")}, "c": {"diametro": (8, "foto")}})
+assert avisos == ["a: x mide 10.00, real 12", "a: y 10 es estimada, sin fuente", "b: diametro no se encuentra, real 3",
+                  "a y b se atraviesan: 100.00 mm3", *avisos[4:]] and len(avisos) == 5 and "b y c" in avisos[4], avisos
+falla(m.comprobar, {"a": m.cad.Box(1, 1, 1)}, {"b": {"x": 1}})
+falla(m.comprobar, {"a": m.cad.Box(1, 1, 1)}, {"a": {"ancho": 1}})
+falla(m.tren, 4, v=60)
+falla(m.tren, 6, v=30)
+falla(m.tren, 4, paso=80)
+falla(m.ciguenal, 80, 55, 50, 45, 25, [(0, 60)], entre=8)
 falla(m.engranaje, 8)
 falla(m.engranaje, 20, eje=60)
 falla(m.resorte, 30, 4, 20, 6)

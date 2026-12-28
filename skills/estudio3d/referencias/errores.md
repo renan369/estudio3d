@@ -18,4 +18,9 @@ Leer antes de cambiar los scripts o de medir una foto. Al arreglar un error, añ
 | Un error de `yt-dlp` se escapó | hay varias clases: `DownloadError` no cubre `ExtractorError` | Atrapar la clase base, `YoutubeDLError` |
 | YouTube pide «confirmar que no eres un robot» | rechaza conexiones de la nube | No saltárselo; usar la computadora de la persona o pedir el archivo |
 | Medir con sombra mejoró, pero los agujeros limpios empeoraron (12,0 → 12,4) | el método nuevo se aplicaba también donde no hacía falta | Comparar antes y después también los casos que ya iban bien |
+| La rosca no se tallaba, sin avisar, en muchas medidas | OpenCascade falla al restar hélices | Sumar el filete como cuerpo aparte y comprobar su volumen |
+| La rosca salía 0,2 mm corrida | `Pos * Plane * cara` no quedó donde el camino del `sweep` | Barrer en el origen y mover el resultado; mirar un corte |
+| Las cabezas de tornillo parecían abombadas | el suavizado de 40° se comía el chaflán de 30° | `pieza` marca arista desde 20° |
+| Una imagen se guardó con el nombre de una pieza | variable reutilizada en un bucle | No repetir nombres de argumentos en los `for` |
+| Una librería útil bajaba de versión el CAD | pide un build123d más viejo | `uv pip install --dry-run` antes de instalar |
 | Wikimedia responde 429 | demasiadas descargas seguidas | No insistir; usar otra fuente |

@@ -426,7 +426,9 @@ def pieza(nombre, solido, mat=None, pos=(0, 0, 0), rot=(0, 0, 0), carpeta=None, 
             raise RuntimeError(f"No se pudo escribir {nombre}.step")
         bpy.ops.wm.stl_import(filepath=str(stl), global_scale=0.001)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    return _listo(nombre, mat, pos, rot)
+    o = _listo(nombre, mat, pos, rot)
+    o.data.set_sharp_from_angle(angle=math.radians(20))  # las curvas van a pasos de 6°: un quiebro mayor es una arista
+    return o
 
 
 # ---------- luz y cámara ----------

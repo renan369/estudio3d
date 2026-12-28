@@ -24,7 +24,8 @@ Orden: `nueva()` → materiales → modelado → luz → `camara()` → `cine()`
 | Movimiento | `animar girar fisica` |
 | Biblioteca | `biblioteca`: `buscar textura luz modelo` (fotos, luces y modelos reales y gratuitos) |
 | Planos | `planos.plano(ruta, solido, titulo, material)` → PDF A3 y DXF 1:1 |
-| Mecánica | `mecanica`: `engranaje pareja piston biela ciguenal valvula resorte arbol_levas tren` (sólidos en mm para `pieza` y `plano`) |
+| Mecánica | `mecanica`: `engranaje pareja piston biela ciguenal valvula resorte arbol_levas tren comprobar` (sólidos en mm para `pieza` y `plano`) |
+| Piezas de norma | `normalizadas`: `tornillo tuerca arandela rodamiento`, por su nombre: `tornillo("M8", 30)`, `rodamiento("6204")` |
 | Fotos | `foto`: `cuadricula enderezar medir solido revolucion` → medidas, material probable, STEP y STL · `bajar cuadros` → imágenes y videos de la web |
 | Piezas | sólido de build123d en mm → `pieza` (guarda STEP y STL) |
 | Salida | `render video exportar_juego exportar_para importar guardar` |
@@ -56,7 +57,7 @@ Comprobar tras cambiar el módulo: `~/.venv3d/bin/python scripts/prueba_3d.py`. 
 
 ## Mecánica y fotos
 
-- Mecánica: si la pieza está en `mecanica`, usarla en vez de modelarla a mano. `tren(cilindros, diametro, carrera, angulo)` arma cigüeñal, bielas y pistones encajados. Ejemplo: `ejemplos/taller.py`. Son formas correctas, no cálculos de resistencia: decirlo.
+- Mecánica: si la pieza está en `mecanica`, usarla en vez de modelarla a mano. `tren(cilindros, diametro, carrera, angulo)` arma cigüeñal, bielas y pistones encajados; con `v=60`, en V (6, 8, 10 o 12). Ejemplo: `ejemplos/taller.py`. Son formas correctas, no cálculos de resistencia: decirlo.
 - **Mirar siempre la imagen primero.** Las cotas escritas en un plano o catálogo mandan sobre lo medido en píxeles; con ellas basta modelar, sin `foto`.
 - Medir una foto:
 
@@ -68,9 +69,11 @@ Comprobar tras cambiar el módulo: `~/.venv3d/bin/python scripts/prueba_3d.py`. 
 - Dar `--espesor` medido con calibre: además del sólido, corrige lo que agranda la perspectiva.
 - **Mirar `_revision.png` antes de usar las medidas** y contarle a la persona los `avisos`. Si el contorno no sigue la pieza, no entregar.
 - Fondo con más cosas: `foto.medir(ruta, ancho=..., zona=(x, y, ancho, alto))`. Si no encuentra la hoja, leer sus esquinas con `cuadricula` y pasarlas en `esquinas`.
+- Medidas reales: buscarlas en manual o catálogo, pasarlas a `tren` o a cada pieza y acabar con `comprobar(piezas, {pieza: {"diametro": (91.1, "manual, pág. X")}})`: avisa de choques, de medidas que no cuadran y de las que no tienen fuente. Si el motor se va a mover, comprobarlo en varios ángulos de la vuelta. Contar a la persona qué medidas son estimadas.
+- Tornillería: siempre de `normalizadas`, no a mano. `rosca=True` solo en primeros planos.
 - Engranaje detectado: rehacerlo con `mecanica.engranaje(dientes, modulo, ...)`, no extruir el contorno; antes, contar los dientes en la foto.
 - Una foto no da espesor, huecos ciegos ni rosca: preguntarlos. El material es una pista por el color, no una identificación.
-- Comprobar tras cambios: `scripts/prueba_mecanica.py` y `scripts/prueba_foto.py`.
+- Comprobar tras cambios: `scripts/prueba_mecanica.py`, `scripts/prueba_normalizadas.py` y `scripts/prueba_foto.py`.
 
 ## Imágenes y videos de la web
 
