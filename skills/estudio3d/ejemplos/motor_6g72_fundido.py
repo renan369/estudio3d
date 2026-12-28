@@ -353,7 +353,7 @@ def perno(d, paso_, fondo, hasta, desde=-4):
     return rosca(d - 0.3, paso_, fondo).trim_by_plane((0, 0, 1), hasta).trim_by_plane((0, 0, -1), -desde)
 
 
-TRAZOS = {"1": [[(1.5, 8), (3, 10), (3, 0)]], "2": [[(0, 8), (1, 10), (5, 10), (6, 8), (6, 6.5), (0, 0), (6, 0)]], "3": [[(0, 10), (6, 10), (2.8, 6), (6, 4), (5.5, 1), (3, 0), (0, 1.5)]],
+TRAZOS = {"0": [[(1.5, 0), (0, 2), (0, 8), (1.5, 10), (4.5, 10), (6, 8), (6, 2), (4.5, 0), (1.5, 0)]], "1": [[(1.5, 8), (3, 10), (3, 0)]], "2": [[(0, 8), (1, 10), (5, 10), (6, 8), (6, 6.5), (0, 0), (6, 0)]], "3": [[(0, 10), (6, 10), (2.8, 6), (6, 4), (5.5, 1), (3, 0), (0, 1.5)]],
           "4": [[(4.5, 0), (4.5, 10), (0, 3), (6, 3)]], "5": [[(6, 10), (0.5, 10), (0, 5.5), (4.5, 6), (6, 3), (4.5, 0), (0, 0.5)]], "7": [[(0, 10), (6, 10), (2, 0)]],
           "I": [[(1, 0), (5, 0)], [(3, 0), (3, 10)], [(1, 10), (5, 10)]], "E": [[(6, 0), (0, 0), (0, 10), (6, 10)], [(0, 5), (5, 5)]],
           "J": [[(2, 10), (6, 10)], [(4.5, 10), (4.5, 1.5), (3, 0), (1, 0.3), (0, 2.5)]], "K": [[(0, 0), (0, 10)], [(6, 10), (0, 4.5)], [(2, 6), (6, 0)]]}
@@ -620,7 +620,7 @@ def bancada_inferior(paso):
     cuerpo = m.malla().simplify(0.05).as_original()
     pieza = max((cuerpo - mf.Manifold.batch_boolean(corte, mf.OpType.Add).as_original()).decompose(), key=lambda t: t.volume()), {cuerpo.original_id()}
     hexa = mf.Manifold.extrude(mf.CrossSection.circle(9.2, 6), 8)
-    uno = perno(11, 1.25, 38, -33).rotate((180, 0, 0)) + cil(4.8, 61).translate((0, 0, -56.5)) + cil(10.6, 2).translate((0, 0, -58.05)) + hexa.translate((0, 0, -66))
+    uno = perno(11, 1.25, 38, -33).rotate((180, 0, 0)) + cil(4.8, 61).translate((0, 0, -56.5)) + cil(10.6, 2).translate((0, 0, -58.05)) + hexa.translate((0, 0, -66)) - letras("10", 7, 2).rotate((180, 0, 0)).translate((0, 0, -65.5))   # clase, dato del usuario
     bajo = [_barra(COJINETE / 2 - 0.02, x - 9.5, x + 9.5) - _barra(MUNON / 2, x - 12, x + 12) - mf.Manifold.cube((60, 100, 60), True).translate((x, 0, 29.95)) for x in BANCADAS]
     return {"bancada": pieza, "tornillos_bancada": (mf.Manifold.batch_boolean([uno.translate((x, y, 0)) for x in BANCADAS for y in TORNILLOS_BANCADA], mf.OpType.Add), set()),
             "cojinetes_bajos": (mf.Manifold.batch_boolean(bajo, mf.OpType.Add), set())}

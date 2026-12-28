@@ -3,8 +3,8 @@
 Uso: python tren_6g72.py [carpeta] [muestras] [paso_mm] [vistas...]   vistas: tren, abajo, abierto (motor sin una culata)
 Ejes, los del motor: x hacia la caja de cambios, z arriba, origen en el centro del cigüeñal.
 Del manual: carrera 76, biela de 141, bulón de 22, apoyos de 60, muñequillas de 50 y casquillos axiales en el apoyo n.º 3.
-Medido en los cortes 11E-6 y 11E-7: brazos, contrapesos, falda del pistón, tornillos de biela y largo de la punta.
-De las fotos: brida trasera, planos de la bomba de aceite, forma y bisel de los brazos y radios de los apoyos. Estimado: cabeza del pistón y ancho de los contrapesos.
+Medido en los cortes 11E-6 y 11E-7: brazos, contrapesos (radio y grosor), falda del pistón, tornillos de biela y largo de la punta.
+De las fotos: brida trasera, planos de la bomba de aceite, forma y bisel de los brazos y radios de los apoyos. Estimado: cabeza del pistón y taladros de aceite.
 """
 import math
 import sys
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import motor_6g72_fundido as b
 from culata_6g72 import LADOS, SA, VALVULA_X, a_lo_largo, eje, perno
 from motor_6g72_fundido import (BANCADAS, CENTRO, CILINDROS, DESFASE, DIAMETRO, F, MUNON, Molde,
-                                cil, dcaja, dpoligono, dprisma, dtrazo, hacia_x, matriz, rosca, suave)
+                                cil, dcaja, dpoligono, dprisma, dtrazo, hacia_x, letras, matriz, rosca, suave)
 
 MANIVELA, BIELA, BULON, MUNEQUILLA = 38.0, 141.0, 11.0, 25.0
 CORONA = 31.2                              # del bulón a la cabeza: deja el pistón 0,3 mm por debajo del plano de junta
@@ -110,7 +110,8 @@ def ciguenal(paso):
         corte.append(mf.Manifold.sphere(4.2, 28).translate(tuple(v[np.argmin(np.abs(d - r) + 100 * (np.arange(2000) > 1000 if r > 28 else np.arange(2000) < 1000))] * (1, 1, 1))))
     for i, c in enumerate(CILINDROS):
         medio, p, q = CENTRO + c, codo(2 * i + 1, 1), codo(2 * i + 2, -1)
-        disco(brazo([p, q], 30, True), medio - 10, medio + 10)
+        disco(brazo([p, q], 30, False), medio - 10, medio + 10)
+        disco(brazo([p, q], 30, True), medio - 6.9, medio + 10)      # contrapeso de 16,6, rebajado por delante (11E-6)
         for l, u in ((1, p), (-1, q)):        # la bancada +1 va adelantada: su muñequilla queda hacia -x
             x0, extremo = medio - l * DESFASE, i == (0 if l > 0 else 2)
             a, z_ = medio - l * 30, medio - l * (50.9 if extremo else 42.2)
@@ -170,7 +171,7 @@ def biela(paso):
     concha = barra(26.45, -8.5, 8.5) - barra(MUNEQUILLA + 0.03, -20, 20) - mf.Manifold.cube((40, 120, 0.12), True)
     # tornillo con la cabeza en la biela y tuerca bajo el sombrerete
     tuerca = mf.Manifold.extrude(mf.CrossSection.circle(7.6, 6), 8) + cil(4.4, 8)
-    uno = cil(4.4, 45).translate((0, 0, -24)) + cil(7.9, 4).translate((0, 0, 17.05)) + tuerca.translate((0, 0, -24.05)) + perno(9, 1.0, 8, 0, -7).translate((0, 0, -23.5))
+    uno = cil(4.4, 45).translate((0, 0, -24)) + cil(7.9, 4).translate((0, 0, 17.05)) + tuerca.translate((0, 0, -24.05)) + perno(9, 1.0, 14, -12, -1).translate((0, 0, -15.9)) - letras("11", 3.6, 2).rotate((180, 0, 0)).translate((0, 0, -27.5))   # clase, dato del usuario
     return {"bielas": (s[0] + s[1], {crudo.original_id()}), "cojinetes_biela": (concha, set()),
             "tornillos_biela": (une([uno.translate((0, y, 0)) for y in PERNOS]), set())}
 
