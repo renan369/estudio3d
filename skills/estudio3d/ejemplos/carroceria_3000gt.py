@@ -370,9 +370,29 @@ def comprobar(nuevas):
     print(f"Piezas atornilladas {len(nuevas)} · ancho {ancho_total:.0f} mm (manual 1840) · triángulos {sum(len(c.PIEZAS[n][1]) for n in nuevas)}")
 
 
+# lo que va soldado o engatillado entre sí viaja junto: 3D Builds admite 512 archivos por diseño y cada pieza ocupa dos
+JUNTAS = {"Aleta delantera": ["Aleta delantera, labio del paso de rueda"], "Soporte de la aleta": ["Soporte de la aleta, delante", "Soporte de la aleta, abajo"],
+          "Puerta exterior": ["Puerta, dobladillo", "Puerta, borde del hueco de la manija"], "Puerta, refuerzos": ["Puerta, refuerzo", "Puerta, soporte"],
+          "Bisagra superior de la puerta": ["Bisagra superior, "], "Bisagra inferior de la puerta": ["Bisagra inferior, "],
+          "Capó exterior": ["Capó, dobladillo"], "Capó, refuerzos": ["Capó, placa", "Capó, apoyo"], "Capó, gancho": ["Capó, gancho "], "Bisagra del capó": ["Bisagra del capó, "],
+          "Portón exterior": ["Portón, dobladillo", "Portón, faldilla"], "Portón, refuerzos": ["Portón, placa", "Portón, apoyo"], "Portón, gancho": ["Portón, gancho "]}
+
+
+def agrupa():
+    """Une en `c.PIEZAS` las piezas de cada conjunto de JUNTAS; las de la puerta, la aleta y las bisagras, por lados."""
+    for jefe, prefijos in JUNTAS.items():
+        for lado in (" der.", " izq.") if jefe.startswith(("Aleta", "Soporte", "Puerta", "Bisagra")) else ("",):
+            n = [k for k in c.PIEZAS if k == jefe + lado or (k.startswith(tuple(prefijos)) and k.endswith(lado))]
+            partes = [c.PIEZAS.pop(k) for k in n]
+            salto = np.cumsum([0] + [len(V) for V, _, _ in partes])
+            c.PIEZAS[jefe + lado] = np.concatenate([V for V, _, _ in partes]), np.concatenate([F + s for (_, F, _), s in zip(partes, salto)]), partes[0][2]
+
+
 if __name__ == "__main__":
     comprobar(todo())
     assert c.comprobar() <= 5, "algún agujero de control no está donde dice el manual"
     if len(sys.argv) > 1:
-        sal = Path(sys.argv[1])
-        c.exporta(sal, "carroceria_3000gt")
+        n = sum(len(F) for _, F, _ in c.PIEZAS.values())
+        agrupa()
+        assert n == sum(len(F) for _, F, _ in c.PIEZAS.values()), "se perdió alguna pieza al agrupar"
+        c.exporta(Path(sys.argv[1]), "carroceria_3000gt")
