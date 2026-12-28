@@ -95,13 +95,13 @@ def recorrido():
 
 def anticongelante(relleno):
     camisas = une([k for k in b.cortes()["agua_fundida"] if k.volume() > 1e5]) - b.bloque()[0]
-    tubo = x.curva([(-180, -11.9, 186.3), (-160, -11.9, 186.3), (-136, -6, 186.6), (-112, 0, 187), (200, 0, 187)], 5)
+    tubo = x.curva([(-184, -11.9, 186.3), (-160, -11.9, 186.3), (-136, -6, 186.6), (-112, 0, 187), (200, 0, 187)], 5)
     valle = e.manguera([tuple(p) for p in tubo], 14.7, 32, 6)
     mangas = une([e.manguera(p, r, 28, 9) for p, r in ((e.ALTA[2:-1], 16.8), (e.BAJA[2:-1], 18.8))])
     r = e.radiador()[0]
     agua = x.piezas("agua")
     mangas -= r["manguera_alta"] + r["manguera_baja"] + r["radiador"] + agua["cuello_agua"][0]
-    valle -= agua["tubo_agua"][0]
+    valle = (valle - agua["tubo_agua"][0]).trim_by_plane((1, 0, 0), -190.5)          # hasta la contratapa: lo demás lo barre el rodete
     limpia = lambda m: une([k for k in m.decompose() if k.volume() > 5e3])
     culatas = max(cu.malla_de(2.2, lambda p: cu.dagua(p) + 0.6, 60).decompose(), key=lambda k: k.volume())      # la camisa de la culata, con 0,6 de holgura
     return cu.montar(culatas, 1), cu.montar(culatas, -1), limpia(camisas), limpia(valle), limpia(mangas), e.agua_radiador(), relleno

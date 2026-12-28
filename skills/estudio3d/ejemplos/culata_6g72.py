@@ -40,7 +40,8 @@ CONTORNO = [(estira(x), y) for y, x in (  # visto por la cara de junta, en senti
     (-43, 196), (-12, 199), (-7, 178), (16, 178), (20, 197), (64, 194), (71, 160), (68, 125), (66, 70), (74, 52), (74, 33), (67, 26),
     (66, -45), (75, -57), (75, -76), (67, -86), (66, -120), (63, -160), (52, -174), (-5, -175), (-50, -174), (-59, -164), (-61, -145),
     (-66, -115), (-65, -88), (-69, -63), (-60, -50), (-60, -38), (-66, -22), (-66, 22), (-60, 42), (-60, 65), (-66, 90), (-66, 115), (-62, 142), (-57, 162))]
-TAPA = [(s * 90, estira(x)) for s in (-1, 1) for x in (-148, -34, 61, 141)] + [(0, -178), (0, 178)]  # tornillos de la tapa: y, x
+# tornillos de la tapa: y, x; tres en el escape, de dos fotos: salen a 135 y 25, pero los lóbulos piden 145 y 36; el de delante lo tapa la boca de aceite
+TAPA = [(-90, estira(x)) for x in (-148, -34, 61, 141)] + [(90, estira(-148)), (90, 36), (90, estira(141)), (0, -178), (0, 178)]
 ESPARRAGOS = [(estira(x), 26, 5) for x in (155, 52, -55, -158)] + [(estira(x), 60, 5) for x in (66, -25, -130)]  # 14 de M10 en el motor, según el catálogo
 
 # tornillos de las tapas de leva: M8x40 en los extremos y M6x38 en las centrales (catálogo y pares del manual)

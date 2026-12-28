@@ -10,6 +10,14 @@ elif modo=='escapes':
     P={**x.escapes()[0],**x.varilla()[0]}; [sale(n,P[n][0],20000) for n in('protector','protector_2','guia_varilla','varilla')]
 elif modo=='carter':
     import cubiertas_6g72 as cb; sale('carter',cb.carter()[0]['carter'][0],24000)
+elif modo=='cabeza':
+    b.Molde.malla.__globals__['TOPE']=70000
+    k=c.montar(c.culata(1.3)[0],1).as_original(); print('trozos',[round(q.volume()) for q in k.decompose()]); sale('culata',k,230000)
+elif modo=='tapas':
+    import cubiertas_6g72 as cb; P=cb.piezas(); [sale(n,P[n][0],33000) for n in('tapa_valvulas','tapa_valvulas_2','junta_tapa','junta_tapa_2','letras_tapa','emblema_tapa')]; sale('tornillos_cubiertas',P['tornillos_cubiertas'][0],16000)
+elif modo=='bombas':
+    P=f.bomba_agua()[0]; P={n:(v[0] if isinstance(v,tuple) else v) for n,v in P.items()}; [sale(n,P[n],24000) for n in P]
+    Q=f.piezas(); sale('caja_bomba_aceite',Q['caja_bomba_aceite'][0],24000); [sale(n,Q[n][0],14000) for n in('rotor_interior','rotor_exterior')]
 elif modo=='torn':
     P=x.piezas(); sale('tornillos_exterior',P['tornillos_exterior'][0])
 elif modo=='fluid':

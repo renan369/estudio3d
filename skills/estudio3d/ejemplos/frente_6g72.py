@@ -219,25 +219,39 @@ def bomba_agua():
             d = suave(d, np.sqrt((y - u[0] - t * (v[0] - u[0])) ** 2 + (z - u[1] - t * (v[1] - u[1])) ** 2 + (x - x0) ** 2) - rr, 3)
         return d
     m = fundida(1.1, ((X - 32, X + 12), (-135, 135), (62, 262)), f)
-    hueco = [barra(37, X - 15, X + 20, yb, zb), barra(42.6, X - 5.1, X + 20, yb, zb), barra(12, X - 4.2, X, 0, GALERIA), barra(8, -300, 0, yb, zb)]
-    e = mf.Manifold.sphere(9.5, 40).scale((0.6, 1, 1))
+    # canales abiertos por detrás, como en las fotos de la pieza suelta: los cierra la contratapa
+    e = mf.Manifold.sphere(11.5, 48).scale((0.5, 1, 1))
+    canales = []
     for (y0, z0), c in zip(bocas, codos):
-        dentro = c[:3] + [(yb + 32, zb - 4)] if len(c) > 2 else c + [(yb - 30, zb - 14)]
-        hueco += [mf.Manifold.batch_hull([e.translate((X - 10.5, *u)), e.translate((X - 10.5, *v))]) for u, v in zip(dentro, dentro[1:])] + [barra(16, X - 10, X + 5, y0, z0)]
+        dentro = c[:3] + [(yb + 27, zb + 8)] if len(c) > 2 else c + [(yb - 24, zb - 20)]
+        for u, v in zip(dentro, dentro[1:]):
+            canales.append(mf.Manifold.batch_hull([e.translate((x, *p)) for x in (X - 10.5, X + 6) for p in (u, v)]))
+        canales.append(barra(16, X - 10, X + 5, y0, z0))
+    hueco = [barra(37, X - 15, X + 20, yb, zb), barra(12, X - 4.2, X, 0, GALERIA), barra(8, -300, 0, yb, zb)] + canales
     plano = mf.Manifold.cube((40, 400, 400)).translate((X - 1.0, -200, 0))
     ty, tz = EJE_TENSOR
-    cuerpo = mecaniza(m, hueco + [plano, barra(14.5, -260, 0, ty, tz)] + [barra(4.4, -300, 0, *p, 32) for p in MONTAJE] + [barra(9.4, -260, X - 13, *p, 48) for p in MONTAJE] + [barra(2.6, -300, X - 6, *p, 24) for p in CIERRE])
-    tapa = barra(42.5, X - 5, X - 0.1, yb, zb) + barra(22, X - 0.2, X + 16, yb, zb) - barra(16.5, X - 10, X + 40, yb, zb)
-    tapa -= barra(17.35, X + 3.5, X + 30, yb, zb)            # aquí entra el tubo de agua del valle
+    cuerpo = mecaniza(m, hueco + [plano, barra(14.5, -260, 0, ty, tz)] + [barra(4.4, -300, 0, *p, 32) for p in MONTAJE] + [barra(9.4, -260, X - 13, *p, 48) for p in MONTAJE] + [barra(2.6, -300, X - 18, *p, 24) for p in CIERRE])
     plana = contorno(lambda y, z: dbomba(y, z) + 1.5, (-135, 135), (62, 262))
-    vacio = contorno(lambda y, z: dbomba(y, z) + 9, (-135, 135), (62, 262)) - mf.CrossSection.batch_boolean(
-        [mf.CrossSection.circle(rr, 48).translate(p) for p, rr in [(p, 21) for p in bocas] + [(p, 9) for p in MONTAJE] + [((yb, zb), 49)]], mf.OpType.Add)
-    junta = extruye(plana - vacio, X - 0.97, X - 0.03) - une([barra(16.5, -200, 0, *p) for p in bocas] + [barra(4.6, -200, 0, *p, 32) for p in MONTAJE]) - barra(43.6, -200, 0, yb, zb) - barra(12, -200, 0, 0, GALERIA) - barra(14.5, -200, 0, ty, tz)
+    vacio = une([barra(37.5, X - 2, X + 2, yb, zb)] + canales) ^ mf.Manifold.cube((1, 400, 400)).translate((X - 1, -200, 0))
+    junta = extruye(plana, X - 0.97, X - 0.03) - vacio - une([barra(4.6, -200, 0, *p, 32) for p in MONTAJE]) - barra(12, -200, 0, 0, GALERIA) - barra(14.5, -200, 0, ty, tz)
+    # contratapa con la toma del tubo del valle; donde está el bloque, cierra el bloque
+    pared = b.bloque()[0]
+    pared = mf.CrossSection.batch_boolean([pared.transform(np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]], float)).slice(X + h) for h in (0.3, 2, 4, 5.8)], mf.OpType.Add).offset(0.6, mf.JoinType.Round, quality=32)
+    placa = max((plana - pared).decompose(), key=lambda k: k.area())
+    tapa = extruye(placa, X, X + 5.8) + barra(22, X, X + 16, yb, zb) - barra(16.5, X - 10, X + 40, yb, zb)
+    tapa -= barra(17.35, X + 3.5, X + 30, yb, zb)            # aquí entra el tubo de agua del valle
     junta = max(junta.decompose(), key=lambda k: k.volume())
     x1, x2 = RUEDA
     g = math.degrees(-math.radians(cu.GIRO) * q.radio(24) / (r + LOMO))
-    alabes = [mf.Manifold.cube((9, 24, 2)).translate((X - 14, 9, -1)).rotate((60 * i, 0, 0)) for i in range(6)]
-    rodete = barra(34, X - 7.5, X - 5.4) - barra(12, X - 8, X) + une(alabes) + barra(12, X - 14, X - 5.4) + barra(7.9, x1 + 6, X - 6)
+    # rodete de chapa: disco delante y seis aletas a la vista por detrás, curvadas hacia atrás del giro (fotos)
+    t = np.linspace(0, 1, 9)
+    rr, an = 14 + 19 * t, 0.62 * t ** 1.3
+    linea = np.c_[rr * np.cos(an), rr * np.sin(an)]
+    ala = mf.CrossSection.batch_boolean([mf.CrossSection.batch_hull([mf.CrossSection.circle(0.9, 16).translate(p) for p in par]) for par in zip(linea, linea[1:])], mf.OpType.Add)
+    # el borde de atrás cae hacia el cubo
+    bisel = hacia_x(mf.Manifold.revolve(mf.CrossSection([[(0, 0), (34, 0), (34, 10.4), (22, 10.4), (13, 6)]]), 96), 1).translate((X - 14, 0, 0))
+    alabes = [extruye(ala, X - 13, X - 3.6).rotate((60 * i, 0, 0)) ^ bisel for i in range(6)]
+    rodete = barra(34, X - 14, X - 12.4) - barra(12, X - 15, X) + une(alabes) + barra(14, X - 14, X - 7) + barra(10, X - 8, X - 5) + barra(7.9, x1 + 6, X - 4) - barra(4, X - 6, X)
     rodete += barra(r, x1, x2, n=160) - barra(r - 4, x1 + 4, x2 + 1, n=128) + barra(11, x1 + 3, x2 - 14)
     # cara en cono suave con el cubo a la vista (fotos)
     rodete -= hacia_x(mf.Manifold.revolve(mf.CrossSection([[(12.5, -1), (32, -1), (32, 0.2), (12.5, 2.4)]]), 128), 1).translate((x1, 0, 0)) + barra(5, x1 - 1, x1 + 1.2, n=6)
@@ -265,8 +279,8 @@ def seccion(pts):
 # ---------- bomba de aceite ----------
 
 def rotores():
-    """Trocoide de 9 y 10 lóbulos: el interior lo mueven los dos planos del cigüeñal."""
-    n, exc, rr, R = 9, 2.6, 5.2, 33.5      # lóbulos del interior, excentricidad, radio de los del exterior y su círculo
+    """Trocoide de 8 y 9 lóbulos (contados y medidos en una foto): el interior lo mueven los dos planos del cigüeñal."""
+    n, exc, rr, R = 8, 3.3, 8.5, 39.8      # lóbulos del interior, excentricidad, radio de los del exterior y su círculo
     t = np.linspace(0, 2 * math.pi, 1440, endpoint=False)
     k = (n + 1) * exc
     fi = np.arctan2(np.sin(n * t), R / k + np.cos(n * t))                 # envolvente epitrocoidal
@@ -274,8 +288,9 @@ def rotores():
     z = R * np.sin(t) - (rr + 0.08) * np.sin(t + fi) + exc * np.sin((n + 1) * t)
     # medidos en su propio giro: el interior va n+1 huecos por n lóbulos
     dentro = seccion(np.c_[y, z])
-    fuera = mf.CrossSection.circle(43.8, 200) - (mf.CrossSection.circle(R + 1.2, 160) - mf.CrossSection.batch_boolean(
-        [mf.CrossSection.circle(rr, 48).translate((R * math.cos(a), R * math.sin(a))) for a in np.arange(n + 1) * 2 * math.pi / (n + 1)], mf.OpType.Add))
+    hueco = mf.CrossSection.circle(R - rr + 2 * exc + 0.15, 200) - mf.CrossSection.batch_boolean(
+        [mf.CrossSection.circle(rr, 96).translate((R * math.cos(a), R * math.sin(a))) for a in np.arange(n + 1) * 2 * math.pi / (n + 1)], mf.OpType.Add)
+    fuera = mf.CrossSection.circle(43.8, 200) - hueco.offset(-2.5, mf.JoinType.Round, quality=64).offset(2.5, mf.JoinType.Round, quality=64)      # rincones redondos
     return dentro, fuera, exc
 
 
@@ -326,10 +341,10 @@ def bomba_aceite():
     tapa = extruye(mf.CrossSection.circle(50, 160), X - 5.25, X - 0.05) - barra(24, -230, 0)
     corte += [rosca(6, 1, 9).rotate((180, 0, 0)).translate((x, y, FALDON)) for x, y in CARTER_FRENTE]
     caja = mecaniza(m, corte)
-    # el interior va con el cigüeñal; el exterior, a 9/10 de su giro
+    # el interior va con el cigüeñal; el exterior, a 8/9 de su giro
     ri = extruye(dentro.rotate(0) - planos_eje(0.03).rotate(0), -203.5, X - 5.35)
     ri = ri.rotate((g, 0, 0))
-    re = max((extruye(fuera.rotate(a), -203.5, X - 5.35).translate((0, exc, 0)) for a in np.arange(0, 36, 0.5)), key=lambda k: -(k ^ ri).volume())
+    re = max((extruye(fuera.rotate(a), -203.5, X - 5.35).translate((0, exc, 0)) for a in np.arange(0, 40, 0.5)), key=lambda k: -(k ^ ri).volume())
     casquillo = extruye(mf.CrossSection.circle(22.5, 160) - planos_eje(0.03), -212.3, -203.6).rotate((g, 0, 0))
     disco = mf.CrossSection.circle(27, 128)
     for i in range(3):                      # tres aletas, a 120 grados

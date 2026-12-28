@@ -128,3 +128,11 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Rodete: el texto dice 8 aspas y dos versiones; en la web unas fichas de la AW7129 dan 6 y otras 8. Sin cambiar.
 - Tubo del valle: el texto pone la pestaña en la zona media, con tornillo M8x16 (10190, MQ300646). La foto del usuario la enseña en un extremo y la lámina la marca con 10198. Sin hacer.
 - Tapa: 54-56 de alto, calculado de un ancho de 215, sin medir. Tercer valor distinto (37, 52-58, 54-56).
+
+## Undécima tanda: bombas por dentro y tapas (28-12-2026)
+
+- Bomba de agua, de dos fotos por detrás: canales abiertos, rodete de disco con seis aletas curvas y contratapa con la toma del tubo. Las fotos son del mismo diseño, pero con algún agujero en otro sitio: el contorno sigue siendo el de la foto delantera. Contratapa, medidas y alto de las aletas, estimados.
+- Rotores de la bomba de aceite: 8 y 9 lóbulos, contados en la foto (el texto decía 9 y 10). Proporciones de la foto; diámetro de fuera y excentricidad, estimados. El collarín del rotor interior y su agujero, más ancho que el del modelo, no se pasan. La foto no dice de qué motor es.
+- Tapas de válvulas: tres tornillos en el lado del escape. Dos fotos dan 135 y 25 desde el centro; van a 145 y 36 porque ahí los lóbulos de la leva dejan sitio. El tercero, estimado.
+- Sin usar: láminas de mangueras del turbo (intercooler), radiador con ventilador de aspas (motor longitudinal), bomba oxidada de otro diseño, bomba con brida abajo.
+- La lámina con MD132760 (10701) enseña un tubo de calefacción con pie y tornillo 10198; no es el tubo del valle (10034).
