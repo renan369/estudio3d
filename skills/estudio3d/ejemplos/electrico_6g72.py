@@ -402,7 +402,45 @@ def banco():
     return {"soportes_motor": une(brazos), "gomas_motor": une(gomas), "postes_banco": une(postes), "tablero_banco": caja(-450, 660, -510, 570, TABLA - 18, TABLA, 20)}, t
 
 
-GRUPOS = {"alternador": alternador, "soporte_delantero": soporte_delantero, "direccion": direccion, "arranque": arranque, "sensores": sensores, "tubos_escape": tubos_escape, "aire": aire, "radiador": radiador, "servicios": servicios, "banco": banco}
+def lineas():
+    """Aire acondicionado y dirección hasta donde el coche los recoge. Aspiración gruesa y tubo de descarga en codo, de dos fotos; el resto del recorrido, estimado."""
+    y, z, _ = COMPRESOR
+    y2, z2, _ = DIRECCION
+    def casquillo(a, c, r):
+        a, c = np.array(a, float), np.array(c, float)
+        u = (c - a) / np.linalg.norm(c - a)
+        v = np.cross(u, (0.0, 0.0, 1.0) if abs(u[2]) < 0.9 else (1.0, 0.0, 0.0))
+        v /= np.linalg.norm(v)
+        largo = np.linalg.norm(c - a)
+        return (cil(r, largo, n=48) + une([cil(r + 0.9, 3, n=48).translate((0, 0, h * largo)) for h in (0.25, 0.6)])).transform(np.c_[v, np.cross(u, v), u, a])
+    tuerca_tubo = lambda a, u, r=11: a_lo_largo(mf.Manifold.extrude(mf.CrossSection.circle(r, 6), 14) + cil(r * 0.72, 22, n=48).translate((0, 0, 14)), np.array(a, float), np.array(u, float))
+    # descarga: codo de aluminio pegado al compresor y tuerca hacia el condensador
+    descarga = [(-112, y - 13, z + 50), (-112, y - 13, z + 70), (-104, y - 13, z + 80), (-88, y - 11, z + 82), (-74, y - 5, z + 72), (-70, y + 6, z + 44), (-70, y + 26, z + 16), (-70, y + 60, z + 6), (-70, y + 100, z + 6)]
+    # aspiración: tramo de metal, goma por delante del alternador y metal otra vez hacia el habitáculo
+    baja = [(-112, y + 19, z + 50), (-112, y + 19, z + 70), (-108, y + 26, z + 88), (-98, y + 48, z + 104), (-94, y + 72, z + 116)]
+    goma = [(-94, y + 66, z + 113), (-92, y + 100, z + 134), (-98, y + 134, z + 170), (-118, y + 148, z + 212), (-160, y + 152, z + 246), (-226, y + 150, z + 268), (-300, y + 142, z + 284), (-344, y + 130, z + 298)]
+    fuera = [(-336, y + 132, z + 295), (-372, y + 120, z + 306), (-404, y + 92, z + 312), (-420, y + 50, z + 314)]
+    casquillos = casquillo(goma[0], (-92.6, y + 90, z + 127), 13.4) + casquillo((-314, y + 139, z + 288), goma[-1], 13.4)
+    aire = manguera(baja, 8.4, 32, 4) + manguera(fuera, 8.4, 32, 5) + manguera(descarga, 6.4, 32, 4) + tuerca_tubo((-70, y + 86, z + 6), (0, 1, 0)) + casquillos
+    aire += une([cil(12.5, 5, n=48).translate((-112, y + d, z + 61.1)) for d in (-13, 19)])
+    # toma de carga con su tapón, en el tubo de fuera
+    aire += cil(5, 24, n=40).translate((-404, y + 92, z + 312)) + cil(7.5, 12, n=48).translate((-404, y + 92, z + 336))
+    manga = manguera(goma, 11.5, 36, 6) - aire
+    # dirección: retorno de goma desde la toma de arriba, y presión con goma entre dos tubos de metal
+    retorno = manguera([(-216, y2 + 12, z2 + 49), (-216, y2 + 10, z2 + 62), (-215, y2 - 6, z2 + 80), (-216, y2 - 34, z2 + 104), (-222, y2 - 66, z2 + 134), (-238, y2 - 84, z2 + 172), (-250, y2 - 86, z2 + 206)], 10.8, 36, 5) - cil(8.05, 60, n=48).translate((-216, y2 + 12, z2 + 10))
+    sube = [(-150, y2 - 14, z2 + 36), (-139, y2 - 15, z2 + 35), (-132, y2 - 22, z2 + 28), (-130, y2 - 34, z2 + 8), (-130, y2 - 44, z2 - 18)]
+    flexible = [sube[-1], (-130, y2 - 50, z2 - 60), (-124, y2 - 48, z2 - 104), (-112, y2 - 40, z2 - 134)]
+    cola = [flexible[-1], (-100, y2 - 32, z2 - 152), (-80, y2 - 24, z2 - 160), (-52, y2 - 22, z2 - 162)]
+    metal = manguera(sube, 5, 32, 3) + manguera(cola, 5, 32, 3) + en_x(disco(y2 - 14, z2 + 36, 9.5, 6), -149.95, -141) + en_x(disco(y2 - 22, z2 - 162, 9, 6), -56, -40)
+    metal += casquillo(sube[-1], (-130, y2 - 47, z2 - 40), 9.6) + casquillo((-118, y2 - 44, z2 - 120), flexible[-1], 9.6)
+    presion = manguera(flexible, 8, 32, 5) - metal
+    # la bomba y el compresor se quedan con su sitio: los tubos entran en sus tomas sin pisarlos
+    a, _ = alternador()
+    d, _ = direccion()
+    return {"manguera_compresor": manga, "tubos_compresor": aire - a["compresor_aire"], "mangueras_direccion": retorno + presion - d["bomba_direccion"], "tubos_direccion": metal - d["bomba_direccion"]}, []
+
+
+GRUPOS = {"lineas": lineas, "alternador": alternador, "soporte_delantero": soporte_delantero, "direccion": direccion, "arranque": arranque, "sensores": sensores, "tubos_escape": tubos_escape, "aire": aire, "radiador": radiador, "servicios": servicios, "banco": banco}
 
 
 def piezas(*solo):

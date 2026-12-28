@@ -447,7 +447,7 @@ def escapes():
         mas.append((lambda x, y, z: dprisma(suave(np.hypot(x - xo, y - yo) - 40, np.hypot(np.abs(x - xo) - 48, y - yo) - 13, 26), z, zo - 5, zo + 11, 1.5), 5))
         def funda(p):                                                     # superficie que envuelve los tres conductos
             d = dtubo(p, ejes[0])
-            for e in ejes[1:]:
+            for e in ejes[1:]:                                            # el último es la salida: la chapa llega hasta la brida (fotos)
                 d = suave(d, dtubo(p, e), 30)
             return d
         patas = []                                                        # tres postes roscados que llegan al protector
@@ -472,8 +472,11 @@ def escapes():
         t += [cu.montar(tuerca(10, 5.1).rotate((-90, 0, 0)).translate((a, 101.05, z0)), l) for a, z0, _ in ESPARRAGOS]
         for s in (-1, 1):                                                 # espárragos de la brida de salida, hacia abajo
             t.append(cil(5, 46, n=40).translate((xo + s * 48, yo, zo - 34)) + (mf.Manifold.extrude(mf.CrossSection.circle(17 / math.sqrt(3), 6), 6) + cil(10.5, 1.5, n=48)).translate((xo + s * 48, yo, zo + 11.05)))
-        # protector de calor: chapa que sigue la forma del múltiple a 9 mm
-        n2 = fragua(1.5, ((-150, 150), Yl, (zo + 22, 212)), [(lambda x, y, z: np.maximum(np.abs(funda((x, y, z)) - 11) - 1.1, np.maximum(114 - loc(x, y, z)[1], zo + 34 - z)), 0.5)])
+        # protector de calor: chapa a 9 mm del múltiple que baja cerrada por fuera hasta la brida; el delantero acaba antes del alternador (fotos)
+        fin = -94 if l > 0 else -150
+        n2 = fragua(1.5, ((fin, 150), tuple(sorted((l * 180, l * (yo * l + 72)))), (zo + 14, 212)), [(lambda x, y, z: np.maximum(np.abs(funda((x, y, z)) - 11) - 1.1, np.maximum(np.minimum(114 - loc(x, y, z)[1], l * (yo - y) - 4), zo + 24 - z)), 0.5)])
+        n2 -= une([cil(13, 40, n=48).translate((xo + s * 48, yo, zo)) for s in (-1, 1)])
+        patas = [k for k in patas if k[0][0] > fin]
         n2 = n2 - une([a_lo_largo(cil(3.4, 40, n=24).translate((0, 0, -20)), a, u) for a, u in patas]) - pieza - une([cu.montar(cil(11, 42, n=40).rotate((-90, 0, 0)).translate((a, 88, z0)), l) for a, z0, _ in ESPARRAGOS])
         n2 = max(n2.decompose(), key=lambda k: k.volume())
         protec.append(n2)
@@ -621,8 +624,8 @@ def encendido():
 
 def varilla():
     """Varilla del aceite con su guía, al lado derecho (11E-7)."""
-    x = 128.0
-    q = [(x, 100, 1), (x, 113.25, 14), (x, 126.5, 27), (x, 139.75, 40), (x, 153, 53), (x, 213, 72), (x, 274, 97), (x + 2, 309, 135), (x + 4, 322, 191), (x + 6, 309, 252)]
+    q = [(128, 100, 1), (128, 113.25, 14), (128, 126.5, 27), (128, 139.75, 40), (124, 153, 53), (90, 172, 62), (40, 190, 70), (-20, 208, 74), (-62, 252, 84), (-70, 312, 112), (-56, 334, 150), (-44, 326, 200), (-40, 309, 252)]
+    x = -46.0                                                             # la boca cruza por delante del protector, a x -40 (dos fotos)
     guia = manguera(q, 5, 24, 5) + a_lo_largo(cil(7, 10, n=40), np.array([x + 6, 309, 246.0]), np.array([0, -0.12, 0.99]))
     asa = manguera([(x + 6, 307, 256), (x + 6, 304, 284), (x + 6, 303, 300), (x + 6, 312, 312), (x + 6, 303, 322), (x + 6, 294, 312), (x + 6, 302, 300)], 2.4, 16, 6) + a_lo_largo(cil(6, 7, n=40), np.array([x + 6, 307, 256.2]), np.array([0, -0.12, 0.99]))
     return {"guia_varilla": (guia, set()), "varilla": (asa - guia, set())}, []
@@ -650,7 +653,7 @@ MATERIAL = {"multiple_inferior": ("acero", "#b4b2ad", 0.4), "multiple_inferior*"
             "junta_mariposa": NEGRO, "inyectores": ("acero", "#a9a69f", 0.3), "enchufes_inyector": ("mate", "#3a4046", 0.5), "gomas_inyector": ("goma", "#151413", 0.7), "rieles": ("acero", "#b9b7b1", 0.35), "regulador": ("acero", "#b09a5c", 0.35),
             "tubos_gasolina": ("acero", "#8d8a83", 0.35), "sensores_agua": ("laton", "#a5946a", 0.4), "enchufes_agua": ("mate", "#3a4046", 0.5), "tubo_agua": ("acero", "#a5a39d", 0.35), "juntas_tubo": ("goma", "#1a1a1c", 0.6),
             "termostato": ("laton", "#a5946a", 0.4), "tapon_agua": ("acero", "#9b9993", 0.3), "bujias": ("acero", "#b9b7b1", 0.3), "loza_bujias": ("mate", "#eceae4", 0.25), "capuchones": ("goma", "#151413", 0.65), "cables_bujia": ("goma", "#1f2226", 0.5),
-            "bobina": NEGRO, "soporte_bobina": NEGRO, "guia_varilla": ("acero", "#8d8a83", 0.4), "varilla": ("mate", "#d9a51e", 0.4), "tornillos_exterior": ("acero", "#8d8a83", 0.35)}
+            "bobina": NEGRO, "soporte_bobina": NEGRO, "guia_varilla": ("acero", "#6f6b62", 0.5), "varilla": ("mate", "#e4dcc8", 0.4), "tornillos_exterior": ("acero", "#8d8a83", 0.35)}
 for _n in ("caja_termostato", "tapa_termostato", "cuello_agua"):
     MATERIAL.update({_n: ("acero", "#b4b2ad", 0.4), _n + "*": ("mate", "#a3a29e", 0.5)})
 for _n in ("", "_2"):

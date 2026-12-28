@@ -103,7 +103,8 @@ def anticongelante(relleno):
     mangas -= r["manguera_alta"] + r["manguera_baja"] + r["radiador"] + agua["cuello_agua"][0]
     valle -= agua["tubo_agua"][0]
     limpia = lambda m: une([k for k in m.decompose() if k.volume() > 5e3])
-    return limpia(camisas), limpia(valle), limpia(mangas), e.agua_radiador(), relleno
+    culatas = max(cu.malla_de(2.2, lambda p: cu.dagua(p) + 0.6, 60).decompose(), key=lambda k: k.volume())      # la camisa de la culata, con 0,6 de holgura
+    return cu.montar(culatas, 1), cu.montar(culatas, -1), limpia(camisas), limpia(valle), limpia(mangas), e.agua_radiador(), relleno
 
 
 def piezas():

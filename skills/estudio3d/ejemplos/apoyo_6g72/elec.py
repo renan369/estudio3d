@@ -9,6 +9,10 @@ correa_alternador|Correa del alternador y del aire|R|#1f2022
 soporte_alternador|Soporte del alternador y del compresor|A|#3c3f43
 compresor_aire|Compresor del aire acondicionado|L|#b3b2ad
 polea_compresor|Polea y embrague del compresor|A|#8b8778
+manguera_compresor|Manguera gruesa del aire acondicionado|R|#1c1d1f
+tubos_compresor|Tubos del aire acondicionado|L|#c3c4c2
+mangueras_direccion|Mangueras de la dirección hidráulica|R|#1c1d1f
+tubos_direccion|Tubos de presión de la dirección|A|#8d9094
 soporte_delantero|Soporte delantero del motor|A|#3c3f43
 esparragos_soporte|Espárragos del soporte delantero|A|#b9a878
 polea_loca|Rodillo de la correa del alternador|A|#3a3835

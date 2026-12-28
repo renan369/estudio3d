@@ -102,3 +102,14 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Volante de 7 tornillos: no. La foto del cigüeñal con la chapa del automático enseña 8.
 - Arandelas axiales, rotores, rodete, galerías, volante y plato vienen marcados como «calculado»: no se cambia una estimación por otra. ACL 2T1149 y King TW247AM son las arandelas; ninguna ficha encontrada da medidas.
 - Medidas de foro (TurboDodge, versión del motor sin aclarar, página no accesible): ancho 584 y alto 610 entre tapas de válvulas; el modelo da unos 544 y 579. Si son del DOHC, a las tapas les faltan unos 3,5 cm de alto. Falta medir una real.
+
+## Octava tanda: fotos del motor en el coche (28-12-2026)
+
+- Protectores del escape: bajan cerrados hasta la brida. El delantero acaba a x -94 y lleva dos tornillos; el poste de x -120 queda libre. De dos fotos del protector puesto y una del múltiple suelto.
+- Varilla del aceite: la boca cruza por delante del protector, a x -40 (antes estaba a 134). Tubo oscuro y asa clara. El tramo entre el bloque y el múltiple es estimado.
+- Piezas nuevas en `electrico_6g72.lineas`: manguera gruesa y tubos del aire acondicionado, mangueras y tubos de la dirección. De las fotos salen la goma por delante del protector y el codo de aluminio del compresor; la dirección es estimada. Acaban en el aire, donde seguiría el coche.
+- El anticongelante llena también las camisas de las dos culatas, con la forma ya estimada de `culata_6g72.dagua`.
+- Tapa de válvulas: el texto del usuario da 37 de alto, sacado del ancho de 584 del foro y de una culata de 235 de ancho. La foto de la culata da unos 192 (108 entre bujías como escala); el modelo lleva 194 y 48 de alto. No se cambia.
+- Protector en codo con chapa pequeña: sigue fuera. El texto lo pone en el tubo de bajada delantero, pero la foto enseña ese tubo desnudo.
+- La tapa real parece llevar tres huecos de tornillo a la vista en el lado del escape, no cuatro. Sin comprobar.
+- Falta el pie atornillado del tubo de agua del valle (lámina, 10034 y 10198).
