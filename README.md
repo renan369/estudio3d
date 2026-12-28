@@ -19,3 +19,5 @@ Se descargan de [Poly Haven](https://polyhaven.com) (CC0). Hace falta red hacia 
 ## Usar
 
 Pídele a Claude algo como «diseña una lámpara de vidrio». Los detalles están en `skills/estudio3d/SKILL.md`.
+
+Incluye también `find-skills`, para buscar e instalar otras skills desde [skills.sh](https://skills.sh): «busca una skill para…».
