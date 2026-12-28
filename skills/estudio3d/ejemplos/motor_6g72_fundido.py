@@ -20,7 +20,7 @@ from motor_6g72 import (BANCADAS, CILINDROS, COJINETE, CULATA, DESFASE, DIAMETRO
 
 F = LARGO / 2                              # plano del frente (-F) y de la trasera (+F)
 C30, S30 = math.cos(math.radians(30)), 0.5
-DRENAJES, GAPS, EXTREMOS = (-68.0, 40.0), (-54.0, 54.0), (-162.0, 162.0)
+DRENAJES, GAPS, EXTREMOS = (-68.0, 40.0, 150.0), (-54.0, 54.0), (-162.0, 162.0)
 # resaltes laterales por lado: x, z, radio, hasta |y|, radio del agujero
 LATERAL = {1: [(-168, -30, 9, 126, 4.2), (-121, -22, 10, 124, 4.2), (-98, 6, 14, 124, 0), (-82, -28, 10, 125, 4.2),
                (-48, -24, 9, 122, 4.2), (-20, 10, 9, 120, 4.2), (28, 2, 21, 127, 0), (76, -26, 10, 123, 4.2), (112, 8, 9, 122, 4.2)],
@@ -520,17 +520,19 @@ VISTAS = {"circuitos": (-0.7, -0.75, 0.55), "corte": (-0.25, -1.0, 0.25), "foto1
           "atras": (1.0, 0.75, 0.5), "abajo": (-0.25, 0.0, 1.0)}
 
 
-def escena(partes):
+def escena(partes, tono="#3f3b38", mancha="#64391f", propio=None):
+    """`propio`: material de cada pieza que no es de fundición, como (tipo, color, rugosidad)."""
     import bpy
     import estudio3d as e
     from motor_6g72 import suavizar
     e.nueva()
-    fundido = suavizar(e.material("mate", "#3f3b38", relieve=0.55, grano=420, variacion=0.5, **{"Roughness": 0.6}), 0.0012, "#64391f")
+    fundido = suavizar(e.material("mate", tono, relieve=0.55, grano=420, variacion=0.5, **{"Roughness": 0.6}), 0.0012, mancha)
     fresado = suavizar(e.material("acero", "#a19d95", relieve=0.04, grano=900, variacion=0.5, **{"Roughness": 0.37}), 0.0003)
     acero = e.material("acero", "#c9c8c4", **{"Roughness": 0.25})
     negro = e.material("acero", "#5a5650", variacion=0.4, **{"Roughness": 0.45})
     laton = e.material("laton", "#a5946a", variacion=0.4, **{"Roughness": 0.45})
-    propio = {"tornillos_soporte": negro, "cojinetes": acero, "casquillos_guia": acero, "tapones_agua": laton}
+    propio = {"tornillos_soporte": negro, "cojinetes": acero, "casquillos_guia": acero, "tapones_agua": laton,
+              **{n: e.material(t, c, **{"Roughness": r}) for n, (t, c, r) in (propio or {}).items()}}
     objetos = {}
     for n, (m, crudos) in partes.items():
         v, c, es_crudo = triangulos(m, crudos)
@@ -543,16 +545,16 @@ def escena(partes):
         if n not in propio:
             d.polygons.foreach_set("material_index", es_crudo.astype(np.int32))
         d.shade_smooth()
-        d.set_sharp_from_angle(angle=math.radians(32))
+        d.set_sharp_from_angle(angle=math.radians(26))
         objetos[n] = o
     return objetos
 
 
-def rayos_x(partes):
-    """El bloque translúcido con sus huecos macizos: agua azul, aceite a presión ámbar y retornos verdes."""
+def rayos_x(partes, q=None, nombre="bloque"):
+    """La pieza `nombre` translúcida con sus huecos macizos: agua azul, aceite a presión ámbar y retornos verdes."""
     import bpy
     import estudio3d as e
-    q, m = cortes(), partes["bloque"][0]
+    q, m = q or cortes(), partes[nombre][0]
     limite = m.hull().scale((0.9995,) * 3)
     q = {n: mf.Manifold.batch_boolean(sum((q[k] for k in ks), []), mf.OpType.Add) ^ limite
          for n, ks in (("agua", ("agua", "agua_fundida")), ("aceite", ("aceite",)), ("retorno", ("retorno",)))}
@@ -572,7 +574,7 @@ def rayos_x(partes):
         o = bpy.data.objects.new(n, d)
         bpy.context.collection.objects.link(o)
         d.shade_smooth()
-        d.set_sharp_from_angle(angle=math.radians(32))
+        d.set_sharp_from_angle(angle=math.radians(26))
         objetos[n] = o
     return objetos
 

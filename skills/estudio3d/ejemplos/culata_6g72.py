@@ -1,0 +1,506 @@
+"""Culata DOHC del 6G72 (motor de 1994): fundición, conductos, agua, aceite, roscas y distribución.
+
+Uso: python culata_6g72.py [carpeta] [muestras] [paso_mm] [vistas...]   (la vista `motor`, sola, monta las dos culatas en el bloque)
+Ejes de la bancada de motor_6g72: x a lo largo, y a lo ancho (admisión en -y, el valle), z desde la cara de junta.
+Del manual: altura 132, apoyos de leva 26, altura de leva 34,91 (desde 1993), guías, asientos y válvulas.
+De las fotos, enderezadas con los 8 tornillos: contorno, cámaras, inclinación de válvulas, levas y apoyos.
+Estimado: camisa de agua, galerías de aceite, forma interior de los conductos y caras laterales.
+"""
+import math
+import sys
+from pathlib import Path
+
+import manifold3d as mf
+import numpy as np
+from skimage.measure import label
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import motor_6g72_fundido as b
+from motor_6g72_fundido import (CILINDROS, CULATA, DRENAJES, EXTREMOS, GAPS, Molde, cil, dcaja, dpoligono, dprisma,
+                                hacia_x, matriz, rosca, suave)
+
+ALTO, LEVA_Y, ANGULO, VALVULA_X = 132.0, 64.0, math.radians(28), 19.5
+SA, CA, TA = math.sin(ANGULO), math.cos(ANGULO), math.tan(ANGULO)
+MUELLE = 60.0                              # asiento del muelle, medido desde la cara de la válvula
+APOYOS = CILINDROS + (-180.0, 180.0)
+# lado (-1 admisión, 1 escape): y de la válvula, radio de cabeza, asiento, conducto, guía, largo de válvula
+LADOS = {-1: (16.5, 17.3, 18.0, 13.5, 45.5, 106.28), 1: (17.5, 15.3, 16.5, 12.0, 50.5, 105.4)}
+TAQUE = (27.0, 114.0)                      # y, z de la rótula del taqué hidráulico
+GALERIA_Z, CRUCE_X = 82.0, -69.7         # las galerías salen por los tapones Allen de los extremos
+OREJAS = (-33.0, 33.0)                     # y de las dos ventanas del extremo x=181
+CONTORNO = [(x, y) for y, x in (  # visto por la cara de junta, en sentido de giro
+    (-43, 196), (-12, 199), (-7, 178), (16, 178), (20, 197), (64, 194), (71, 160), (68, 125), (66, 70), (74, 52), (74, 33), (67, 26),
+    (66, -45), (75, -57), (75, -76), (67, -86), (66, -120), (63, -160), (52, -174), (-5, -175), (-50, -174), (-59, -164), (-61, -145),
+    (-66, -115), (-65, -88), (-69, -63), (-60, -50), (-60, -38), (-66, -22), (-66, 22), (-60, 42), (-60, 65), (-66, 90), (-66, 115), (-62, 142), (-57, 162))]
+TAPA = [(s * 90, x) for s in (-1, 1) for x in (-148, -34, 61, 141)] + [(0, -178), (0, 178)]  # tornillos de la tapa: y, x
+ESPARRAGOS = [(x, 26, 5) for x in (155, 52, -55, -158)] + [(x, 60, 4) for x in (66, -25, -130)]
+
+
+def asiento(c, sx, l):
+    """Centro de la cara de la válvula, sobre el techo de la cámara."""
+    y = LADOS[l][0]
+    return np.array([c + sx * VALVULA_X, l * y, (34 - y) * TA])
+
+
+def eje(l):
+    return np.array([0, l * SA, CA])
+
+
+VALVULAS = [(c, sx, l) for c in CILINDROS for sx in (-1, 1) for l in (-1, 1)]
+
+
+# ---------- distancias ----------
+
+def molde(paso, z1=ALTO + 8):
+    m = Molde.__new__(Molde)
+    m.paso, m.origen = paso, np.array([-206.0, -112, -8])
+    m.ejes = [np.arange(a, c, paso, np.float32) for a, c in zip(m.origen, (212, 112, z1))]
+    m.campo = np.full([len(e) for e in m.ejes], 60, np.float32)
+    return m
+
+
+def dbarra(p, a, c, r, canto=None):
+    """Barra de a hacia c: con `canto`, extremos planos y cantos de ese radio; sin él, redondos."""
+    a, c = np.asarray(a, float), np.asarray(c, float)
+    d = c - a
+    largo = np.linalg.norm(d)
+    u = d / largo
+    q = [k - o for k, o in zip(p, a)]
+    t = sum(k * w for k, w in zip(q, u))
+    n = sum(k * k for k in q)
+    if canto is None:
+        s = np.clip(t, 0, largo)
+        return np.sqrt(np.maximum(n - 2 * s * t + s * s, 0)) - r
+    return dprisma(np.sqrt(np.maximum(n - t * t, 0)) - r, t, 0, largo, canto)
+
+
+def camino(c, sx, l):
+    """Eje del conducto: garganta de la válvula, codo y salida lateral, donde se junta con el de su pareja."""
+    a, d = asiento(c, sx, l), eje(l)
+    return [a - d * 4, a + d * 17, (c + sx * 12, l * 47, 31), (c + sx * 10, l * 104, 35 if l < 0 else 29)]
+
+
+def dconductos(p, extra=0.0, cs=CILINDROS):
+    f = None
+    for c in cs:
+        for l in (-1, 1):
+            for sx in (-1, 1):
+                k = camino(c, sx, l)
+                for a, e in zip(k, k[1:]):
+                    d = dbarra(p, a, e, LADOS[l][3] + extra)
+                    f = d if f is None else suave(f, d, 6)
+    return f
+
+
+def dcamara(p, c, extra=0.0):
+    x, y, z = p
+    return np.maximum(np.hypot(x - c, y) - 43 - extra, (np.abs(y) - 34) * SA + z * CA - extra)
+
+
+# ---------- fundición ----------
+
+def fundir(paso):
+    m = molde(paso)
+    X, Y, Z = (-200, 200), (-110, 110), (-4, ALTO + 4)
+    todo = (X, Y, Z)
+
+    def mas(f, k=5.0, caja=todo):
+        m.mas(caja, lambda x, y, z: f((x, y, z)), k)
+
+    def col(x0, y0, r, z0, z1, k=5.0):
+        mas(lambda p: dprisma(np.hypot(p[0] - x0, p[1] - y0) - r, p[2], z0, z1, 1.5), k, ((x0 - r - 2, x0 + r + 2), (y0 - r - 2, y0 + r + 2), (z0, z1)))
+
+    mas(lambda p: dprisma(dpoligono(p[0], p[1], CONTORNO) , p[2], -4, 22, 2), 4)
+    perfil = [(-62, 4), (-62, 40), (-94, 76), (-94, ALTO + 6), (94, ALTO + 6), (94, 76), (62, 40), (62, 4)]
+    mas(lambda p: dprisma(dpoligono(p[1], p[2], perfil), p[0], -183, 183, 5), 8)
+    dentro = [(-88, ALTO + 20), (-88, 82), (-58, 51), (58, 51), (88, 82), (88, ALTO + 20)]
+    m.menos(todo, lambda x, y, z: dprisma(dpoligono(y, z, dentro), x, -173, 173, 6), 5)
+    # espina central con sus rieles de taqués, pozos de bujía y machones de tornillo
+    for l in (-1, 1):
+        mas(lambda p: dcaja(p, (0, l * 27, 70), (176, 6, 22), 3), 6)
+        for c in CILINDROS:
+            for sx in (-1, 1):
+                x0 = c + sx * VALVULA_X
+                col(x0, l * TAQUE[0], 10, 45, 103)
+                a, d = asiento(c, sx, l), eje(l)
+                mas(lambda p: dbarra(p, a + d * 30, a + d * (MUELLE + 1), 18, 2), 6)
+            mas(lambda p: dcaja(p, (c, l * 24, 84), (5, 14, 34), 3), 6)              # brazo del pozo al apoyo
+            mas(lambda p: dcaja(p, (c, l * 63, 92), (9.5, 29, 46), 3), 5)            # apoyo de leva
+    for c in CILINDROS:
+        col(c, 0, 17.5, 30, ALTO, 6)
+        for sx in (-1, 1):
+            for y0 in (-9, 9):
+                col(c + sx * 21, y0, 4.5, 45, 92, 6)
+        col(c + 26, 0, 6, 45, ALTO, 4)
+        mas(lambda p: dcaja(p, (c + 19, 0, 116), (6, 3, 18), 2), 4)
+    mas(lambda p: dcaja(p, (0, 0, 52), (150, 22, 10), 3), 6)
+    for x0 in GAPS + EXTREMOS:
+        for y0 in (-46, 46):
+            col(x0, y0, 14, 0, 62)
+    for x0 in GAPS:
+        col(x0, 0, 13, 30, 70)
+    for x0 in DRENAJES:
+        col(x0, 62, 12.5, 0, 56)
+    # cruce de aceite de lado a lado y subida desde el bloque
+    mas(lambda p: dcaja(p, (CRUCE_X, -15, 68), (5.5, 52, 20), 3), 4)
+    mas(lambda p: dbarra(p, (-54, -60, 0), (CRUCE_X, -60, GALERIA_Z), 6), 5)
+    # apoyos de los extremos, por donde salen los árboles
+    for sx in (-1, 1):
+        for l in (-1, 1):
+            mas(lambda p: dbarra(p, (sx * 166, l * LEVA_Y, ALTO), (sx * 210, l * LEVA_Y, ALTO), 24, 2), 6)
+            mas(lambda p: dcaja(p, (sx * 179, l * LEVA_Y, 112), (10, 29, 26), 3), 6)
+    # chimenea rectangular del extremo de las orejas y sus dos subidas
+    m.mas(((132, 176), (-28, 20), (56, ALTO + 6)), lambda x, y, z: dcaja((x, y, z), (153.5, -4, 100), (14.5, 20, 38), 4), 4)
+    for y0 in OREJAS:
+        mas(lambda p: dcaja(p, (181, y0, 30 if y0 < 0 else 12), (13, 15, 34 if y0 < 0 else 15), 5), 6)
+    # carcasa de los conductos y sus bridas
+    m.mas(todo, lambda x, y, z: np.maximum(dconductos((x, y, z), 5.5), np.abs(y) - 88), 6)
+    for c in CILINDROS:
+        for l, zp in ((-1, 34), (1, 30)):
+            brida = lambda p: dprisma(suave(np.hypot(np.maximum(np.abs(p[0] - c) - 11, 0), p[2] - zp) - 21,
+                                            np.hypot(np.abs(p[0] - c) - 38, p[2] - zp - 4) - 10, 14) if l < 0 else
+                                      np.hypot(np.maximum(np.abs(p[0] - c) - 11, 0), p[2] - zp) - 19, l * p[1], 76, 90, 2)
+            mas(brida, 5, ((c - 52, c + 52), (l * 90 - 16, l * 90 + 16) if l > 0 else (-106, -74), (zp - 24, zp + 26)))
+    for x0, z0, r in ESPARRAGOS:
+        mas(lambda p: dbarra(p, (x0, 45, z0 + 4), (x0, 90, z0), r + 5.5, 2), 6)
+    for x0 in (133, 50, -52):  # orejas del lado de admisión
+        mas(lambda p: dprisma(suave(np.hypot(p[0] - x0, p[1] + 80) - 9.5, np.maximum(np.abs(p[0] - x0) - 7, np.abs(p[1] + 68) - 12), 4), p[2], 12, 26, 2), 5)
+    mas(lambda p: dbarra(p, (22, -50, 30), (22, -76, 14), 13, 2), 5)
+    mas(lambda p: dprisma(np.hypot(p[0] - 179, p[1] - 75) - 9.5, p[2], -4, 16, 2), 5)  # orejas con pasador, junto a la junta
+    mas(lambda p: dprisma(np.hypot(p[0] + 105, p[1] - 76) - 9.5, p[2], -4, 16, 2), 5)
+    for y0, x0 in TAPA:
+        s = np.sign(y0) if y0 else 0
+        mas(lambda p: dbarra(p, (x0, y0 - s * 2, ALTO - 34), (x0, y0 - s * 2, ALTO + 6), 7.5, 2), 5)
+    # caras de los extremos: boca de agua, nervios y machones
+    for sx in (-1, 1):
+        xf = tuple(sorted((sx * 158, sx * 194)))
+        mas(lambda p: dprisma(suave(np.hypot(p[1] - BOCA[sx], p[2] - 49) - 22, np.hypot(p[1] - BOCA[sx], np.abs(p[2] - 49.5) - 29.5) - 9, 12), sx * p[0], 160, 190, 2), 5, (xf, Y, Z))
+        for l, (y1, z1) in ((-1, (57, 20)), (1, (68, 12) if sx > 0 else (57, 20))):  # tirantes del apoyo a la cara de junta y tubo de la galería
+            mas(lambda p: dbarra(p, (sx * 180, l * 76, 100), (sx * 180, l * y1, z1), 7), 6)
+            mas(lambda p: dbarra(p, (sx * 181, l * 27, GALERIA_Z + 4), (sx * 181, l * 78, 96), 7), 6)
+        if sx < 0:
+            mas(lambda p: dbarra(p, (-160, 8, 71), (-186, 8, 71), 15, 2), 4)  # tapón del agujero de fundición
+        for y0, z0 in EXTREMO[sx]:
+            if abs(y0) > 90:
+                mas(lambda p: dbarra(p, (sx * 179, y0, z0), (sx * 179, y0 * 0.8, z0), 7), 6)
+            mas(lambda p: dbarra(p, (sx * 166, y0, z0), (sx * 190, y0, z0), 8.5, 2), 6)
+        for y0 in (-30, 30)[:1 if sx > 0 else 2]:  # en el lado +x van las marcas
+            mas(lambda p: dcaja(p, (sx * 183, y0, 60), (3, 3, 26), 2), 6)
+    # poros cerrados entre redondeos: se rellenan
+    hueco = label(m.campo > 0, connectivity=1)
+    m.campo[(hueco > 0) & (hueco != hueco[0, 0, 0])] = -1
+    return m
+
+
+EXTREMO = {1: [(-57, 20), (68, 12), (-80, 98), (80, 98), (-27, GALERIA_Z), (27, GALERIA_Z), (-17, 117), (-101, 106), (69, 66)],  # y, z: machones de cada extremo
+           -1: [(-57, 20), (57, 20), (-80, 98), (80, 98), (-27, GALERIA_Z), (27, GALERIA_Z), (-29, 105), (-101, 101), (101, 101), (46, 80), (72, 68), (-69, 72), (15, 14)]}
+BOCA = {1: 0, -1: -10}  # y de la boca de agua
+
+
+def marcas():
+    """Letras de fundición del extremo: 2, 3-T y G en su círculo."""
+    arco = lambda x, y, r, a, c: [(x + r * math.cos(math.radians(t)), y + r * math.sin(math.radians(t))) for t in np.linspace(a, c, 14)]
+    trazos = [[(0, 14)] + arco(3, 15, 3, 150, -40) + [(0, 10), (6, 10)],
+              arco(-13, 5, 2.4, 150, -90), arco(-13, 0.2, 2.6, 90, -150), [(-7, 2.5), (-3, 2.5)], [(-1, 7.4), (7, 7.4)], [(3, 7.4), (3, -2.4)],
+              arco(3, -12, 6.5, 0, 360), arco(3, -12, 3.6, 40, 330) + [(6.2, -12), (3.5, -12)]]
+    t = mf.CrossSection.batch_boolean([mf.CrossSection.batch_hull([mf.CrossSection.circle(0.7, 10).translate(q) for q in (a, c)])
+                                       for t in trazos for a, c in zip(t, t[1:])], mf.OpType.Add)
+    return mf.Manifold.extrude(t, 9).transform(np.array([[0, 0, 1, 175], [1, 0, 0, 44], [0, 1, 0, 58]], float))
+
+
+def dagua(p):
+    """Camisa de agua: llena la culata baja y rodea, con pared, todo lo que no debe tocar."""
+    x, y, z = p
+    lejos = [-dconductos(p, 5.0), z - 45]
+    for c in CILINDROS:
+        lejos += [-dcamara(p, c, 7), 16 - np.hypot(x - c, y) - np.maximum(0, 0 * z)]
+    for c, sx, l in VALVULAS:
+        a, d = asiento(c, sx, l), eje(l)
+        lejos += [-dbarra(p, a, a + d * 9, LADOS[l][2] + 3.5, 1), -dbarra(p, a, a + d * 90, 10, 1),
+                  -dbarra(p, a + d * (MUELLE - 1), a + d * 110, 20, 1)]
+    lejos += [10.5 - np.hypot(x - x0, y - y0) for x0 in GAPS + EXTREMOS for y0 in (-46, 46)]
+    lejos += [13.5 - np.hypot(x - x0, y - 62) for x0 in DRENAJES]
+    lejos += [-dbarra(p, (-54, -60, 0), (CRUCE_X, -60, GALERIA_Z), 7)]
+    lejos += [-dcaja(p, (180, y0, 4), (13, 12, 86 if y0 < 0 else 20), 3) for y0 in OREJAS]
+    lejos += [-dbarra(p, (x0, 45, z0 + 4), (x0, 92, z0), r + 4, 1) for x0, z0, r in ESPARRAGOS]
+    f = dcaja(p, (0, 0, 28), (163, 58, 18), 4)
+    for k in lejos:
+        h = np.maximum(4 - np.abs(f - k), 0) / 4
+        f = np.maximum(f, k) + h * h
+    return f
+
+
+def malla_de(paso, f, z1=ALTO + 8):
+    m = molde(paso, z1)
+    x, y, z = np.meshgrid(*m.ejes, indexing="ij", sparse=True)
+    m.campo = np.asarray(np.broadcast_to(f((x, y, z)), m.campo.shape), np.float32)
+    return m.malla()
+
+
+# ---------- mecanizado ----------
+
+def a_lo_largo(m, a, d):
+    """Lleva una pieza de eje z a que su eje salga de `a` hacia `d` (contenido en el plano yz)."""
+    return m.rotate((-math.degrees(math.atan2(d[1], d[2])), 0, 0)).translate(tuple(a))
+
+
+def tubo(a, c, r):
+    a, c = np.asarray(a, float), np.asarray(c, float)
+    esfera = mf.Manifold.sphere(r, 20)
+    return mf.Manifold.batch_hull([esfera.translate(tuple(a)), esfera.translate(tuple(c))])
+
+
+def cortes(paso):
+    caja = lambda a, c: mf.Manifold.cube(tuple(q - p for p, q in zip(a, c))).translate(a)
+    q = {n: [] for n in ("planos", "seco", "gases", "agua", "agua_fundida", "aceite", "retorno")}
+    q["planos"] += [caja((-260, -160, -40), (260, 160, 0)), caja((-260, -160, ALTO), (260, 160, 200)),
+                    caja((-260, 88, -40), (260, 160, 68)), caja((-260, -160, -40), (260, -88, 68))]
+    for sx in (-1, 1):
+        q["planos"] += [hacia_x(cil(100, 40), sx).translate((sx * 188, 0, 60)).trim_by_plane((0, 0, 1), 2).trim_by_plane((0, 0, -1), -104)
+                        - caja((150, 19, -5), (250, 66, 30)) - caja((150, -45, -5), (250, -8, 30))]  # las orejas sobresalen de la cara fresada
+        for l in (-1, 1):
+            q["planos"] += [caja((min(sx * 207, sx * 240), l * LEVA_Y - 30, 60), (max(sx * 207, sx * 240), l * LEVA_Y + 30, 180)),
+                            hacia_x(cil(19, 30), sx).translate((sx * 193, l * LEVA_Y, ALTO))]
+    for l in (-1, 1):
+        q["planos"].append(hacia_x(cil(13.03, 400), 1).translate((-200, l * LEVA_Y, ALTO)))
+    techo = mf.CrossSection([[(-34, 0), (34, 0), (0, 34 * TA)]])
+    for c in CILINDROS:
+        q["gases"].append(cil(43, 30) ^ hacia_x(mf.Manifold.extrude(techo, 100).rotate((0, 0, 90)), 1).translate((c - 50, 0, 0)).translate((-c, 0, 0)))
+        q["gases"][-1] = q["gases"][-1].translate((c, 0, 0))
+        q["seco"] += [rosca(14, 1.25, 21).rotate((180, 0, 0)).translate((c, 0, 15.5)), cil(11, 120).translate((c, 0, 36)), rosca(6, 1, 16).translate((c + 26, 0, ALTO))]
+        q["seco"] += [cil(1.6, 14).translate((c + sx * 21, y0, 80)) for sx in (-1, 1) for y0 in (-9, 9)]
+    q["gases"].append(malla_de(paso, dconductos, 70).trim_by_plane((0, 0, 1), 0.5))
+    for c, sx, l in VALVULAS:
+        a, d = asiento(c, sx, l), eje(l)
+        q["gases"].append(a_lo_largo(cil(LADOS[l][2] + 0.02, 7.5), a - d * 1.5, d))
+        q["seco"] += [a_lo_largo(cil(6.05, 45), a + d * 20, d), a_lo_largo(cil(14, 46), a + d * MUELLE, d)]
+        x0 = c + sx * VALVULA_X
+        q["aceite"].append(cil(6.05, 40).translate((x0, l * TAQUE[0], 74)))
+    for x0 in GAPS + EXTREMOS:
+        for y0 in (-46, 46):
+            q["seco"] += [cil(6.6, 70).translate((x0, y0, -4)), cil(11, 70).translate((x0, y0, 59))]
+    q["seco"] += [cil(8.5, 8).translate((x0, -46, -0.5)) for x0 in EXTREMOS]
+    for c in CILINDROS:
+        for sx in (-1, 1):
+            for sy in (-1, 1):  # las mismas ranuras que la cara del bloque
+                gota = mf.CrossSection.batch_hull([mf.CrossSection.circle(5.0, 24).translate((sx * 33, sy * 50.5)),
+                                                   mf.CrossSection.circle(3.5, 20).translate((sx * 15, sy * 55.8))])
+                q["agua_fundida"].append(mf.Manifold.extrude(gota, 15).translate((c, 0, -1)))
+        q["planos"].append(caja((c - 8, 53, -1), (c - 1, 58, 2)))  # rebajes de la junta
+    # pasos de agua de las esquinas: ranura junto a las ventanas y triángulo en el otro extremo
+    for pts, r in (([(157, 19), (163, 27)], 3.5), ([(-157, 20), (-168, 23), (-160, 30)], 2)):
+        q["agua_fundida"].append(mf.Manifold.extrude(mf.CrossSection.batch_hull([mf.CrossSection.circle(r, 24).translate(k) for k in pts]), 17).translate((0, 0, -1)))
+    q["seco"].append(cil(3.5, 10).translate((173, -4, -1)))
+    # solo la cavidad principal: fuera los rincones aislados bajo los conductos
+    q["agua_fundida"].append(max(malla_de(paso, dagua, 60).decompose(), key=lambda t: t.volume()))
+    q["agua"] += [cil(8, 30).translate((x0, 0, 41)) for x0 in GAPS] + [rosca(20, 1.5, 12).translate((x0, 0, 70)) for x0 in GAPS]
+    q["planos"] += [cil(14, 90).translate((x0, 0, 70)) for x0 in GAPS]
+    for sx in (-1, 1):
+        q["agua"].append(hacia_x(cil(16, 40), sx).translate((sx * 155, BOCA[sx], 49)))
+        q["seco"] += [hacia_x(rosca(8, 1.25, 10), sx).translate((sx * 188, BOCA[sx], z0)) for z0 in (20, 79)]
+        q["seco"] += [hacia_x(rosca(8, 1.25, 11), sx).translate((sx * 188, y0, z0)) for y0, z0 in EXTREMO[sx] if z0 != GALERIA_Z]
+        q["planos"] += [hacia_x(cil(9.5, 20), sx).translate((sx * 188, y0, z0)) for y0, z0 in EXTREMO[sx] if z0 > 94 or z0 < 24]
+        q["aceite"] += [hacia_x(rosca(12, 1.25, 10), sx).translate((sx * 188, l * TAQUE[0], GALERIA_Z)) for l in (-1, 1)]
+    # aceite: sube del bloque, cruza la culata y llena las dos galerías, los taqués y los apoyos
+    q["aceite"] += [tubo((-54, -60, -3), (CRUCE_X, -60, GALERIA_Z), 2), cil(2, 90).rotate((90, 0, 0)).translate((CRUCE_X, 28, GALERIA_Z))]
+    for l in (-1, 1):
+        q["aceite"].append(hacia_x(cil(3, 366), 1).translate((-183, l * TAQUE[0], GALERIA_Z)))
+        q["aceite"] += [tubo((x0 if abs(x0) < 150 else np.sign(x0) * 177.5, l * TAQUE[0], GALERIA_Z), (x0, l * LEVA_Y, ALTO - 12), 1.7) for x0 in APOYOS]
+        for x0 in APOYOS:
+            q["seco"] += [rosca(8, 1.25, 20).translate((x0, l * LEVA_Y + dy, ALTO)) for dy in (-20, 20)]
+    q["retorno"] += [cil(r, 70).translate((x0, 63, -4)) for x0, r in zip(DRENAJES, (7, 7, 5.5))]
+    # ventana de admisión: sube y entra en la chimenea; la de escape queda ciega (no se ve a dónde va)
+    ventana = lambda y0, h: mf.Manifold.extrude(mf.CrossSection.square((8, 11), True).offset(3.5, mf.JoinType.Round, 2, 24), h + 3).translate((181, y0, -3))
+    codo = caja((173, -37, 50), (182, -28, 54))
+    q["retorno"] += [mf.Manifold.batch_hull([ventana(-33, 4), codo]), mf.Manifold.batch_hull([codo, caja((154, -18, 69), (163, -8, 73))]),
+                     caja((143, -20, 69), (164, 12, 140)), ventana(33, 20)]
+    corta = rosca(6, 1, 14)
+    q["seco"] += [corta.translate((x0, y0 - np.sign(y0) * 2, ALTO)) for y0, x0 in TAPA]
+    q["seco"] += [rosca(2 * r, 1.25, 12).rotate((-90, 0, 0)).translate((x0, 88, z0)) for x0, z0, r in ESPARRAGOS]
+    q["seco"] += [rosca(8, 1.25, 18).rotate((90, 0, 0)).translate((c + sx * 38, -88, 38)) for c in CILINDROS for sx in (-1, 1)]
+    q["seco"] += [cil(4.2, 40).translate((x0, -80, 5)) for x0 in (133, 50, -52)] + [cil(5, 12).translate((x0, y0, -1)) for x0, y0 in ((179, 75), (-105, 76))]
+    return q
+
+
+def comprobar_circuitos(q):
+    """Agua, aceite y gases sin cruces, y pared entre ellos y con roscas y tornillos."""
+    j = {n: mf.Manifold.batch_boolean(v, mf.OpType.Add) for n, v in q.items()}
+    j["agua"] += j.pop("agua_fundida")
+    grande = [t for t in j["agua"].decompose() if t.volume() > 200]
+    assert len(grande) == 1, f"agua en {len(grande)} cavidades: {[(round(t.volume()), [round(v) for v in t.bounding_box()]) for t in grande]}"
+    assert len(j["aceite"].decompose()) == 1, "el aceite no está conectado"
+    malos = []
+    for a, resto in (("agua", ("gases", "aceite", "retorno", "seco")), ("aceite", ("gases", "retorno", "seco")), ("gases", ("retorno",)), ("retorno", ("seco",))):
+        for n in resto:
+            for k in q[n]:
+                g = j[a].min_gap(k, 3)
+                if g < 1.5:
+                    malos.append((a, n, round(g, 1), [round(v) for v in k.bounding_box()]))
+    assert not malos, "paredes finas:\n" + "\n".join(map(str, malos))
+
+
+def culata(paso):
+    cuerpo = (fundir(paso).malla().simplify(0.06) + marcas()).as_original()
+    q = cortes(paso)
+    comprobar_circuitos(q)
+    crudo = mf.Manifold.batch_boolean(q.pop("agua_fundida") + [q["gases"].pop(len(CILINDROS))], mf.OpType.Add).as_original()
+    corte = mf.Manifold.batch_boolean(sum(q.values(), []), mf.OpType.Add).as_original()
+    # oreja roscada que baja de la cara de junta, por delante del bloque
+    oreja = (hacia_x(cil(8.5, 15), 1).translate((175, 2, 2)) - hacia_x(rosca(8, 1.25, 12), 1).translate((190, 2, 2))).as_original()
+    s = sorted((cuerpo - crudo - corte + oreja).decompose(), key=lambda t: -t.volume())
+    suelto = [(round(t.volume()), [round(v) for v in t.bounding_box()]) for t in s[1:] if t.volume() > 1]
+    assert not suelto, f"queda material suelto: {suelto[:6]}"
+    return s[0], {cuerpo.original_id(), crudo.original_id()}
+
+
+# ---------- distribución ----------
+
+def muelle(r, hilo, alto, vueltas, n=20):
+    pasos = int(vueltas * n)
+    t = np.linspace(0, 1, pasos + 1)
+    ang, k = t * vueltas * 2 * np.pi, 2 * np.pi * np.arange(8) / 8
+    rad = r + hilo * np.cos(k)
+    v = np.stack([np.cos(ang)[:, None] * rad, np.sin(ang)[:, None] * rad, hilo + (t * (alto - 2 * hilo))[:, None] + hilo * np.sin(k)], -1).reshape(-1, 3)
+    c = []
+    for i in range(pasos):
+        for j in range(8):
+            a, d, e, f = i * 8 + j, i * 8 + (j + 1) % 8, (i + 1) * 8 + j, (i + 1) * 8 + (j + 1) % 8
+            c += [(a, e, d), (d, e, f)]
+    c += [(0, j, j + 1) for j in range(1, 7)] + [(pasos * 8, pasos * 8 + j + 1, pasos * 8 + j) for j in range(1, 7)]
+    m = mf.Manifold(mf.Mesh(v.astype(np.float32), np.array(c, np.uint32)))
+    if m.volume() < 0:
+        m = mf.Manifold(mf.Mesh(v.astype(np.float32), np.array(c, np.uint32)[:, ::-1]))
+    assert m.status() == mf.Error.NoError and m.volume() > 0, m.status()
+    return m
+
+
+def distribucion(salida=-1):
+    """`salida`: extremo (-1 o 1) por el que asoman los árboles hacia las poleas; el otro lleva tapas ciegas."""
+    p = {n: [] for n in ("retenes", "valvulas", "asientos", "guias", "muelles", "platillos", "taques", "balancines", "arboles", "tapas_leva", "tornillos", "tornillos_culata", "esparragos", "tapones", "pasadores")}
+    for c, sx, l in VALVULAS:
+        a, d = asiento(c, sx, l), eje(l)
+        _, rc, rs, rp, lg, lv = LADOS[l]
+        pon = lambda m, s: a_lo_largo(m, a + d * s, d)
+        margen = 1.0 if l < 0 else 1.5
+        p["valvulas"].append(pon(cil(rc, margen) + cil(rc, 3.2, rc - 3.2).translate((0, 0, margen)) + cil(rc - 3.2, 9, 3.28).translate((0, 0, margen + 3.2)) + cil(3.28, lv), 0) if l < 0 else
+                             pon(cil(rc, margen) + cil(rc, 3.2, rc - 3.2).translate((0, 0, margen)) + cil(rc - 3.2, 9, 3.27).translate((0, 0, margen + 3.2)) + cil(3.27, lv), 0))
+        p["asientos"].append(pon(cil(rs, 5) - cil(rp, 20).translate((0, 0, -5)) - cil(rc + 1.05, 4.25, rc - 3.2).translate((0, 0, margen - 1)) - cil(rc + 1.05, 6).translate((0, 0, margen - 6.9)), 1))
+        p["guias"].append(pon(cil(6.04, lg) - cil(3.31, lg + 2).translate((0, 0, -1)), 71 - lg))
+        p["platillos"].append(pon(cil(13.6, 1.6) - cil(6.2, 3).translate((0, 0, -1)), MUELLE + 0.05))
+        p["muelles"].append(pon(muelle(11.2, 1.8, 37.9, 6.5), MUELLE + 1.7))
+        p["platillos"].append(pon(cil(9.2, 3.6) + cil(12.5, 1.6).translate((0, 0, 3.5)) - cil(3.3, 9).translate((0, 0, -1)), MUELLE + 1.7 + 37.9 - 3.4))
+        # balancín con rodillo: de la rótula del taqué a la punta de la válvula, con la leva encima del rodillo
+        x0, punta = a[0], a + d * lv
+        rod = np.array([l * LEVA_Y, ALTO]) - 21.0 * np.array([l * SA, CA])
+        ty, tz = l * TAQUE[0], TAQUE[1]
+        disco = lambda y, z, r, x1, x2: hacia_x(cil(r, x2 - x1, n=24), 1).translate((x1, y, z))
+        cuerpo = None
+        for x1, x2 in ((x0 - 8, x0 - 5.4), (x0 + 5.4, x0 + 8)):
+            for u, w in (((ty, tz + 2, 5), (rod[0], rod[1], 5)), ((rod[0], rod[1], 5), (punta[1] + d[1] * 3.2, punta[2] + d[2] * 3.2, 3))):
+                k = mf.Manifold.batch_hull([disco(*u, x1, x2), disco(*w, x1, x2)])
+                cuerpo = k if cuerpo is None else cuerpo + k
+        cuerpo += disco(punta[1] + d[1] * 3.2, punta[2] + d[2] * 3.2, 3, x0 - 8, x0 + 8) + disco(ty, tz + 2, 5, x0 - 8, x0 + 8)
+        cuerpo -= mf.Manifold.sphere(5.1, 24).translate((x0, ty, tz - 3))
+        p["balancines"] += [cuerpo + disco(*rod, 2.6, x0 - 7, x0 + 7), disco(*rod, 7.95, x0 - 5, x0 + 5) - disco(*rod, 2.7, x0 - 6, x0 + 6)]
+        p["taques"].append((cil(5.95, 33).translate((x0, ty, 75)) + mf.Manifold.sphere(5, 24).translate((x0, ty, tz - 3)) + cil(4, 6).translate((x0, ty, 106))))
+    for l in (-1, 1):
+        arbol = hacia_x(cil(10.5, 372), 1).translate((-186, 0, 0)) + hacia_x(cil(15, 36.5), salida).translate((salida * 193.5, 0, 0)) + hacia_x(cil(12.95, 2), salida).translate((salida * 192, 0, 0)) + hacia_x(cil(12.95, 14), salida).translate((salida * 179, 0, 0))
+        for x0 in APOYOS:
+            arbol += hacia_x(cil(12.95, 21 if abs(x0) < 150 else 24), 1).translate((x0 - (10.5 if abs(x0) < 150 else 12), 0, 0))
+        for i, c in enumerate(CILINDROS):  # leva de 34,91: base de 26 y punta de radio 5
+            hacia = math.atan2(-CA, -l * SA) + math.radians((66, 186, 306)[i]) * (1 if l > 0 else -1)
+            leva = mf.CrossSection.batch_hull([mf.CrossSection.circle(13, 72), mf.CrossSection.circle(5, 32).translate((16.91 * math.cos(hacia), 16.91 * math.sin(hacia)))])
+            for sx in (-1, 1):
+                # el plano xy del perfil pasa a ser el yz del motor
+                arbol += mf.Manifold.extrude(leva, 10).transform(np.array([[0, 0, 1, c + sx * VALVULA_X - 5], [1, 0, 0, 0], [0, 1, 0, 0]], float))
+        arbol -= hacia_x(rosca(12, 1.25, 24), salida).translate((salida * 230, 0, 0)) + hacia_x(cil(9, 6), salida).translate((salida * 226, 0, 0))
+        arbol += hacia_x(cil(2.4, 14), salida).translate((salida * 222, 0, 11.5))
+        p["retenes"] += [hacia_x(cil(18.95, 8) - cil(15.1, 20).translate((0, 0, -5)), salida).translate((salida * 196, l * LEVA_Y, ALTO)),
+                         hacia_x(cil(18.95, 7) - cil(15, 3).translate((0, 0, 5.8)), -salida).translate((-salida * 198, l * LEVA_Y, ALTO))]
+        p["arboles"].append(arbol.translate((0, l * LEVA_Y, ALTO)))
+        for x0 in APOYOS:
+            fin = abs(x0) > 150
+            w = 12 if fin else 9.5
+            t = mf.Manifold.cube((2 * w, 53, 11), True).translate((0, 0, 5.5)) + hacia_x(cil(23.5 if fin else 19.5, 2 * w), 1).translate((-w, 0, 0))
+            if fin:
+                t += hacia_x(cil(23.5, 27), np.sign(x0))
+            t = t.trim_by_plane((0, 0, 1), 0.05) - hacia_x(cil(13.03, 60), 1).translate((-30, 0, 0))
+            if fin:
+                t -= hacia_x(cil(19, 20), np.sign(x0)).translate((np.sign(x0) * 13, 0, 0))
+            t -= mf.Manifold.batch_boolean([cil(9.6, 30).translate((0, dy, 11)) for dy in (-20, 20)] + [cil(4.3, 60).translate((0, dy, -20)) for dy in (-20, 20)], mf.OpType.Add)
+            p["tapas_leva"].append(t.translate((x0, l * LEVA_Y, ALTO)))
+            for dy in (-20, 20):
+                k = mf.Manifold.extrude(mf.CrossSection.circle(7, 6), 6).translate((0, 0, 1.6)) + cil(8.8, 1.7) + cil(3.25, 26).translate((0, 0, -25.8))
+                p["tornillos"].append(k.translate((x0, l * LEVA_Y + dy, ALTO + 11.05)))
+    hexa = mf.Manifold.extrude(mf.CrossSection.circle(5.8, 6), 20)
+    for x0 in GAPS + EXTREMOS:
+        for y0 in (-46, 46):
+            p["tornillos_culata"].append(((cil(9, 12) - hexa.translate((0, 0, 5))).translate((0, 0, 3)) + cil(10.7, 3) + cil(5.2, 102).translate((0, 0, -98))).translate((x0, y0, 59.05)))
+    for x0, z0, r in ESPARRAGOS:
+        p["esparragos"].append(cil(r - 0.75, 41).rotate((-90, 0, 0)).translate((x0, 77, z0)) + mf.Manifold.batch_boolean([cil(r, 0.45, r - 0.7).rotate((-90, 0, 0)).translate((x0, 96 + i * 1.25, z0)) for i in range(17)], mf.OpType.Add))
+    for x0 in GAPS:
+        p["tapones"].append((cil(13, 2.6) + cil(9, 10).translate((0, 0, -9.5)) - hexa.translate((0, 0, -5))).translate((x0, 0, 70.05)))
+    for x0, y0 in ((179, 75), (-105, 76)):
+        p["pasadores"].append(cil(4.95, 15).translate((x0, y0, -5)))
+    return {n: mf.Manifold.batch_boolean(v, mf.OpType.Add) for n, v in p.items()}
+
+
+def piezas(paso=1.3, salida=-1):
+    p = {"culata": culata(paso), **{n: (m, set()) for n, m in distribucion(salida).items()}}
+    malos = [(n, round((p["culata"][0] ^ m).volume())) for n, (m, _) in p.items() if n != "culata" and (p["culata"][0] ^ m).volume() > 30]
+    sueltas = list(p)[1:]
+    malos += [(a, c, round((p[a][0] ^ p[c][0]).volume())) for i, a in enumerate(sueltas) for c in sueltas[i + 1:] if (p[a][0] ^ p[c][0]).volume() > 30]
+    assert not malos, f"piezas que se meten unas en otras (mm3): {malos}"
+    return p
+
+
+VISTAS = {"marcas": (1.0, 0.15, 0.25), "arriba": (-0.62, -0.02, 1.0), "extremo": (-1.0, -0.12, 0.22), "poleas": (-1.0, 0.75, 0.6), "escape": (-0.45, 1.0, 0.3), "admision": (0.5, -1.0, 0.35),
+          "abajo": (-0.25, 0.0, 1.0), "circuitos": (-0.7, -0.75, 0.55), "sola": (-0.62, -0.5, 1.0)}
+ACERO, NEGRO, OSCURO, LATON = ("acero", "#c4c2bc", 0.28), ("acero", "#3a3632", 0.45), ("acero", "#6d6257", 0.42), ("laton", "#a5946a", 0.45)
+MATERIAL = {"retenes": ("goma", "#17171a", 0.6), "valvulas": OSCURO, "asientos": ACERO, "guias": LATON, "muelles": NEGRO, "platillos": NEGRO, "taques": ACERO, "balancines": OSCURO,
+            "arboles": ACERO, "tapas_leva": ("acero", "#7a6a5c", 0.5), "tornillos": NEGRO, "tornillos_culata": NEGRO, "esparragos": OSCURO, "tapones": LATON, "pasadores": ACERO}
+
+
+def main(carpeta="salida/culata_6g72", muestras=128, paso=1.3, *vistas):
+    carpeta, muestras = Path(carpeta), int(muestras)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    partes = piezas(float(paso))
+    for n, (m, _) in partes.items():
+        print(n, m.num_tri(), "triángulos", round(m.volume() / 1000, 1), "cm3", [round(v) for v in m.bounding_box()])
+        m = m.to_mesh()
+        b.guardar_stl(carpeta / f"{n}.stl", m.vert_properties[:, :3], m.tri_verts)
+    b.VISTAS.update(VISTAS)
+    aluminio = dict(tono="#8d8c87", mancha="#5a4c3e", propio=MATERIAL)
+    pedidas = vistas or tuple(VISTAS)
+    for grupo in ([v for v in pedidas if v not in ("abajo", "sola", "circuitos")], *[[v] for v in ("abajo", "sola", "circuitos") if v in pedidas]):
+        if muestras and grupo:
+            q = b.rayos_x({"culata": partes["culata"]}, cortes(float(paso)), "culata") if grupo == ["circuitos"] else \
+                b.escena({"culata": partes["culata"]} if grupo == ["sola"] else partes, **aluminio)
+            b.renderizar(q, carpeta, muestras, grupo)
+
+
+def montar(m, l):
+    """De los ejes de la culata a los del motor, sobre la bancada `l`."""
+    t = np.array(matriz(l), float)
+    t[:, 3] += t[:, 2] * CULATA
+    return m.transform(t)
+
+
+def motor(carpeta="salida/culata_6g72", muestras=64, paso=1.3):
+    """Las dos culatas sobre el bloque: la misma fundición, con los árboles saliendo hacia la distribución (-x) en ambas."""
+    partes = b.piezas(float(paso))
+    hierro, propio = partes["bloque"][0], {"bloque": ("mate", "#4a4541", 0.6)}
+    for l in (-1, 1):
+        for n, (m, crudos) in piezas(float(paso), -l).items():
+            m = montar(m, l)
+            assert (m ^ hierro).volume() < 60, f"{n} choca con el bloque"
+            partes[f"{n}_{l}"] = (m, crudos)
+            propio.update({f"{n}_{l}": MATERIAL[n]} if n in MATERIAL else {})
+    b.VISTAS.update(motor=(-1.0, -0.8, 0.6))
+    b.renderizar(b.escena(partes, tono="#8d8c87", mancha="#5a4c3e", propio=propio), carpeta, int(muestras), ["motor"])
+
+
+if __name__ == "__main__" and "motor" in sys.argv[4:]:
+    motor(*sys.argv[1:4])
+elif __name__ == "__main__":
+    main(*sys.argv[1:])
