@@ -24,6 +24,12 @@ La página de girar el motor aún no lleva las poleas ni los árboles corregidos
 Espesores del volante y de la tapa del retén, módulo 2,54 de la corona, agua dentro de la culata, taladros de aceite del cigüeñal, contrapesos, curva exacta de leva y profundidad del equilibrado. Perfil del diente de las poleas (HTD 8M). Bulón de 57,15 mm y altura de compresión de 31,5 mm son de pistón JE.
 Falta modelar: bomba de aceite y tapa delantera, cárter, bomba de agua, correa y polea exterior, tapas de válvulas, múltiples y embrague.
 
+## Compendio que pasó el usuario (28-12-2026), sin fuente citada: comprobar cada cota antes de usarla
+
+- Sirve para lo que falta, sin contrastar: tornillo de la polea exterior M14x1,5 de 49 mm; retén delantero 45x62x8; filtro M20x1,5; bomba de aceite trocoidal movida por los planos del cigüeñal; tapón de cárter M14x1,5; tensor hidráulico con 2 M8; colector de escape con 6 espárragos M8 por bancada; mariposa de 60; disco de embrague de 225.
+- Contradice al manual de taller y no se usa: válvulas de 112,3 y 114,1 (11E-15: 106,28 y 105,40), muelle instalado a 37,1 (11E-16: 37,9), 4 apoyos por árbol (11E-87: 5 tapas), rodillo guía junto a la admisión (11E-60: escape izquierdo). El plano de culata a 218,5 daría una compresión de unos 5,6:1.
+- Por aclarar: tornillos de culata M11 según el compendio, M12 en el modelo. Placas guía de la polea del cigüeñal: no se ven en el corte 11E-6.
+
 ## Guiones de esta carpeta
 
 Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta temporal (`S=`) que hay que cambiar. `lig3`, `ligb` y `trs` generan los STL ligeros de 3D Builds; `choca`, `hc`, `cc` y `v4_*` buscan choques; `recto` endereza fotos; `rd` dibuja la distribución; `cp` mide la compresión.
