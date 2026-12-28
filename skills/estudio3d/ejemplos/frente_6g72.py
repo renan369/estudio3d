@@ -149,7 +149,7 @@ def tensor():
     cuerpo = mecaniza(fundida(1.0, ((-243, -196), (24, 112), (22, 92)), h),
                       [barra(4.3, -300, 0, *p, 32) for p in al] + [barra(9.5, -260, -218.6 if i else -220.6, *p, 48) for i, p in enumerate(al)] +
                       [mf.Manifold.cube((20, 200, 200)).translate((-201.75, 0, 0)), barra(60, -207.35, -190), barra(10.5, -210, -190, *BOMBA_ACEITE[0])] +
-                      [cil(6.1, 30, n=48).rotate((-90, 0, 0)).translate((x0, y1 - 1, zt)), cil(1, 40, n=16).translate((x0, y1 + 5, zt))])
+                      [cil(6.35, 30, n=64).rotate((-90, 0, 0)).translate((x0, y1 - 1, zt)), cil(1, 40, n=16).translate((x0, y1 + 5, zt))])
     vastago = cil(6, 24 + y1 - ye - 7.05, n=64).rotate((-90, 0, 0)).translate((x0, ye + 7.05, zt))
     tornillos = [tornillo(10, ye, ze, -244.0, 18), tornillo(10, ty, tz, PLANO - 13, 20, -214.6), tornillo(8, *ORUGA, -220.6, 12, -201.7), tornillo(8, *BOMBA_ACEITE[2], -218.6, 12)]
     return {"rueda_tensor": (rueda_lisa(TENSOR[2], y, z, 14), set()), "excentrica": (centro + buje, set()), "brazo_tensor": brazo, "tensor_hidraulico": cuerpo, "vastago_tensor": (vastago, set())}, tornillos
