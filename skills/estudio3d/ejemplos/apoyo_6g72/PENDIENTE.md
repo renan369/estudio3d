@@ -39,7 +39,7 @@ Espesores del volante y de la tapa del retén, módulo 2,54 de la corona, agua d
 ## Catálogo que pasó el usuario (28-12-2026), segunda tanda, sin fuente citada
 
 - Puesto: radiador de 718 x 380 x 16 (718 x 375 confirmado en tiendas de repuestos; el grueso no, dan de 25 a 42), alternador 130 x 140 con orejas a 165, arranque de 80 con tornillos a 115, embrague de 47 de alto, 4,3 l de aceite entre cárter y conductos, sonido de marcha a 750 vueltas/min.
-- Ya coincidía: biela 141, muñón 50, bulón 22, disco 225, bocas de 35, giro de seis cilindros. La altura de compresión sigue en 31,5: 38 + 141 + 31,5 = 210,5, la altura del bloque de 11E-117.
+- Ya coincidía: biela 141, muñón 50, bulón 22, disco 225, bocas de unos 35. La altura de compresión sigue en 31,5: 38 + 141 + 31,5 = 210,5, la altura del bloque de 11E-117.
 - No se usa: volante de 120 dientes y 295 a 305 (la foto y LuK LFW227 dan 110 dientes; LuK, corona de 282; el modelo, 284,5) y cárter de 270 de ancho y 145 de fondo (los tornillos del corte 11E-7 dan 226; el fondo sale de la foto).
 - Falta: tirante delantero del pleno (existe, 11E-34 n.º 3, pero la lámina no dice dónde se atornilla abajo); filtro a 45 grados sin confirmar; agua de las culatas (hay 6,9 l de los 8,0).
 
