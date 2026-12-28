@@ -177,3 +177,12 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - El mismo corte da el eje de la mariposa a z 397,5; estaba a 386. Subió 11,5 con la caja de ralentí, el cable, la toma y la caja de aire, el resonador y sus mangueras. La tuerca del eje y el bloque de arriba caen sobre el dibujo.
 - La y de la mariposa (-250) sigue estimada: el corte no la acota, aunque el bloque de arriba coincide en ancho.
 - Roces de 1 a 3 mm³: caja de ralentí con tirante trasero y soporte del cable con el pleno.
+
+## Decimoséptima tanda: escapes, cárter y colador contra el corte 11E-7 (28-12-2026)
+
+- Coinciden y no se tocan: rieles, inyectores (menos de 3 mm), caras del bloque, brida delantera del escape.
+- Protectores del escape: sobresalían de 14 a 20 mm; ahora la cara de fuera sigue el dibujo (`PROTECTOR`). Los colectores, de 34 a 31 de radio y boca de 52 (sin medir) para dejar sitio. Brida trasera 5 mm más abajo. Dos conductos delanteros, más bajos y hacia dentro.
+- En el dibujo el protector trasero son dos chapas, y la de fuera baja hasta tapar la brida; aquí es una y acaba encima.
+- Cárter: la parte honda se corre hacia el lado del radiador (2,5 y 8,5 mm de escalón). Tapón a 30 grados. En el dibujo todo el cárter está unos 6 mm hacia ese lado y el fondo 5 a 9 mm más arriba; no se cambia, porque el borde del bloque es simétrico en el modelo y el corte 11E-6 da el fondo actual.
+- Colador: campana de 88 (antes 72) y tubo de 23. Varilla: el tubo se acerca unos 10 mm.
+- `sobre2.py` pone cualquier pieza encima de la lámina.

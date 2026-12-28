@@ -632,15 +632,19 @@ def eje_escape(l):
     if l > 0:
         xo, yo, zo, xs = 4, 286, 48, (87, -21, -129)
     else:
-        xo, yo, zo, xs = 2, 236, 15, (-89, 19, 127)
-    zc = zo + (52 if l > 0 else 62)
+        xo, yo, zo, xs = 2, 236, 10, (-89, 19, 127)
+    zc = zo + (52 if l > 0 else 67)
     d = lambda k: s * k
     y = lambda k: s * k
-    r1 = [(xs[0], y(190), 169, 22), (xs[0], y(208), 158, 22), (xs[0] - d(5), y(yo - 48 if l > 0 else 222), 146, 23), (xo + (xs[0] - xo) * 0.45, y(yo - 14 if l > 0 else 232), zc + 26, 27), (xo + d(6), y(yo), zc - 6, 33)]
-    r2 = [(xs[1], y(190), 169, 22), (xs[1], y(208), 158, 22), (xo + (xs[1] - xo) * 0.8, y(yo - 34 if l > 0 else 226), 141, 24), (xo + (xs[1] - xo) * 0.3, y(yo - 8 if l > 0 else 234), zc + 18, 30), (xo, y(yo), zc - 10, 34)]
-    r3 = [(xs[2], y(190), 169, 22), (xs[2], y(210), 159, 22), (xs[2] + d(14), y(232), 153, 23), (xo - d(78), y(yo - 24 if l > 0 else 242), 150 if l > 0 else 146, 25), (xo - d(38), y(yo - 4 if l > 0 else 241), zc + 32, 28), (xo - d(8), y(yo), zc, 33)]
-    bajo = [(xo, y(yo), zc + 8, 34), (xo, y(yo), zo + 24, 34), (xo, y(yo), zo - 6, 35)]
+    r1 = [(xs[0], y(190), 169, 22), (xs[0], y(208), 158, 22), (xs[0] - d(5), y(yo - 48 if l > 0 else 222), 146, 23), (xo + (xs[0] - xo) * 0.45, y(yo - 17 if l > 0 else 232), zc + 25, 27), (xo + d(6), y(yo), zc - 6, 31)]
+    r2 = [(xs[1], y(190), 169, 22), (xs[1], y(208), 158, 22), (xo + (xs[1] - xo) * 0.8, y(yo - 34 if l > 0 else 226), 141, 24), (xo + (xs[1] - xo) * 0.3, y(yo - 12 if l > 0 else 234), zc + 16, 29 if l > 0 else 30), (xo, y(yo), zc - 10, 31)]
+    r3 = [(xs[2], y(190), 169, 22), (xs[2], y(210), 159, 22), (xs[2] + d(14), y(232), 153, 23), (xo - d(78), y(yo - 30 if l > 0 else 242), 143 if l > 0 else 146, 23 if l > 0 else 25), (xo - d(38), y(yo - 14 if l > 0 else 241), zc + (22 if l > 0 else 27), 26 if l > 0 else 28), (xo - d(8), y(yo), zc, 31)]
+    bajo = [(xo, y(yo), zc + 8, 31), (xo, y(yo), zo + 24, 31), (xo, y(yo), zo - 6, 31)]
     return [curva(r, 4) for r in (r1, r2, r3)] + [np.array(bajo, float)], (xo, y(yo), zo)
+
+
+# por dónde pasa la cara de fuera de cada protector (y, z), del corte 11E-7
+PROTECTOR = {1: [(150, 250), (229, 204), (270, 180), (300, 143), (319, 129), (324, 108), (324, 0), (150, 0)], -1: [(-150, 252), (-223, 211), (-255, 195), (-273, 184), (-282, 165), (-282, -40), (-150, -40)]}
 
 
 def dbrida_escape(X, Z, borde):
@@ -667,21 +671,21 @@ def escapes():
         cuerpo = lambda x, y, z, e: dtubo((x, y, z), e)
         mas = [(brida, 6)] + [(lambda x, y, z, e=e: cuerpo(x, y, z, e), 12) for e in ejes]
         mas.append((lambda x, y, z: dprisma(suave(np.hypot(x - xo, y - yo) - 40, np.hypot(np.abs(x - xo) - 48, y - yo) - 13, 26), z, zo - 5, zo + 11, 1.5), 5))
-        def funda(p):                                                     # superficie que envuelve los tres conductos
+        def funda(p):                                                     # cara de fuera del protector
             d = dtubo(p, ejes[0])
             for e in ejes[1:]:                                            # el último es la salida: la chapa llega hasta la brida (fotos)
                 d = suave(d, dtubo(p, e), 30)
-            return d
+            return -suave(14 - d, -dpoligono(p[1], p[2], PROTECTOR[l]), 6)        # a 14 del múltiple, sin pasar del dibujo
         patas = []                                                        # tres postes roscados que llegan al protector
         for e, i in ((ejes[0], 8), (ejes[2], 6), (ejes[1], 12)):
             a = e[i][:3]
             u = np.array([0, l * 0.5, 0.866])
-            alto = next(k for k in np.arange(20, 90, 0.25) if funda([np.array([[v]]) for v in a + u * k]).item() >= 9.9)
+            alto = next(k for k in np.arange(20, 90, 0.25) if funda([np.array([[v]]) for v in a + u * k]).item() >= -2.2)
             patas.append((a + u * alto, u))
             mas.append((lambda x, y, z, a=a, u=u, alto=alto: dtubo((x, y, z), np.array([(*(a + u * 15), 8), (*(a + u * (alto - 2)), 7)])), 5))
         menos = [(lambda x, y, z, e=e: dtubo((x, y, z), e - np.array([0, 0, 0, 5.0])), 3) for e in ejes]
         m = fragua(1.35, lim, mas, menos)
-        corte = [cu.montar(mf.Manifold.cube((500, 60, 300)).translate((-250, 29, -150)), l), mf.Manifold.cube((600, 400, 40)).translate((-300, l * 260 - 200, zo - 40)), cil(28.5, 40, n=128).translate((xo, yo, zo - 10))]
+        corte = [cu.montar(mf.Manifold.cube((500, 60, 300)).translate((-250, 29, -150)), l), mf.Manifold.cube((600, 400, 40)).translate((-300, l * 260 - 200, zo - 40)), cil(26, 40, n=128).translate((xo, yo, zo - 10))]
         corte += [cu.montar((cil(5.6, 60, n=32) + cil(10.6, 24, n=48).translate((0, 0, 12.6))).rotate((-90, 0, 0)).translate((a, 88.4, z0)), l) for a, z0, _ in ESPARRAGOS]
         corte += [cil(5.3, 40, n=32).translate((xo + s * 48, yo, zo - 10)) for s in (-1, 1)] + [cil(12, 40, n=48).translate((xo + s * 48, yo, zo + 11)) for s in (-1, 1)]
         corte += [a_lo_largo(rosca(6, 1, 12), a, u) + a_lo_largo(cil(12, 14, n=48), a, u) for a, u in patas]
@@ -694,9 +698,9 @@ def escapes():
         t += [cu.montar(tuerca(10, 5.1).rotate((-90, 0, 0)).translate((a, 101.05, z0)), l) for a, z0, _ in ESPARRAGOS]
         for s in (-1, 1):                                                 # espárragos de la brida de salida, hacia abajo
             t.append(cil(5, 46, n=40).translate((xo + s * 48, yo, zo - 34)) + (mf.Manifold.extrude(mf.CrossSection.circle(17 / math.sqrt(3), 6), 6) + cil(10.5, 1.5, n=48)).translate((xo + s * 48, yo, zo + 11.05)))
-        # protector de calor: chapa a 9 mm del múltiple que baja cerrada por fuera hasta la brida; el delantero acaba antes del alternador (fotos)
+        # protector de calor: chapa de 2,2 que baja cerrada por fuera hasta la brida; el delantero acaba antes del alternador (fotos)
         fin = -94 if l > 0 else -150
-        n2 = fragua(1.5, ((fin, 150), tuple(sorted((l * 180, l * (yo * l + 72)))), (zo + 14, 212)), [(lambda x, y, z: np.maximum(np.abs(funda((x, y, z)) - 11) - 1.1, np.maximum(np.minimum(114 - loc(x, y, z)[1], l * (yo - y) - 4), zo + 24 - z)), 0.5)])
+        n2 = fragua(1.5, ((fin, 150), tuple(sorted((l * 180, l * (yo * l + 72)))), (zo + 14, 212)), [(lambda x, y, z: np.maximum(np.abs(funda((x, y, z)) + 1.1) - 1.1, np.maximum(np.minimum(114 - loc(x, y, z)[1], l * (yo - y) - 4), zo + 14 - z)), 0.5)])
         n2 -= une([cil(13, 40, n=48).translate((xo + s * 48, yo, zo)) for s in (-1, 1)])
         patas = [k for k in patas if k[0][0] > fin]
         n2 = n2 - une([a_lo_largo(cil(3.4, 40, n=24).translate((0, 0, -20)), a, u) for a, u in patas]) - pieza - une([cu.montar(cil(11, 42, n=40).rotate((-90, 0, 0)).translate((a, 88, z0)), l) for a, z0, _ in ESPARRAGOS])
@@ -848,7 +852,7 @@ def encendido():
 
 def varilla():
     """Varilla del aceite con su guía, al lado derecho (11E-7)."""
-    q = [(128, 100, 1), (128, 113.25, 14), (128, 126.5, 27), (128, 139.75, 40), (124, 153, 53), (90, 172, 62), (40, 190, 70), (-20, 208, 74), (-62, 252, 84), (-70, 312, 112), (-56, 334, 150), (-44, 326, 200), (-40, 309, 252)]
+    q = [(128, 100, 1), (128, 113.25, 14), (128, 126.5, 27), (128, 139.75, 40), (124, 153, 53), (90, 172, 62), (40, 190, 70), (-20, 208, 72), (-66, 252, 80), (-74, 308, 106), (-56, 319, 150), (-44, 317, 200), (-40, 309, 252)]
     x = -46.0                                                             # la boca cruza por delante del protector, a x -40 (dos fotos)
     guia = manguera(q, 5, 24, 5) + a_lo_largo(cil(7, 10, n=40), np.array([x + 6, 309, 246.0]), np.array([0, -0.12, 0.99]))
     asa = manguera([(x + 6, 307, 256), (x + 6, 304, 284), (x + 6, 303, 300), (x + 6, 312, 312), (x + 6, 303, 322), (x + 6, 294, 312), (x + 6, 302, 300)], 2.4, 16, 6) + a_lo_largo(cil(6, 7, n=40), np.array([x + 6, 307, 256.2]), np.array([0, -0.12, 0.99]))

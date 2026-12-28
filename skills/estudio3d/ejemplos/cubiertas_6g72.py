@@ -24,22 +24,23 @@ from tren_6g72 import barra, une
 CHAPA = 2.2
 # perfil de lado (x, z), del corte 11E-6: hondo delante, bajo detrás
 PERFIL = [(-208.5, 30), (-208.5, -176), (-190, -196), (-120, -200), (-52, -194), (-35, -180), (19, -101), (150, -93), (188, -88), (203, -72), (203, 30)]
-TAPON = np.array([-150.0, 83.0, -190.0])
+TAPON, CAMPANA = np.array([-150.0, 88.0, -180.0]), (-90.0, -2.0)
+D_TAPON = np.array([0, math.cos(math.pi / 6), -0.5])                     # mira hacia fuera, 30 grados abajo (11E-7)
 BAJO_CARTER = [(x, y) for x in TORNILLOS_CARTER for y in (-104, 104)] + CARTER_FRENTE + [(F + 8, -71), (F + 8, 71)]
 
 
 # ---------- cárter ----------
 
 def carter():
-    d45 = np.array([0, 1, -1]) / math.sqrt(2)
+    xc, yc = CAMPANA
 
     def solido(x, y, z):
-        w = 95 - 5 * np.clip((-104 - z) / 5, 0, 1)                         # escalón a media altura
+        w = 95 - np.where(y > 0, 2.5, 8.5) * np.clip((-104 - z) / 5, 0, 1)      # escalón a media altura, mayor hacia el salpicadero (11E-7)
         for x0 in (-170, -120, -70, -20, 60, 120, 170):                     # acanaladuras de la chapa
             w = w - 2.2 * np.exp(-((x - x0) / 7) ** 2) * np.clip((-22 - z) / 10, 0, 1)
         s = dprisma(dpoligono(x, z, PERFIL), y * 95 / w, -95, 95, 16)
         hunde = lambda d: 2.2 * np.clip(0.5 - d / 5, 0, 1)
-        s = s + 0.6 * hunde(np.hypot(x + 95, y - 10) - 33) * (z < -170)            # hundido del fondo, centrado con la campana (foto)
+        s = s + 0.6 * hunde(np.hypot(x - xc, y - yc) - 33) * (z < -170)            # hundido del fondo, centrado con la campana (foto)
         for xb in (72, 122, 170):                                           # recuadros del piso bajo
             for yb in (-52, 0, 52):
                 s = s + hunde(dcaja((x, y, 0 * z), (xb, yb, 0), (19, 21, 9), 5)) * (z < -70)
@@ -55,13 +56,13 @@ def carter():
         d = np.maximum(s, -(s + CHAPA))
         # deflector que frena el aceite
         t = np.clip((-95 - x) / 75, 0, 1)                                    # boca en gota: redonda en la campana y estrecha hacia el tubo (foto desde arriba)
-        placa = np.maximum(s + 1, 45 - 24 * t - np.hypot(x + 95 + 75 * t, y - 10 + 35 * t))
+        placa = np.maximum(s + 1, 45 - 24 * t - np.hypot(x - xc + 80 * t, y - yc + 24 * t))
         nervio = np.minimum(np.hypot(x + 20, np.maximum(np.abs(y + 5) - 52, 0)), np.hypot(x + 176, np.maximum(np.abs(y - 36) - 12, 0)))
         for xr, yr, g in ((-164, 74, 0.6), (-8, 70, -0.6), (-4, -68, 0.6), (-172, -72, -0.6)):      # desagües de las cuatro esquinas
             placa = np.maximum(placa, 4 - np.hypot(np.maximum(np.abs((x - xr) * math.cos(g) + (y - yr) * math.sin(g)) - 9, 0), (y - yr) * math.cos(g) - (x - xr) * math.sin(g)))
         d = np.minimum(d, np.maximum(np.abs(z + 114 - 3 * np.clip((6 - nervio) / 3, 0, 1)) - 1.0, placa))
-        p = (y - TAPON[1]) * d45[1] + (z - TAPON[2]) * d45[2]               # refuerzo del tapón de vaciado
-        r = np.sqrt((x - TAPON[0]) ** 2 + ((y - TAPON[1]) * d45[2] - (z - TAPON[2]) * d45[1]) ** 2)
+        p = (y - TAPON[1]) * D_TAPON[1] + (z - TAPON[2]) * D_TAPON[2]               # refuerzo del tapón de vaciado
+        r = np.sqrt((x - TAPON[0]) ** 2 + ((y - TAPON[1]) * D_TAPON[2] - (z - TAPON[2]) * D_TAPON[1]) ** 2)
         return suave(d, dprisma(r - 13, p, -7, 4, 1.5), 3)
     m = fundida(1.1, ((-212, 208), (-104, 104), (-206, 2)), f)
     borde = mf.CrossSection.square((420, 226), True).translate((-7, 0)).offset(-14, mf.JoinType.Miter).offset(14, mf.JoinType.Round, quality=64)
@@ -70,26 +71,27 @@ def carter():
     brida += mf.Manifold.cube((24, 226, CHAPA)).translate((-217, -113, FALDON - 0.05 - CHAPA)) ^ mf.Manifold.extrude(borde, 60).translate((0, 0, -40))
     brida += mf.Manifold.cube((14, 188, CHAPA)).translate((189, -94, FALDON - 0.05 - CHAPA))
     corte = [mf.Manifold.cube((600, 400, 60)).translate((-300, -200, FALDON - 0.05)), barra(57.3, -240, -189, n=192), barra(60.7, 186, 240, n=192),
-             cil(13.5, 40).translate((-207, 58, -40)), a_lo_largo(cil(12, 20, n=64), TAPON + d45 * 4, d45), a_lo_largo(rosca(14, 1.5, 20), TAPON + d45 * 4, d45)]
+             cil(13.5, 40).translate((-207, 58, -40)), a_lo_largo(cil(12, 20, n=64), TAPON + D_TAPON * 4, D_TAPON), a_lo_largo(rosca(14, 1.5, 20), TAPON + D_TAPON * 4, D_TAPON)]
     corte.append(mf.Manifold.cube((20, 38.6, 40)).translate((-208, 42.4, -36.3)))              # ahí cierra la propia caja de la bomba de aceite
     corte += [cil(3.4, 20, n=32).translate((x, y, FALDON - 12)) for x, y in BAJO_CARTER]
     cuerpo = m.trim_by_plane((0, 0, -1), -(FALDON - 0.05)) + brida
     cuerpo, crudo = mecaniza(cuerpo.as_original(), corte)
-    tapon = a_lo_largo(cil(11, 1.6, n=64).translate((0, 0, 0.02)) + cil(10.5, 2, n=64).translate((0, 0, 1.6)) + mf.Manifold.extrude(mf.CrossSection.circle(17 / math.sqrt(3), 6), 8).translate((0, 0, 3.5)) + perno(14, 1.5, 20, 0.05, -11), TAPON + d45 * 4, d45)
+    tapon = a_lo_largo(cil(11, 1.6, n=64).translate((0, 0, 0.02)) + cil(10.5, 2, n=64).translate((0, 0, 1.6)) + mf.Manifold.extrude(mf.CrossSection.circle(17 / math.sqrt(3), 6), 8).translate((0, 0, 3.5)) + perno(14, 1.5, 20, 0.05, -11), TAPON + D_TAPON * 4, D_TAPON)
     vertical = lambda x, y: tornillo(6, 0, 0, -CHAPA - 0.05, 9 if x < -200 or x > F else 12, 0).rotate((0, -90, 0)).translate((x, y, FALDON))
     return {"carter": (cuerpo, set()), "tapon_carter": (tapon, set())}, [vertical(x, y) for x, y in BAJO_CARTER]
 
 
 def colador():
-    cx, cy, cz = CHUPON
-    eje = [(cx, cy, cz - 3), (cx + 2, cy, cz - 20), (-183, -24, -104), (-160, -13, -116), (-130, -2, -121), (-108, 7, -130), (-97, 10, -146), (-95, 10, -168)]
-    tubo = lambda r, p: une([mf.Manifold.batch_hull([mf.Manifold.sphere(r, 40).translate(u), mf.Manifold.sphere(r, 40).translate(v)]) for u, v in zip(p, p[1:])])
+    (cx, cy, cz), (xc, yc) = CHUPON, CAMPANA
+    eje = [(cx, cy, cz - 3), (cx + 2, cy, cz - 20), (-183, -26, -104), (-158, -20, -116), (-127, -11, -121), (-104, -4, -130), (xc - 2, yc, -146), (xc, yc, -168)]
+    grueso = (0, 0, 1, 2, 2, 2, 2, 2)                                     # el tubo pasa de 19 a 23 al alejarse de la bomba (11E-6 y 11E-7)
+    tubo = lambda r, p: une([mf.Manifold.batch_hull([mf.Manifold.sphere(r + g, 40).translate(u), mf.Manifold.sphere(r + h, 40).translate(v)]) for u, v, g, h in zip(p, p[1:], grueso, grueso[1:])])
     brida = mf.CrossSection.batch_hull([mf.CrossSection.circle(12.5, 64)] + [mf.CrossSection.circle(7.5, 40).translate((0, s * 19)) for s in (-1, 1)]) ^ mf.CrossSection.square((13.6, 80), True)
-    campana = seccion([(8, -164), (10, -164), (12, -170), (34, -183), (36, -185), (36, -191), (33.5, -191), (33.5, -185.5), (11, -172.5), (8, -168)]).revolve(128).translate((-95, 10, 0))
+    campana = seccion([(9.5, -160), (11.5, -160), (14, -168), (24, -175), (42, -180), (44, -182), (44, -186), (41.5, -186), (41.5, -182.5), (23, -177.5), (12, -170), (9.5, -164)]).revolve(128).translate((xc, yc, 0))
     m = tubo(9.5, eje).trim_by_plane((0, 0, -1), 70.05) + mf.Manifold.extrude(brida, 4).translate((cx, cy, cz - 4.05)) + campana
-    m -= tubo(7.6, [(cx, cy, cz + 20)] + eje[1:-1] + [(-95, 10, -178)]) + une([cil(4.3, 20, n=32).translate((cx, cy + s * 19, cz - 12)) for s in (-1, 1)])
-    malla = cil(33.6, 0.8, n=96) - une([mf.Manifold.cube((2.6, 2.6, 3), True).translate((4 * i, 4 * j, 0.4)) for i in range(-8, 9) for j in range(-8, 9) if math.hypot(i, j) < 7.6])
-    m += malla.translate((-95, 10, -190.6))
+    m -= tubo(7.6, [(cx, cy, cz + 20)] + eje[1:-1] + [(xc, yc, -176)]) + une([cil(4.3, 20, n=32).translate((cx, cy + s * 19, cz - 12)) for s in (-1, 1)])
+    malla = cil(41.6, 0.8, n=96) - une([mf.Manifold.cube((2.6, 2.6, 3), True).translate((4 * i, 4 * j, 0.4)) for i in range(-10, 11) for j in range(-10, 11) if math.hypot(i, j) < 9.6])
+    m += malla.translate((xc, yc, -185.6))
     return {"colador": (m, set())}, [tornillo(8, 0, 0, -4.1, 14, 0).rotate((0, -90, 0)).translate((cx, cy + s * 19, cz)) for s in (-1, 1)]
 
 

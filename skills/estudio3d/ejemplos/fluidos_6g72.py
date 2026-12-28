@@ -20,14 +20,13 @@ from motor_6g72_fundido import cil, hacia_x
 from tren_6g72 import barra, une
 
 NIVEL = -81.5                                          # superficie del aceite: 4,3 l entre cárter y conductos (catálogo), justo debajo de los contrapesos
-D45 = np.array([0, 1, -1]) / 2 ** 0.5                   # hacia donde mira el tapón de vaciado
 RESERVA = (-430, -355, -485, -405, -60, 90)            # caja del depósito de reserva
 
 
 def aceite():
     """El aceite que cabe en el cárter hasta NIVEL."""
     p, colador = cub.carter()[0], cub.colador()[0]["colador"][0]
-    carter = p["carter"][0] + p["tapon_carter"][0] + cu.a_lo_largo(cil(7.6, 7).translate((0, 0, -7)), cub.TAPON + D45 * 4, D45)     # la holgura de la rosca, cerrada
+    carter = p["carter"][0] + p["tapon_carter"][0] + cu.a_lo_largo(cil(7.6, 7).translate((0, 0, -7)), cub.TAPON + cub.D_TAPON * 4, cub.D_TAPON)     # la holgura de la rosca, cerrada
     macizo = carter.hull()
 
     def hasta(z):
@@ -72,7 +71,7 @@ def presion():
 def recorrido():
     """Líneas por donde corre el aceite, en los ejes del motor. Del colador a la galería principal es aproximado; lo demás sigue los taladros."""
     g = b.GALERIA
-    sale = [(-130, 10, -175), (-130, -2, -115), (-196, -28, -60), (-212, 40, 10), (-230, 140, 20), (-233, 136, -60), (-225, 125, 35), (-195, 40, 60), (-190, 0, b.ENTRADA), (-185, 0, g)]
+    sale = [(-90, -2, -178), (-127, -11, -121), (-196, -28, -60), (-212, 40, 10), (-230, 140, 20), (-233, 136, -60), (-225, 125, 35), (-195, 40, 60), (-190, 0, b.ENTRADA), (-185, 0, g)]
     lineas = [sale + [(180, 0, g)]] + [[(x0, 0, g), (x0, 0, 30)] for x0 in b.BANCADAS]
     for l in (1, -1):
         t = np.array(b.matriz(l), float)

@@ -8,9 +8,9 @@ if modo=='pleno':
 elif modo=='bobina':
     P=x.encendido()[0]; [sale(n,P[n][0],24000) for n in('bobina','soporte_bobina','capuchones','cables_bujia')]
 elif modo=='escapes':
-    P={**x.escapes()[0],**x.varilla()[0]}; [sale(n,P[n][0],20000) for n in('protector','protector_2','guia_varilla','varilla')]
+    P=x.escapes()[0]; [sale(n,P[n][0],20000 if 'prot' in n else 60000) for n in P]; P=el.tubos_escape()[0]; [sale(n,P[n],16000) for n in P]
 elif modo=='carter':
-    import cubiertas_6g72 as cb; sale('carter',cb.carter()[0]['carter'][0],24000)
+    import cubiertas_6g72 as cb; P={**cb.carter()[0],**cb.colador()[0]}; [sale(n,P[n][0],24000) for n in P]
 elif modo=='cabeza':
     b.Molde.malla.__globals__['TOPE']=70000
     k=c.montar(c.culata(1.3)[0],1).as_original(); print('trozos',[round(q.volume()) for q in k.decompose()]); sale('culata',k,230000)
@@ -28,6 +28,8 @@ elif modo=='frente':
     print(g.num_tri()); mas,menos=[c.montar(q,1) for q in c.machones_tirante()]; k=(g+mas-menos).as_original(); print('trozos',[round(q.volume()) for q in k.decompose()]); k=k.to_mesh(); b.guardar_stl(S/'culata.stl',k.vert_properties[:,:3],k.tri_verts); print('culata',g.num_tri(),len(k.tri_verts))
 elif modo=='serv':
     P=el.servicios()[0]; [sale(n,P[n],16000) for n in ('mazo','cable_positivo')]
+elif modo=='banco':
+    P=el.piezas(); [sale(n,P[n],16000) for n in ('tornillos_banco',)]; P=x.varilla()[0]; [sale(n,P[n][0],20000) for n in P]
 elif modo=='alt':
     P=el.alternador()[0]; sale('rotor_alternador',P['rotor_alternador'],16000)
 elif modo=='elec':
