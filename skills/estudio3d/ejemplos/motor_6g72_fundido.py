@@ -520,13 +520,13 @@ VISTAS = {"circuitos": (-0.7, -0.75, 0.55), "corte": (-0.25, -1.0, 0.25), "foto1
           "atras": (1.0, 0.75, 0.5), "abajo": (-0.25, 0.0, 1.0)}
 
 
-def escena(partes, tono="#3f3b38", mancha="#64391f", propio=None):
+def escena(partes, tono="#3f3b38", mancha="#64391f", propio=None, relieve=0.55):
     """`propio`: material de cada pieza que no es de fundición, como (tipo, color, rugosidad)."""
     import bpy
     import estudio3d as e
     from motor_6g72 import suavizar
     e.nueva()
-    fundido = suavizar(e.material("mate", tono, relieve=0.55, grano=420, variacion=0.5, **{"Roughness": 0.6}), 0.0012, mancha)
+    fundido = suavizar(e.material("mate", tono, relieve=relieve, grano=420, variacion=0.5, **{"Roughness": 0.6}), 0.0012, mancha)
     fresado = suavizar(e.material("acero", "#a19d95", relieve=0.04, grano=900, variacion=0.5, **{"Roughness": 0.37}), 0.0003)
     acero = e.material("acero", "#c9c8c4", **{"Roughness": 0.25})
     negro = e.material("acero", "#5a5650", variacion=0.4, **{"Roughness": 0.45})

@@ -111,10 +111,14 @@ def fundir(paso):
         mas(lambda p: dprisma(np.hypot(p[0] - x0, p[1] - y0) - r, p[2], z0, z1, 1.5), k, ((x0 - r - 2, x0 + r + 2), (y0 - r - 2, y0 + r + 2), (z0, z1)))
 
     mas(lambda p: dprisma(dpoligono(p[0], p[1], CONTORNO) , p[2], -4, 22, 2), 4)
-    perfil = [(-62, 4), (-62, 40), (-94, 76), (-94, ALTO + 6), (94, ALTO + 6), (94, 76), (62, 40), (62, 4)]
-    mas(lambda p: dprisma(dpoligono(p[1], p[2], perfil), p[0], -183, 183, 5), 8)
+    redondo = lambda pts, r: lambda u, v: dpoligono(u, v, mf.CrossSection([pts]).offset(-r, mf.JoinType.Miter).to_polygons()[0].tolist()) - r
+    perfil = [(-62, 4), (-62, 40), (-94, 76), (-94, ALTO + 6), (94, ALTO + 6), (94, 76), (62, 40), (62, 4)][::-1]
+    bombeo = lambda x, z: 1 + 0.006 * (x / 180) ** 2 + 0.006 * ((z - 100) / 50) ** 2  # las paredes de molde nunca son planas
+    pared = redondo(perfil, 9)
+    mas(lambda p: dprisma(pared(p[1] * bombeo(p[0], p[2]), p[2]), p[0] * (1 + 4e-4 * (p[1] / 60) ** 2 + 4e-4 * (p[2] / 60) ** 2), -183, 183, 5), 8)
     dentro = [(-88, ALTO + 20), (-88, 82), (-58, 51), (58, 51), (88, 82), (88, ALTO + 20)]
-    m.menos(todo, lambda x, y, z: dprisma(dpoligono(y, z, dentro), x, -173, 173, 6), 5)
+    pozo = redondo(dentro, 7)
+    m.menos(todo, lambda x, y, z: dprisma(pozo(y * bombeo(x, z), z), x, -173, 173, 6), 5)
     # espina central con sus rieles de taqués, pozos de bujía y machones de tornillo
     for l in (-1, 1):
         mas(lambda p: dcaja(p, (0, l * 27, 70), (176, 6, 22), 3), 6)
@@ -125,14 +129,15 @@ def fundir(paso):
                 a, d = asiento(c, sx, l), eje(l)
                 mas(lambda p: dbarra(p, a + d * 30, a + d * (MUELLE + 1), 18, 2), 6)
             mas(lambda p: dcaja(p, (c, l * 24, 84), (5, 14, 34), 3), 6)              # brazo del pozo al apoyo
-            mas(lambda p: dcaja(p, (c, l * 63, 92), (9.5, 29, 46), 3), 5)            # apoyo de leva
+            mas(lambda p: dcaja(p, (c, l * 58, 99), (9.5, 24, 39), 3), 5)            # apoyo de leva
+            mas(lambda p: dcaja(p, (c, l * 66, 120), (9.5, 26, 18), 3), 5)
     for c in CILINDROS:
-        col(c, 0, 17.5, 30, ALTO, 6)
+        col(c, 0, 17.5, 30, ALTO + 5, 6)
         for sx in (-1, 1):
             for y0 in (-9, 9):
                 col(c + sx * 21, y0, 4.5, 45, 92, 6)
-        col(c + 26, 0, 6, 45, ALTO, 4)
-        mas(lambda p: dcaja(p, (c + 19, 0, 116), (6, 3, 18), 2), 4)
+        col(c + 26, 0, 6, 45, ALTO + 5, 4)
+        mas(lambda p: dcaja(p, (c + 19, 0, 119), (6, 3, 18), 2), 4)
     mas(lambda p: dcaja(p, (0, 0, 52), (150, 22, 10), 3), 6)
     for x0 in GAPS + EXTREMOS:
         for y0 in (-46, 46):
@@ -149,6 +154,13 @@ def fundir(paso):
         for l in (-1, 1):
             mas(lambda p: dbarra(p, (sx * 166, l * LEVA_Y, ALTO), (sx * 210, l * LEVA_Y, ALTO), 24, 2), 6)
             mas(lambda p: dcaja(p, (sx * 179, l * LEVA_Y, 112), (10, 29, 26), 3), 6)
+    # pozos de muelle y de tornillo ya vaciados en la fundición, con sus cantos redondos
+    for c, sx, l in VALVULAS:
+        a, d = asiento(c, sx, l), eje(l)
+        m.menos(todo, lambda x, y, z: dbarra((x, y, z), a + d * (MUELLE + 3), a + d * 115, 14.8, 2), 4)
+    for x0 in GAPS + EXTREMOS:
+        for y0 in (-46, 46):
+            m.menos(todo, lambda x, y, z: dprisma(np.hypot(x - x0, y - y0) - 12.6, z, 61, 150, 2), 4)
     # chimenea rectangular del extremo de las orejas y sus dos subidas
     m.mas(((132, 176), (-28, 20), (56, ALTO + 6)), lambda x, y, z: dcaja((x, y, z), (153.5, -4, 100), (14.5, 20, 38), 4), 4)
     for y0 in OREJAS:
@@ -278,7 +290,7 @@ def cortes(paso):
         q["aceite"].append(cil(6.05, 40).translate((x0, l * TAQUE[0], 74)))
     for x0 in GAPS + EXTREMOS:
         for y0 in (-46, 46):
-            q["seco"] += [cil(6.6, 70).translate((x0, y0, -4)), cil(11, 70).translate((x0, y0, 59))]
+            q["seco"] += [cil(6.6, 70).translate((x0, y0, -4)), cil(11, 17).translate((x0, y0, 59))]
     q["seco"] += [cil(8.5, 8).translate((x0, -46, -0.5)) for x0 in EXTREMOS]
     for c in CILINDROS:
         for sx in (-1, 1):
@@ -470,7 +482,7 @@ def main(carpeta="salida/culata_6g72", muestras=128, paso=1.3, *vistas):
         m = m.to_mesh()
         b.guardar_stl(carpeta / f"{n}.stl", m.vert_properties[:, :3], m.tri_verts)
     b.VISTAS.update(VISTAS)
-    aluminio = dict(tono="#8d8c87", mancha="#5a4c3e", propio=MATERIAL)
+    aluminio = dict(tono="#a9a9a6", mancha="#8f8d88", relieve=0.22, propio=MATERIAL)
     pedidas = vistas or tuple(VISTAS)
     for grupo in ([v for v in pedidas if v not in ("abajo", "sola", "circuitos")], *[[v] for v in ("abajo", "sola", "circuitos") if v in pedidas]):
         if muestras and grupo:
@@ -497,7 +509,7 @@ def motor(carpeta="salida/culata_6g72", muestras=64, paso=1.3):
             partes[f"{n}_{l}"] = (m, crudos)
             propio.update({f"{n}_{l}": MATERIAL[n]} if n in MATERIAL else {})
     b.VISTAS.update(motor=(-1.0, -0.8, 0.6))
-    b.renderizar(b.escena(partes, tono="#8d8c87", mancha="#5a4c3e", propio=propio), carpeta, int(muestras), ["motor"])
+    b.renderizar(b.escena(partes, tono="#a9a9a6", mancha="#8f8d88", relieve=0.22, propio=propio), carpeta, int(muestras), ["motor"])
 
 
 if __name__ == "__main__" and "motor" in sys.argv[4:]:
