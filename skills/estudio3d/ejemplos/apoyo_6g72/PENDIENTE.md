@@ -360,3 +360,10 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Corregido: «Lista de piezas» no respondía (identificador repetido con «Poner todas»).
 - `prueba_pagina_6g72.js` va en dos mitades: sin nada y con `pantallas`.
 - Falta: sonido por encima de 2900 vueltas sin contrastar; tirantes de la caja (sin caja no tienen dónde ir); probar en una tablet y una laptop de verdad.
+
+## Trigésima cuarta tanda: presentación, ECU para buscar potencia y caja de cambios por fuera
+
+- Página: relojes de aguja, vistas rápidas, nombres sobre el motor, despiece animado, ficha del motor en pantallas grandes y banco de colores sobrios.
+- ECU, hoja «Potencia»: chispa y mezcla a fondo con deslizador, E85 y búsqueda del mejor ajuste (`Motor.afina`). De fábrica, solo ajustando: 222 a 224 hp. Con todas las piezas: 276 con 91 octanos y 285 con E85 (efectos del E85, est.).
+- `caja_6g72.py`: caja F5M33 por fuera, según las láminas 22-9, 21-20 y 32-5. Sustituye al brazo del banco que hacía de caja. Largos, diámetros y sitio del diferencial, est.
+- La caja no está en el 3D Builds (tope de 512 archivos) ni en el visor.

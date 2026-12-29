@@ -5,14 +5,14 @@ Medidos: diámetro interior de los bujes de los topes (82,8 y 81,2) y ancho (38 
 Forma de las cuatro carcasas: dos fotos de 3S Warehouse, "Engine Mount Housings 94+ Style" (https://3swarehouse.com/product/engine-mount-housings-94-style/).
 Base del tope trasero, orejas y altura, de medir las láminas 32-6 y 32-7 con ese diámetro como regla; el del motor, de la 32-4 con la mesa de los espárragos.
 Estimados: grueso de paredes, ventanas de la goma, placa de la caja (a ojo sobre la foto), largo de las patas del tope delantero y sitio exacto de los topes a lo largo del motor.
-Del banco, no del coche: los postes, que hacen de travesaños y largueros, y el brazo que hace de caja de cambios.
+Del banco, no del coche: los postes, que hacen de travesaños y largueros. La horquilla de la caja se atornilla a caja_6g72.py.
 """
 import math
 
 import manifold3d as mf
 import numpy as np
 
-from electrico_6g72 import APOYOS_M, CAMPANA, TABLA, barra, caja, cil, disco, en_x, tornillo_lateral, une
+from electrico_6g72 import APOYOS_M, TABLA, barra, caja, cil, disco, en_x, tornillo_lateral, une
 
 MOTOR, CAJA = (-352.0, 159.0, 227.0), (452.0, -112.0, 118.0)      # centros de los dos bujes de eje y
 DELANTE, DETRAS = (-34.0, 201.0, -66.0), (124.0, -203.0, -66.0)    # centros de los dos topes, de eje x
@@ -107,13 +107,10 @@ def soportes():
     gomas += [tope(-1).translate((x, y + 25.05, z)), tope(-1).mirror((0, 1, 0)).translate((x, y - 25.05, z))]      # aquí la flecha mira al motor
     t += [barra(4.95, x + 42, x + 66, *q, 40) + barra(10, x + 62.05, x + 64.3, *q, 48) + en_x(disco(*q, 8.2, 6), x + 64.2, x + 70.8) for q in cuatro]
     t.append(al_y(perno(80), (x, y + 40.05, z)))
-    # horquilla de la caja: dos orejas sobre una mesa; el brazo que la une al bloque hace de caja de cambios
+    # horquilla de la caja: dos orejas sobre una mesa, atornillada a la caja (32-5)
     oreja = mf.CrossSection.batch_hull([redondo(x, z, 20), mf.CrossSection([[(x - 34, 52), (x + 28, 52), (x + 28, 60), (x - 34, 60)]])]) - redondo(x, z, 6.3, 48)
     brazos.append(en_y(oreja, y + 31.05, y + 40) + en_y(oreja, y - 40, y - 31.05) + caja(x - 38, x + 30, y - 62, y + 42, 46, 55, 3) - une([cil(5.3, 40, n=40).translate((*q, 30)) for q in ((x - 26, -166), (x + 18, y + 10))]))
-    a, b = CAMPANA[0], CAMPANA[1]
-    chapa = mf.CrossSection.batch_hull([disco(*a, 16), disco(*b, 16)])
-    postes.append(en_x(chapa - disco(*a, 6.2) - disco(*b, 6.2), 190.15, 198) + (caja(195, x - 30, -186, -146, 22, 45.95, 3) - caja(199, x - 33, -183, -149, 25, 43, 2)) + caja(x - 60, x + 24, -176, y + 40, 40, 45.95, 2) - une([cil(5.3, 40, n=40).translate((*q, 30)) for q in ((x - 26, -166), (x + 18, y + 10))]))
-    t += [barra(4.95, 172, 200, *q, 40) + en_x(disco(*q, 10, 6), 198.05, 206) for q in (a, b)] + [cil(4.9, 24, n=40).translate((k, -166 if k < x else y + 10, 34)) + mf.Manifold.extrude(mf.CrossSection.circle(8, 6), 7).translate((k, -166 if k < x else y + 10, 55.05)) for k in (x - 26, x + 18)]
+    t += [cil(4.9, 24, n=40).translate((k, -166 if k < x else y + 10, 34)) + mf.Manifold.extrude(mf.CrossSection.circle(8, 6), 7).translate((k, -166 if k < x else y + 10, 55.05)) for k in (x - 26, x + 18)]
     postes.append(caja(x + 56.05, x + 62, y - 58, y + 58, z - 50, z + 50, 2) + caja(x + 60, x + 100, y - 20, y + 20, TABLA, z + 40, 5) - caja(x + 63, x + 97, y - 17, y + 17, TABLA - 1, z + 36, 3) + caja(x + 35, x + 125, y - 45, y + 45, TABLA, TABLA + 6, 8)
                   - une([barra(5.2, x + 50, x + 80, *q, 40) for q in cuatro]))
 

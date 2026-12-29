@@ -13,7 +13,8 @@ VALVULAS = {"valvula": "Válvula", "muelle": "Muelle de válvula", "balancin": "
 
 # lo que es del banco de pruebas y no del motor
 FUERA = {"resonador", "manguera_respiradero", "tubos_escape", "juntas_tubos_escape", "sondas_lambda", "manguera_aire", "abrazaderas_aire", "medidor_aire", "lineas_gasolina", "retorno_gasolina", "tuberias_gasolina", "abrazaderas_gasolina", "cable_positivo", "cable_negativo", "mazo",
-         "soportes_motor", "soporte_motor", "soporte_caja", "tope_delantero", "tope_trasero", "gomas_motor", "tornillos_banco", "transistor", "pletina_transistor", "anticongelante"}
+         "soportes_motor", "soporte_motor", "soporte_caja", "tope_delantero", "tope_trasero", "gomas_motor", "tornillos_banco", "transistor", "pletina_transistor", "anticongelante",
+         "campana_caja", "caja_cambios", "tapa_caja_cambios", "herrajes_caja", "tornillos_caja"}
 
 
 def main(motor, poses, salida):

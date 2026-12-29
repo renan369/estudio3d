@@ -33,6 +33,11 @@ TOPE.update(tornillos_banco=12400, tornillos_frente=7500, tornillos_exterior=160
             compresor_aire=8000, polea_tensora=5000, polea_loca=5000, polea_direccion=5000, polea_tensora_direccion=4000, bobina=6100, capuchones=7000, cables_bujia=6000, manguera_alta=5000, manguera_baja=5000,
             soporte_alternador=4400, soporte_direccion=4400, bomba_direccion=6000, tirante_pleno=3700, tapa_pleno=3600, valvula_alivio=2500, motor_admision=2300, cuello_agua=5000, tapa_termostato=5000, protector=5000, protector_2=5000, manguera_pcv=4000, cuerpo_mariposa=8000, caja_ralenti=6000, mariposa=3000, resorte_mariposa=4400, motor_ralenti=4000, aguja_ralenti=3300, tornillos_mariposa=3100, mangueras_mariposa=7000, abrazaderas_mariposa=3000, manguera_cruzada=3500, manguera_respiradero=3500, valvula_pcv=3000, rieles=9000, inyectores=9000, gomas_inyector=9000, nucleo_inyector=5000, bobinas_inyector=5000, enchufes_inyector=3300, cables_inyector=4500, tubos_gasolina=5000, regulador=4000,
             leva_admision_der=6000, leva_admision_izq=6000, leva_escape_der=6000, leva_escape_izq=6000, segmentos_piston=4000, brazo_tensor=5000, lineas_gasolina=4500, retorno_gasolina=4500, tuberias_gasolina=3500, abrazaderas_gasolina=5000, cable_positivo=4000, manguera_compresor=3500, tubos_compresor=6000, mangueras_direccion=4000, tubos_direccion=3700, guia_varilla=3000)
+# la caja de cambios (caja_6g72.py) no está en el 3D Builds, que ya no admite más archivos: título y color van aquí
+CAJA = dict(campana_caja=("Campana de la caja de cambios", "#aeadaa"), caja_cambios=("Cuerpo de la caja de cambios", "#a5a4a1"), tapa_caja_cambios=("Tapa de la quinta marcha", "#aeadaa"),
+            herrajes_caja=("Palancas de cambio y cilindro del embrague", "#6f6c66"), tornillos_caja=("Tornillos de la caja de cambios", "#8d8a83"))
+TAPA += CAJA
+TOPE.update(campana_caja=12000, caja_cambios=14000, tapa_caja_cambios=6000, tornillos_caja=8000)
 VALVULAS = ("valvula", "muelle", "balancin", "taque")
 
 
@@ -44,6 +49,7 @@ def main(proyecto, viejo, salida, *stl):
     M, datos = Path(proyecto), json.load(open(viejo))
     asm = (M / "main.asm.txt").read_text()
     usa = dict(re.findall(r'  use (\w+) = part\("(\w+)\.part"\)', asm))
+    usa |= {n: n for n in CAJA}
     padre, giro = {}, {}
     for tipo, p, mp, h, mh, resto in re.findall(r"joint \w+ = (\w+)\((\w+)\.(\w+), (\w+)\.(\w+)(.*)\)", asm):
         padre[h] = (tipo, p, mp, mh, resto)
@@ -77,8 +83,11 @@ def main(proyecto, viejo, salida, *stl):
         if n in padre and padre[n][3] == "giro":        # las tapas y retenes de la culata izquierda, dibujados en ejes de la derecha
             m.apply_transform(media)
         v, f = malla(m, TOPE.get(archivo, 2600))
-        color = re.search(r'color "(#\w+)"', (M / f"{archivo}.part.txt").read_text())[1]
-        titulo = re.search(r'part "(.*?)"', (M / f"{archivo}.part.txt").read_text())[1]
+        if archivo in CAJA:
+            titulo, color = CAJA[archivo]
+        else:
+            color = re.search(r'color "(#\w+)"', (M / f"{archivo}.part.txt").read_text())[1]
+            titulo = re.search(r'part "(.*?)"', (M / f"{archivo}.part.txt").read_text())[1]
         a, e = v.min(0), np.ptp(v, 0) / 65535
         ancho = np.uint16 if len(v) < 65536 else np.uint32
         b64 = lambda x: base64.b64encode(x.tobytes()).decode()

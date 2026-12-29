@@ -44,6 +44,10 @@ cerca('potencia a 6000, kW', banco.banco(6000) * 6000 * Math.PI / 30 / 1e3, 165.
   const pobre = () => { const m = new F.Motor(); m.w = 6500 * Math.PI / 30; return m.lambda }; pon(F.PARTES.filter(k => k !== 'inyectores')); const l = pobre(); pon(F.PARTES); si('con todo hacen falta los inyectores grandes', l > .95 && pobre() < .86, l.toFixed(2));
   { const m = caliente(); corre(m, 10, { llave: true }); let v = 0; for (let i = 0; i < 600; i++) { m.paso(1 / 60, { llave: true }); v += m.rpm / 600 } cerca('con todo, el ralentí se sostiene', v, 700, 80) }
   F.ajusta({ ...F.FABRICA(), partes: { levas: 'x', nada: true } }); si('piezas absurdas no entran', !F.ecu.partes.levas && !('nada' in F.ecu.partes)); F.ajusta(F.FABRICA()) }
+// buscar potencia y E85
+{ const pon = (o, t) => { F.ajusta({ ...F.FABRICA(), octanos: o, partes: Object.fromEntries(F.PARTES.map(k => [k, t])) }); return new F.Motor() }, hp = m => Math.max(...m.curva().map(x => x.kw)) * 1.341;
+  const m = pon(91, false), a = hp(m); for (let i = 1; i < 6; i++) m.afina(i); const b = hp(m); si('afinar la ECU de fábrica da poco y no pica', b > a + .5 && b < a + 8 && F.ciclo(6000, F.ATM, true).atraso === 0, `${a.toFixed(1)} a ${b.toFixed(1)}`);
+  const s = hp(pon(100, true)), e = hp(pon(105, true)); si('E85 con todo: 2 a 6 % más que con 100 octanos', e > 1.02 * s && e < 1.06 * s, (e / s).toFixed(3)); si('E85 con los inyectores de fábrica se queda sin combustible', hp(pon(105, false)) < a - 10); F.ajusta(F.FABRICA()) }
 // tune-up y admisión variable
 { const pon = uso => F.ajusta({ ...F.FABRICA(), uso }), todo = n => Object.fromEntries(Object.entries(F.TOCA).map(([k, v]) => [k, v * n])), kw = n => new F.Motor().banco(n) * n * Math.PI / 30e3, nuevo = kw(6000);
   pon(todo(.5)); const medio = kw(6000); si('a medio uso apenas se nota', medio > .985 * nuevo && medio <= nuevo * 1.002, medio.toFixed(1)); pon(todo(1)); const toca = kw(6000); si('cuando ya le toca cambio pierde poco', toca > .93 * nuevo && toca < medio, toca.toFixed(1));

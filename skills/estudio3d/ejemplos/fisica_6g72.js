@@ -36,7 +36,9 @@ const fallos = carga => .25 * suave(.1 * vieja('bujias') + .09 * vieja('cables')
 const pasaGas = (rpm, carga) => Math.sqrt(1 - .04 * vieja('gasolina') ** 2 * Math.min(1, rpm * carga / 6000) ** 2);
 // Admisión variable: LLENADO es el motor de fábrica, que abre la válvula a 5000 (manual 13A). Trabada en un sitio, pierde aire en el otro lado (cuánto, est.)
 const VIC = [[[0, 1], [1, 1]], [[0, 1], [5000, 1], [6000, .92], [7500, .88]], [[0, 1], [1000, .99], [2500, .92], [4000, .94], [5000, 1]]];
-const llenado = rpm => Object.keys(RESPIRA).reduce((s, k) => lleva(k) ? s * entre(rpm, RESPIRA[k]) : s, entre(rpm, LLENADO) * entre(rpm, VIC[ecu.vic])), vicAbierta = rpm => ecu.vic === 2 || !ecu.vic && rpm >= 5000;
+// E85: se pone como 105 octanos. Enfría el aire al evaporarse (3 % más de aire y 20 K menos, est.) y pide 1,42 veces más litros (mezcla justa 9,8 frente a 14,7 y 0,78 kg/l frente a 0,74)
+const alcohol = () => ecu.octanos >= 105;
+const llenado = rpm => (alcohol() ? 1.03 : 1) * Object.keys(RESPIRA).reduce((s, k) => lleva(k) ? s * entre(rpm, RESPIRA[k]) : s, entre(rpm, LLENADO) * entre(rpm, VIC[ecu.vic])), vicAbierta = rpm => ecu.vic === 2 || !ecu.vic && rpm >= 5000;
 // lo que la ECU suma al ralentí con el motor frío: centro de los rangos del manual (13A, dato 22), 1400 a -20 °C hasta 700 a 80
 const enFrio = t => entre(t, [[-20, 700], [0, 650], [20, 500], [40, 350], [80, 0]]);
 const LIMITE = { chispa: [-10, 45], lambda: [.65, 1.3], corte: [3000, 7500], ralenti: [600, 1100], octanos: [85, 105] }, tope = (x, [a, b]) => Math.min(b, Math.max(a, x));
@@ -47,7 +49,7 @@ function suma(m, rpm, carga) {                      // lo que añade el mapa en 
 const pide = (rpm, carga) => rpm < 350 ? 5 : tope(avance(rpm, carga) + suma(ecu.chispa, rpm, carga), LIMITE.chispa);
 const lambda0 = carga => 1 - .15 * suave(carga, .6, .95);                                              // fábrica: 14,7 a media carga y 12,5 a fondo (est.)
 const aireCil = (rpm, carga) => llenado(rpm) * carga * ATM * VCIL / (AIRE * 330);                 // kg de aire que entran en un cilindro por ciclo
-const inyecta = () => (lleva('inyectores') ? 360e-6 : 210e-6) * 740 / 60e3, MUERTO = .8;                 // kg por ms: 210 cm³/min el de fábrica y 360 el del turbo (Stealth316); ms que tarda en abrir, ajustado a los tiempos del manual (13A-159)
+const inyecta = () => (lleva('inyectores') ? 360e-6 : 210e-6) * 740 / 60e3 / (alcohol() ? 1.42 : 1), MUERTO = .8;                 // kg por ms: 210 cm³/min el de fábrica y 360 el del turbo (Stealth316); ms que tarda en abrir, ajustado a los tiempos del manual (13A-159)
 // lo que pide el mapa; pero abierto todo el ciclo el inyector no da más, y la mezcla se queda pobre
 // con poca carga la sonda corrige un filtro tapado; a fondo, no
 const lambda = (rpm, carga) => Math.max(tope(lambda0(carga) + suma(ecu.mezcla, rpm, carga), LIMITE.lambda) / (1 - (1 - pasaGas(rpm, carga)) * suave(carga, .5, .7)), aireCil(rpm, carga) / MEZCLA / (inyecta() * pasaGas(rpm, carga) * Math.max(1, 120e3 / Math.max(rpm, 60) - MUERTO)));
@@ -56,7 +58,7 @@ const FUERZA = [[.65, .86], [.75, .95], [.82, .985], [.88, 1], [1, .965], [1.1, 
 // T0, la temperatura del aire al cerrar la admisión, está ajustada para que de fábrica quede margen con 91 y falle con 87 a fondo (est.)
 const T0 = 338;
 function pica(p, rpm, av, du, lam) {
-  const p0 = p[Math.ceil(valvulas().admision.cierra) + 1], t0 = T0 - 90 * (1 - lam), fin = 720 - av + .75 * du; let s = 0;
+  const p0 = p[Math.ceil(valvulas().admision.cierra) + 1], t0 = T0 - 90 * (1 - lam) - (alcohol() ? 20 : 0), fin = 720 - av + .75 * du; let s = 0;
   for (let a = 600; a < fin; a++) { const P = p[a % 720], T = t0 * (P / p0) ** .25; s += 1000 / (6 * rpm) / (17.68 * ((ecu.octanos + 4.5) / 100) ** 3.402 * (P / 101325) ** -1.7 * Math.exp(3800 / T)) }
   return s;
 }
@@ -222,9 +224,20 @@ class Motor {
     if (this.w > 1) this.desgaste = Math.min(1, this.desgaste + dt * (1e-7 * this.rpm / 1000 * (1 + 3 * Math.max(0, vieja('aceite') - 1)) + Math.max(0, -this.luz) * .02 + .0008 * (1 - suave(this.presion, 8, 40)) * this.rpm / 1000));
   }
   // par al freno a vueltas fijas y pedal a fondo, para comprobarlo con los datos de fábrica
-  banco(rpm) { const m = new Motor(); Object.assign(m, { fijo: true, desgaste: this.desgaste, junta: this.junta, tAgua: 85, tMetal: 95, tAceite: 100, tCojinete: 100, presion: 400 }); for (let i = 0; i < 400; i++) { m.w = rpm * RAD; m.paso(.002, { pedal: 1, llave: true }) } return m.par }
+  banco(rpm) { return this.enBanco(rpm).par }
+  enBanco(rpm) { const m = new Motor(); Object.assign(m, { fijo: true, desgaste: this.desgaste, junta: this.junta, tAgua: 85, tMetal: 95, tAceite: 100, tCojinete: 100, presion: 400 }); for (let i = 0; i < 400; i++) { m.w = rpm * RAD; m.paso(.002, { pedal: 1, llave: true }) } return m }
   // par y potencia a pedal a fondo con el ajuste actual, cada 500 vueltas hasta el corte
   curva() { const c = []; for (let n = 1000; n <= Math.min(7000, ecu.corte - 1); n += 500) { const par = this.banco(n); c.push({ rpm: n, par, kw: par * n * RAD / 1e3 }) } return c }
+  // como en un dinamómetro: a esas vueltas y a fondo, prueba chispa y mezcla y deja la que más par da sin golpeteo; ante un empate, la más tranquila
+  afina(i) {
+    const rpm = EJE.rpm[i], mira = (k, v) => { ecu[k][3][i] = v; ajusta(ecu); const m = this.enBanco(rpm); return m.atraso > 0 ? m.par - 50 : m.par };
+    for (const [k, pasos] of [['mezcla', [-.02, 0, .015, .03, .045]], ['chispa', [-9, -6, -3, 0, 2, 4, 6, 8, 10, 12]], ['chispa', [-1, 1]]]) {
+      const base = pasos.length > 2 ? 0 : ecu[k][3][i]; let mejor = ecu[k][3][i], par = mira(k, mejor);
+      for (const d of pasos) { const p = mira(k, base + d); if (p > par + .15) { par = p; mejor = base + d } }
+      mira(k, mejor);
+    }
+    return ecu;
+  }
   quita(que) { this[que] = 0 }
   // lo peor que está pasando, para el letrero
   get aviso() {
