@@ -466,9 +466,9 @@ def trasero():
     panel("_base", rr(2183, 51, 60, 92, 8)(), lambda x, y: np.c_[x, y, np.full(len(x), 60.)], g=3, paso=18, agujeros=[rr(2186, 51, 26, 52, 9)])
     une("Caja central del travesaño trasero", "_caja", "_base")
     tubo("Cordón de la caja central", [(2150, 6, 154), (2150, 96, 154)], 2.6, "soldadura", .22)
-    # varilla que guía el tubo de freno, solo a la izquierda
+    # varilla que guía el tubo de freno, solo a la izquierda; sube por detrás del travesaño de la carrocería (recorrido estimado)
     k = np.linspace(0, 1, 40)[:, None]
-    P = np.array([(2206, -296, 266), (2212, -296, 300), (2222, -300, 326), (2236, -316, 338), (2232, -334, 340.)])
+    P = np.array([(2206, -296, 266), (2236, -296, 284), (2272, -298, 304), (2280, -304, 328), (2278, -314, 340.)])
     tubo("Guía del tubo de freno", np.c_[tuple(S(k[:, 0], np.linspace(0, 1, 5), P[:, i]) for i in range(3))], 3.2, "acero")
 
 
