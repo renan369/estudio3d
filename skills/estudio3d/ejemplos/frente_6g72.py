@@ -32,6 +32,7 @@ CARTER_FRENTE = [(-210.5, 83.0), (-210.5, -72.0)]   # x, y de los dos tornillos 
 FILTRO = (-233.0, 136.0)                   # x, y del eje del filtro: del lado del compresor, como en 11E-102 y las fotos del motor de frente
 CARA_FILTRO, TRES = -214.0, [(109, 53), (151, 61), (157, 4)]   # cara donde apoya su soporte y sus tornillos (foto)
 PLACA_FILTRO = [(104, 58), (142, 71), (159, 69), (168, 3), (158, -7), (106, 7)]
+SENSOR_CIG = [(63.0, -1.2), (55.6, 29.7)]    # tornillos del sensor del cigüeñal, medidos en la lámina D de 13A-61
 USA_CAJA = [p for i, p in enumerate(BOMBA_ACEITE) if i != 2]   # el 2 es del tensor
 CHUPON = (-195.9, -28.0, -70.0)             # boca de la aspiración: x, y, z de su cara
 
@@ -314,6 +315,9 @@ def bomba_aceite():
         d = suave(d, dprisma(np.hypot(y, z) - 37, x, -211.4, -200, 1.5), 4)
         for p in BOMBA_ACEITE:
             d = suave(d, dprisma(np.hypot(y - p[0], z - p[1]) - 10, x, -200.4, X + 8, 1.5), 4)
+        for p in SENSOR_CIG:
+            d = suave(d, dprisma(np.hypot(y - p[0], z - p[1]) - 7.5, x, -208.4, X + 8, 1), 3)
+        d = suave(d, dprisma(np.hypot(y - 54, z + 18) - 6.5, x, -222, -200, 1), 2)     # casquillo de la tapa (13A-61, lámina D)
         d = suave(d, dprisma(np.hypot(y - ORUGA[0], z - ORUGA[1]) - 9.5, x, -201.7, X + 8, 1.5), 4)
         for p in ((-90, 60), (-100, 2), (72, 58), (92, 38)):                  # nervios
             d = suave(d, dprisma(dtrazo(y, z, [(0, 0), p], 2), x, -199, X, 1), 4)
@@ -334,6 +338,7 @@ def bomba_aceite():
     corte += [cil(8, 36, n=48).translate((cx, cy, cz - 1)), une([rosca(8, 1.25, 14).rotate((180, 0, 0)).translate((cx, cy + s * 19, cz)) for s in (-1, 1)])]
     corte += [mf.Manifold.cube((30, 400, 400)).translate((-237.3, -200, -200)) - barra(40, -240, -200) - mf.Manifold.cube((40, 200, 12)).translate((-240, -100, FALDON - 2)) - mf.Manifold.cube((40, 90, 110)).translate((-240, 90, -15))]
     corte += [barra(9.6, -230, -200.4, *p, 48) for p in USA_CAJA]
+    corte += [barra(9, -230, -208.18, *p, 48) + hacia_x(rosca(6, 1, 13), -1).translate((-208.2, *p)) for p in SENSOR_CIG] + [barra(3.3, -230, -209, 54, -18, 32)]
     corte += [hacia_x(rosca(8, 1.25, 14), -1).translate((CARA_FILTRO, *p)) for p in TRES]
     corte += [hacia_x(cil(rr, 14), 1).translate((CARA_FILTRO - 1, *p)) for *p, rr in ((133, 27, 7), (132, 52, 7))]
     corte += [hacia_x(cil(7, 14), 1).translate((CARA_FILTRO - 1, 141, 27)), rosca(18, 1.5, 24).rotate((180, 0, 0)).translate((-207, 58, -34))]
@@ -346,7 +351,7 @@ def bomba_aceite():
     ri = ri.rotate((g, 0, 0))
     re = max((extruye(fuera.rotate(a), -203.5, X - 5.35).translate((0, exc, 0)) for a in np.arange(0, 40, 0.5)), key=lambda k: -(k ^ ri).volume())
     casquillo = extruye(mf.CrossSection.circle(22.5, 160) - planos_eje(0.03), -212.3, -203.6).rotate((g, 0, 0))
-    disco = mf.CrossSection.circle(27, 128)
+    disco = mf.CrossSection.circle(34.5, 128)              # el plato asoma tras la polea dentada (foto de la pieza)
     for i in range(3):                      # tres aletas, a 120 grados
         disco += q.ventana(24, 43, 28, 24, 2).rotate(120 * i + 90)
     disco = extruye(disco - planos_eje(0.03), -213.95, -212.45).rotate((g, 0, 0))

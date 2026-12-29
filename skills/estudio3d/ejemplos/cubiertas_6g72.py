@@ -23,7 +23,7 @@ from tren_6g72 import barra, une
 
 CHAPA = 2.2
 # perfil de lado (x, z), del corte 11E-6: hondo delante, bajo detrás
-PERFIL = [(-208.5, 30), (-208.5, -90), (-222, -101), (-222, -160), (-216, -178), (-200, -191), (-180, -196), (-120, -200), (-52, -194), (-35, -180), (19, -101), (150, -93), (188, -88), (203, -72), (203, 30)]
+PERFIL = [(-208.5, 30), (-208.5, -72), (-222, -80), (-222, -160), (-216, -178), (-200, -191), (-180, -196), (-120, -200), (-52, -194), (-35, -180), (19, -101), (150, -93), (188, -88), (203, -72), (203, 30)]
 TAPON, CAMPANA = np.array([-150.0, 88.0, -180.0]), (-104.0, -2.0)
 D_TAPON = np.array([0, math.cos(math.pi / 6), -0.5])                     # mira hacia fuera, 30 grados abajo (11E-7)
 BAJO_CARTER = [(x, y) for x in TORNILLOS_CARTER for y in (-104, 104)] + CARTER_FRENTE + [(F + 8, -71), (F + 8, 71)]

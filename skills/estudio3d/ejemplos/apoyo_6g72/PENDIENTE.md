@@ -19,7 +19,7 @@ Modelo del 6G72 DOHC sin turbo (3000GT SL de 1994, caja manual F5M33). Ejecutar 
 
 Hecho: `cubiertas_6g72.py` (cárter, colador, tapas de válvulas), `exterior_6g72.py` (admisión, inyección, escapes, agua, encendido, varilla), `remates_6g72.py` (tapas de la correa, embrague) y `completo_6g72.py`, que junta todo y saca los renders. El usuario pidió verlo sin las tapas de plástico: van ocultas (`TAPAS`).
 La cara de admisión de la culata va inclinada 30° (11E-7), y el tubo de agua va a z 187, no a 240.
-Falta: llevar la culata corregida al 3D Builds de las culatas (el del motor ya está completo, sin tapas de correa porque el usuario las quitó) y caja de cambios.
+Falta: caja de cambios. Las culatas, al día desde la tanda 21.
 `electrico_6g72.py`: arranque, alternador, sensores, escape con sondas, aire, radiador, gasolina, batería, computadora y banco, todo estimado y solo para aprender. En el 3D Builds del motor ya giran cigüeñal, bielas, pistones, levas, válvulas y balancines (`apoyo_6g72/anima.py`, `une_asm.py`, `elec.py`, `une_elec.py`; orden en `hazlo.sh`, y `escena.py` para la pestaña Try it; las rutas son las del borrador de aquella sesión). Las correas, los muelles y los taqués se quedan quietos.
 Estimado, sin dato: recorrido de los cables, protectores del escape, prensa y diafragma del embrague.
 Fotos del usuario del 28-12-2026: múltiple inferior visto recto desde arriba (6 bocas en fila, 3 y 2 tornillos alternos, un espárrago en cada punta, 4 brazos), escapes de fundición sin turbo (brida de 2 espárragos), caja del termostato y tubo.
@@ -83,7 +83,7 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Pieza nueva: soporte delantero del motor (`soporte_delantero`, `esparragos_soporte`). Placa a z = 195 y tres espárragos hasta z = 257, de cruzar dos fotos (error de 14 a 25 mm); las patas hasta el bloque son estimadas.
 - Polea del compresor en copa con el embrague al fondo, rodillos de cara escalonada, polea del alternador más honda, interruptor de presión en la bomba de dirección, enchufes y cable de las bobinas.
 - La página y el visor llevan más triángulos en lo que se ve por fuera (12 y 15 MB).
-- Falta de las fotos: protector de calor en codo con su chapa pequeña y enchufe gris del sensor del cigüeñal (va en la tapa, que el usuario quitó).
+- Falta de las fotos: protector de calor en codo con su chapa pequeña (el enchufe gris del sensor del cigüeñal, hecho en la tanda 21).
 
 ## Sexta tanda: datos de dentro (28-12-2026)
 
@@ -112,13 +112,13 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Tapa de válvulas: el texto del usuario da 37 de alto, sacado del ancho de 584 del foro y de una culata de 235 de ancho. La foto de la culata da unos 192 (108 entre bujías como escala); el modelo lleva 194 y 48 de alto. No se cambia.
 - Protector en codo con chapa pequeña: sigue fuera. El texto lo pone en el tubo de bajada delantero, pero la foto enseña ese tubo desnudo.
 - La tapa real parece llevar tres huecos de tornillo a la vista en el lado del escape, no cuatro. Sin comprobar.
-- Falta el pie atornillado del tubo de agua del valle (lámina, 10034 y 10198).
+- Hecho en la tanda 21: el pie atornillado del tubo de agua del valle (lámina, 10034 y 10198).
 
 ## Novena tanda: deflector del cárter (28-12-2026)
 
 - Boca en gota, nervios y desagües del deflector, y hundido del fondo centrado con la campana. De tres fotos desde arriba, dos de ellas de cárteres del turbo o de tienda (3SX). La altura de la placa (z -114) sigue estimada.
 - En esas fotos el piso bajo lleva la rejilla solo en un lado y un bloque levantado en el otro. No se pasa: son del turbo y no se sabe si el de sin turbo lo lleva.
-- Pie del tubo de agua (10034): sin hacer. La foto da unos 90 mm de largo, pero ni la foto ni la lámina enseñan a qué se atornilla.
+- Pie del tubo de agua (10034): hecho en la tanda 21. La foto da unos 90 mm de largo, pero ni la foto ni la lámina enseñan a qué se atornilla.
 - Texto del usuario: ancho 584 y alto 610 con tapa de 55 no cuadran. Con 55 (7 más que el modelo) saldrían unos 551 y 585. Repite además culata de 120 (manual 11E-14: 132).
 
 ## Décima tanda: texto con cinco referencias, sin fotos (28-12-2026)
@@ -126,7 +126,7 @@ Herramientas de trabajo, no parte de la skill. Llevan rutas de una carpeta tempo
 - Solo llegó el texto; las fotos que describe no. Las páginas citadas no se alcanzan desde aquí.
 - Rotores de 9 y 10 lóbulos con dos planos: el modelo ya los lleva así.
 - Rodete: el texto dice 8 aspas y dos versiones; en la web unas fichas de la AW7129 dan 6 y otras 8. Sin cambiar.
-- Tubo del valle: el texto pone la pestaña en la zona media, con tornillo M8x16 (10190, MQ300646). La foto del usuario la enseña en un extremo y la lámina la marca con 10198. Sin hacer.
+- Tubo del valle: el texto pone la pestaña en la zona media, con tornillo M8x16 (10190, MQ300646). La foto del usuario la enseña en un extremo y la lámina la marca con 10198. Hecho en la tanda 21, en el extremo.
 - Tapa: 54-56 de alto, calculado de un ancho de 215, sin medir. Tercer valor distinto (37, 52-58, 54-56).
 
 ## Undécima tanda: bombas por dentro y tapas (28-12-2026)
@@ -230,4 +230,16 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Alternador (ficha de repuesto, 6G72 DOHC, 110 A): polea de 65 con 6 canales, 55 entre orejas de un lado, 24 de la polea al cuerpo. El modelo: polea de 59 en la pista y 165 entre orejas. Por contrastar.
 - Compresor (Four Seasons): 69,09 entre tornillos y montaje tangente; poleas de 99 a 108 según el repuesto; 6 canales en el DOHC. El modelo: polea de 114 y tornillos a 54 x 100.
 - Tornillos medidos con calibre en un foro (https://www.3sgto.org/threads/14784-Nuts-amp-Bolts-reference-thread), coche con turbo, llave y largo: tapa de campana 71,6, 66 y cuatro de 48,6 (17); arranque 64,2 (14); volante 8 de 32,2 (14); poleas de leva 41,3 (17); cárter 16 de 18,2; mariposa 60 (10); pleno 2 de 90 y 3 de 50 (12); tubo de agua 24 y 19,4 (12); codo de agua 31 (12); caja del agua 35,8 (12); compresor 101 (12); bomba de dirección 33 (12); rodillo 41,7 (14); tapa baja de la correa 1 de 40,8 y 7 de 25,6 (10).
-- Sin dato publicado: sitio del sensor del cigüeñal, largo del alternador y del compresor, inyector, válvula PCV, bomba de dirección.
+- Sin dato publicado: largo del alternador y del compresor, inyector, válvula PCV, bomba de dirección.
+
+## Vigésima primera tanda: lo que quedaba del motor (29-12-2026)
+
+- Sensor del cigüeñal: sitio de 13A-61 (figura D, desde 1993), forma de las fotos de 3SX y 3S Warehouse. Dos tornillos M6, cable y enchufe gris. El disco asoma tras la polea dentada. El bulto delantero del cárter baja a z = -72 / -80 (11E-6).
+- Compresor: polea de 101,6 de diámetro mayor (Four Seasons 67485) en (237, -5). La correa de seis canales mide por fuera 1153,6; el catálogo da 45,5 pulgadas (1156).
+- Correa de la dirección: iba cruzada, con las ruedas en mal orden. Arreglado, y `cinta()` ya no deja hacer una correa cruzada. Mide 946 por fuera y el repuesto 927 (Continental): el 2 % es error de las fotos.
+- Protectores del escape: tornillos donde los ponen 15-26 y las fotos (dos delante, tres detrás).
+- Pie del tubo de agua del valle, al machón trasero de la culata derecha. La curva del tubo sigue cerca del frente: 14-11 y las fotos la ponen más atrás, pero ahí choca con el valle de este modelo.
+- Caja del filtro de aire como en 15-9: cuba baja con toma ovalada, panel plano, tapa inclinada y cuatro ganchos. Medidas, estimadas.
+- 3D Builds: la mariposa ya se abre (junta `abre_mariposa`, de 0 a 74 grados); culatas con la última pieza corregida.
+- `poses.js` espera a que la página cargue todas las piezas; antes sacaba solo las primeras.
+- Sigue estimado: cuerpo y patas del compresor, fondo del alternador, válvula PCV, inyector por dentro, bomba de dirección, bobinas, recorrido de cables y mangueras.

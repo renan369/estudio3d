@@ -32,7 +32,7 @@ elif modo=='polea':
     import frente_6g72 as fr; P=fr.polea_exterior(); [sale(n,P[n][0],24000) for n in P]
 elif modo=='bombas':
     P=f.bomba_agua()[0]; P={n:(v[0] if isinstance(v,tuple) else v) for n,v in P.items()}; [sale(n,P[n],24000) for n in P]
-    Q=f.piezas(); sale('caja_bomba_aceite',Q['caja_bomba_aceite'][0],24000); [sale(n,Q[n][0],14000) for n in('rotor_interior','rotor_exterior')]
+    Q=f.piezas(); sale('caja_bomba_aceite',Q['caja_bomba_aceite'][0],24000); [sale(n,Q[n][0],14000) for n in('rotor_interior','rotor_exterior','disco_sensor')]
 elif modo=='torn':
     P=x.piezas(); sale('tornillos_exterior',P['tornillos_exterior'][0])
 elif modo=='fluid':
@@ -40,6 +40,8 @@ elif modo=='fluid':
 elif modo=='frente':
     g=trimesh.load(W+'/stl3/culata.stl'); g.merge_vertices(); g=mf.Manifold(mf.Mesh(g.vertices.astype(np.float32),g.faces.astype(np.uint32))); print(g.status())
     print(g.num_tri()); mas,menos=[c.montar(q,1) for q in c.machones_tirante()]; k=(g+mas-menos).as_original(); print('trozos',[round(q.volume()) for q in k.decompose()]); k=k.to_mesh(); b.guardar_stl(S/'culata.stl',k.vert_properties[:,:3],k.tri_verts); print('culata',g.num_tri(),len(k.tri_verts))
+elif modo=='tubo':
+    P=x.agua()[0]; sale('tubo_agua',P['tubo_agua'][0],16000)
 elif modo=='serv':
     P=el.servicios()[0]; [sale(n,P[n],16000) for n in ('mazo','cable_positivo')]
 elif modo=='banco':

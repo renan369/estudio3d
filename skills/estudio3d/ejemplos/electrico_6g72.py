@@ -19,7 +19,7 @@ TOMA_AIRE, CUELLO_CAJA = 322.0, 314.0                 # x del respiradero y del 
 TABLA = -318.0                                       # cara de arriba del tablero
 ALT, R_ALT, R_CIG = (302.0, 140.0), 29.5, 75.2       # eje del alternador y radios donde corre la correa
 # y, z, radio: de cruzar dos fotos del motor completo (error de unos 4 píxeles); coinciden con la foto de frente. El tensor de la dirección, de la lámina de Stealth316
-COMPRESOR, TENSORA, LOCA = (235.0, -5.0, 57.0), (131.0, -56.0, 45.0), (154.0, 99.0, 47.0)
+COMPRESOR, TENSORA, LOCA = (237.0, -5.0, 47.8), (131.0, -56.0, 45.0), (154.0, 99.0, 47.0)
 DIRECCION = (-267.0, 98.0, 51.0)
 TENSORA_DIR, R_CIG_DIR = (-157.0, 154.0, 31.0), 50.2
 G_ARR = 246.0                                        # el arranque va abajo a la izquierda, a esta vuelta desde arriba
@@ -73,13 +73,14 @@ def cinta(ruedas, x1, x2, g=3.6):
     for (y0, z0, r0, s0), (y1, z1, r1, s1) in zip(ruedas, ruedas[1:] + ruedas[:1]):
         # normal hacia fuera del tramo recto que toca las dos ruedas
         giros.append(math.atan2(z1 - z0, y1 - y0) - math.pi / 2 + math.asin((s0 * r0 - s1 * r1) / math.hypot(y1 - y0, z1 - z0)))
-    p = []
+    p, vuelta = [], 0
     for k, (y, z, r, s) in enumerate(ruedas):
         a, d = giros[k - 1], giros[k] - giros[k - 1]
         d = d % (2 * math.pi) if s > 0 else -(-d % (2 * math.pi))
+        vuelta += d
         p += [(y + s * r * math.cos(a + d * t), z + s * r * math.sin(a + d * t)) for t in np.linspace(0, 1, 40)]
     c = mf.CrossSection([p])
-    assert c.area() > 0
+    assert abs(vuelta - 2 * math.pi) < 1e-6, "la correa se cruza: revisa el orden de las ruedas"
     return en_x(c.offset(g / 2, mf.JoinType.Round, quality=64) - c.offset(-g / 2, mf.JoinType.Round, quality=64), x1, x2)
 
 
@@ -107,6 +108,7 @@ def alternador():
     # rotor con la polea en forma de copa y la tuerca dentro
     rot = acanalada(R_ALT, y, z, -297.9, -275.9, 6, 5) - barra(24.5, -305, -281.4, y, z) + barra(8.5, -294.4, -158, y, z, 48) + barra(14, -276, -262.1, y, z, 48) + en_x(disco(y, z, 13, 6), -292.4, -281.3) + barra(16, -283.4, -281.3, y, z, 64)
     rot += barra(48, -232, -190, y, z) + barra(46, -241, -239, y, z) + une([mf.Manifold.cube((6, 3, 18), True).translate((-243.5, 0, 36)).rotate((a, 0, 0)).translate((0, y, z)) for a in range(0, 360, 36)])
+    # largo por fuera, como lo da el catálogo: 1156 (45,5 pulgadas, 6 canales)
     correa = cinta([(0, 0, R_CIG, 1), (*TENSORA, -1), (*COMPRESOR, 1), (*ALT, R_ALT, 1), (*LOCA, -1)], -297.6, -276.2)
     # compresor: cuerpo con costillas, cabeza, cuatro patas y sus dos tomas de gas
     yc, zc, rc = COMPRESOR
@@ -116,12 +118,12 @@ def alternador():
     comp += caja(-126, -98, yc - 26, yc + 32, zc + 40, zc + 61, 4)            # las dos tomas de gas, juntas detrás, con un tornillo en medio
     comp -= une([cil(rt, 30, n=40).translate((-112, yc + d, zc + 48)) for d, rt in ((-13, 7), (19, 9))])
     comp += cil(4, 10, n=32).translate((-112, yc + 3, zc + 60)) + mf.Manifold.extrude(mf.CrossSection.circle(6.5, 6), 4).translate((-112, yc + 3, zc + 61))
-    comp += barra(63, -268, -244, yc, zc) - barra(59.5, -269, -247, yc, zc) - une([cil(3.5, 12, n=24).translate((-256, 0, 55)).rotate((a, 0, 0)).translate((0, yc, zc)) for a in range(0, 360, 30)]) + barra(24, -268, -246, yc, zc)      # campana del embrague magnético
+    comp += barra(53.5, -268, -244, yc, zc) - barra(50, -269, -247, yc, zc) - une([cil(3.5, 12, n=24).translate((-256, 0, 46)).rotate((a, 0, 0)).translate((0, yc, zc)) for a in range(0, 360, 30)]) + barra(24, -268, -246, yc, zc)      # campana del embrague magnético
     comp -= barra(8.6, -300, -230, yc, zc, 48) + une([cil(4.3, 60, n=32).rotate((-90, 0, 0)).translate((x, 140, zp)) + cil(9, 40, n=40).rotate((-90, 0, 0)).translate((x, 183.05, zp)) for x, zp in patas])
-    # polea: copa honda, con el plato del embrague magnético al fondo, tres remaches y la tuerca
+    # polea de 101,6 con pestañas (catálogo de MSC105CVS; la foto de frente da 100): copa honda, con el plato del embrague magnético al fondo, tres remaches y la tuerca
     pc = acanalada(rc, yc, zc, -293.5, -271.5, 6, 5) - barra(rc - 6.5, -300, -276.5, yc, zc) + barra(8.5, -285, -227.6, yc, zc, 48)
-    pc += barra(46, -281.5, -278, yc, zc) - barra(39, -282, -279.5, yc, zc) + barra(16, -284, -276, yc, zc, 64) + en_x(disco(yc, zc, 9.8, 6), -289, -283.9)
-    pc += une([en_x(mf.CrossSection.batch_hull([disco(yc + 12 * math.cos(a), zc + 12 * math.sin(a), 7), disco(yc + 34 * math.cos(a), zc + 34 * math.sin(a), 6)]), -282, -279) + barra(4, -284, -276, yc + 34 * math.cos(a), zc + 34 * math.sin(a), 24) for a in np.radians((90, 210, 330))])
+    pc += barra(41.5, -281.5, -278, yc, zc) - barra(35, -282, -279.5, yc, zc) + barra(16, -284, -276, yc, zc, 64) + en_x(disco(yc, zc, 9.8, 6), -289, -283.9)
+    pc += une([en_x(mf.CrossSection.batch_hull([disco(yc + 12 * math.cos(a), zc + 12 * math.sin(a), 7), disco(yc + 30 * math.cos(a), zc + 30 * math.sin(a), 6)]), -282, -279) + barra(4, -284, -276, yc + 30 * math.cos(a), zc + 30 * math.sin(a), 24) for a in np.radians((90, 210, 330))])
     pc = pc.translate((-4.4, 0, 0))                                            # al plano de la correa
     # soporte: placa a los dos machones del costado, brazo al frente y hoja con el rodillo y las dos orejas del alternador
     P1, P2 = (-168, 16, 125.1), (-121, 24, 123.1)
@@ -178,7 +180,7 @@ def direccion():
     # polea de copa: el plato va al fondo, con sus agujeros y la tuerca dentro
     polea = barra(r - 6, -252, -249, y, z) + acanalada(r, y, z, x1, x2, 4, r - 6.05) + barra(r + 2.9, -252, -249, y, z)
     polea = polea - une([barra(8, -280, -240, y + 30 * math.cos(a), z + 30 * math.sin(a), 48) for a in np.radians((30, 150, 270))]) + barra(7.5, -258, -206, y, z, 48) + en_x(disco(y, z, 11, 6), -260, -251.9)
-    correa = cinta([(0, 0, R_CIG_DIR, 1), (*DIRECCION, 1), (yt, zt, rt, 1)], x1 + 0.2, x2 - 0.2)
+    correa = cinta([(0, 0, R_CIG_DIR, 1), (yt, zt, rt, 1), (*DIRECCION, 1)], x1 + 0.2, x2 - 1.2)      # por fuera mide 946; el repuesto, 927 (Continental): el 2 % es error de las fotos
     P1, P2 = (-150, 26, 122.1), (-108, 32, 130.1)
     sop = [caja(x - 11, x + 11, -141, -cara, z0 - 11, z0 + 11, 5) for x, z0, cara in (P1, P2)] + [caja(-186, -96, -141, -135, 10, 46, 5)]
     sop.append(en_x(mf.CrossSection.batch_hull([disco(-143, 40, 8), disco(-143, 20, 8), disco(y + 30, z - 30, 14)]), -186, -176))
@@ -230,15 +232,20 @@ def arranque():
 
 # ---------- sensores ----------
 
-G_CIG = 255.0
+G_CIG = 13.5                                 # el sensor mira al cigüeñal desde el lado del radiador (13A-61, lámina D, desde 1993)
+CABLE_CIG = [(-211, 74, 17.8), (-212, 86, 22), (-224, 93, 32), (-246, 84, 62), (-262, 73, 94), (-262, 64, 131)]
 LEVA_S = (-227.3, 265.7)
 
 
 def sensores():
     gira = lambda m: m.rotate((G_CIG, 0, 0)).translate((-213.2, 0, 0))
     cub = lambda x, y, z, a, b, c: mf.Manifold.cube((x, y, z), True).translate((a, b, c))
-    cig = gira(cub(7.2, 24, 15, -0.4, 49, 0) + cub(7.2, 16, 30, -0.4, 69, 0) + cub(12, 12, 12, -4, 83, 0) - cub(3.4, 16, 20, 0, 39, 0))
-    t = [gira(hacia_x(cil(4.6, 5, n=6) + cil(6, 1.4, n=40), -1).translate((-4.15, 69, s * 10.5))) for s in (-1, 1)]
+    # cuerpo de la foto: dos orejas, dos dedos con la ranura por donde pasan las aspas, y el remate del que salen los hilos
+    orejas = mf.Manifold.batch_hull([hacia_x(cil(7.6, 4.5, n=64), -1).translate((5, 61, s * 15.9)) for s in (-1, 1)])
+    cig = orejas + cub(4.5, 24, 21, 2.76, 61, 0) + cub(5.6, 6.5, 33, 2.4, 75.5, 0) + cub(11.2, 20, 21, -1.2, 47.5, 0) - cub(3.6, 18, 30, 0, 37.5, 0)
+    cig = gira(cig - une([hacia_x(cil(3.5, 20, n=32), -1).translate((10, 61, s * 15.9)) for s in (-1, 1)]))
+    cig += manguera(CABLE_CIG, 3.6, 10, 12) - gira(cub(5.4, 6.3, 32.8, 2.4, 75.5, 0)) + caja(-272, -252, 54, 74, 130.5, 162, 3)      # cable y enchufe
+    t = [frente.tornillo(6, *p, -212.75, 12, -208.2) for p in frente.SENSOR_CIG]
     y, z = LEVA_S
     aspa = barra(24, -206, -204, y, z) + en_x(mf.CrossSection([[(0, 0)] + [(36 * math.cos(a), 36 * math.sin(a)) for a in np.radians(np.arange(-40, 41, 5))]]).translate((y, z)), -206, -204) - barra(17, -220, -190, y, z)
     lev = (cub(11, 26, 16, -205, 44, 0) + cub(11, 14, 28, -205, 60, 0) - cub(4, 18, 20, -205, 34, 0)).rotate((160, 0, 0)).translate((0, y, z))
@@ -283,13 +290,23 @@ def aire():
     maf = barra(36.4, 340, 372, y, z) + caja(362, 452, y - 48, y + 48, z - 44, z + 44, 8) - barra(33, 330, 460, y, z)
     panal = barra(32.95, 368, 382, y, z) - une([barra(3.2, 360, 390, y + a, z + b + (k % 2) * 4, 6) for k, a in enumerate(range(-28, 29, 8)) for b in range(-28, 29, 8)])
     maf += caja(385, 435, y - 26, y + 26, z + 44, z + 62, 4) + panal
-    f1, f2, f3 = caja(452.05, 600, y - 90, y + 90, z - 90, z + 6, 12), caja(452.05, 600, y - 90, y + 90, z + 30, z + 84, 12), caja(458, 594, y - 84, y + 84, z + 8, z + 28, 8)
-    f1 = f1 - caja(456, 596, y - 86, y + 86, z - 86, z + 20, 9) - barra(36, 440, 470, y, z) + (barra(38, 452.05, 470, y, z) - barra(34, 440, 480, y, z)) ^ caja(452.05, 600, y - 90, y + 90, z - 90, z + 5.9, 12)
-    f2 = f2 - caja(456, 596, y - 86, y + 86, z + 20, z + 80, 9) + barra(38, 600 - 6, 640, y, z + 54) - barra(35, 590, 660, y, z + 54) - barra(40, 440, 470, y, z)
-    papel = f3 - une([mf.Manifold.cube((3, 160, 14)).translate((k, y - 80, z + 14.5)) for k in range(464, 590, 7)]) - barra(41, 440, 470, y, z)
-    marco = caja(452.05, 600, y - 90, y + 90, z + 6.05, z + 29.95, 12) - caja(457.5, 594.5, y - 84.5, y + 84.5, z, z + 40, 8.5) - barra(41, 440, 470, y, z)
-    patas = une([caja(a, a + 25, y + s * 60 - 12.5, y + s * 60 + 12.5, TABLA, z - 90.05, 3) for a in (470, 560) for s in (-1, 1)])
-    return {"manguera_aire": man, "abrazaderas_aire": abr, "medidor_aire": maf, "caja_filtro": une([f1, f2, marco]), "filtro_aire": papel, "patas_filtro": patas}, []
+    # caja del filtro (15-9): cuba baja con la toma ovalada, panel plano y tapa que cae desde el medidor. Medidas, estimadas
+    def tapa(e):
+        techo = lambda x1, x2, z2: caja(x1, x2, y - 66 + e, y + 66 - e, z - 34, z2 - e, 3)
+        pie = caja(452.05 + e, 636 - e, y - 88 + e, y + 88 - e, z - 34, z - 28, 2)
+        return mf.Manifold.batch_hull([pie, techo(452.05 + e, 500, z + 54), techo(590, 612 - e, z - 4)])
+    labio = lambda z1, z2: caja(452.05, 642, y - 94, y + 94, z1, z2, 1) - caja(456, 632, y - 84, y + 84, z1 - 5, z2 + 5, 1)
+    alta = tapa(0) - tapa(3) - caja(456, 632, y - 84, y + 84, z - 40, z - 30, 1) + labio(z - 34, z - 30) - barra(37, 440, 470, y, z)
+    alta += une([caja(520, 612, y + d - 2, y + d + 2, z - 30, z + 60, 1) for d in (-44, -22, 0, 22, 44)]) ^ (tapa(-3) - tapa(1))      # nervios de la tapa
+    toma = lambda a, k: hacia_x(mf.Manifold.extrude(mf.CrossSection.batch_hull([mf.CrossSection.circle(24 - a, 64).translate((0, d)) for d in (-26, 26)]), 54 + k, 0, 0, (1.18, 1.12)), 1).translate((636 - k / 2 - 4, y, z - 92))
+    baja = caja(456, 638, y - 88, y + 88, z - 126, z - 60, 6) - caja(459, 635, y - 85, y + 85, z - 123, z - 50, 4) + labio(z - 64, z - 60)
+    baja += une([caja(xn - 2, xn + 2, y + d - 2, y + d + 2, z - 124, z - 63, 1) for xn in range(480, 630, 30) for d in (-88, 88)])
+    baja = baja + toma(0, 0) - toma(3, 20)
+    cierre = une([caja(xn - 7, xn + 7, *sorted((y + d * 93.9, y + d * 96.5)), z - 70, z - 26, 1) for xn in (500, 590) for d in (-1, 1)])       # los cuatro ganchos
+    papel = caja(460, 634, y - 82, y + 82, z - 58, z - 38, 4) - une([mf.Manifold.cube((3, 156, 14)).translate((k, y - 78, z - 51.5)) for k in range(466, 628, 7)]) + caja(452.1, 641.9, y - 93.8, y + 93.8, z - 59.95, z - 57, 1) - caja(466, 628, y - 78, y + 78, z - 70, z - 57.5, 1)
+    papel += caja(452.1, 641.9, y - 93.8, y + 93.8, z - 57.1, z - 34.05, 1) - caja(459.9, 634.1, y - 82.1, y + 82.1, z - 70, z - 20, 1)      # su marco de goma
+    patas = une([caja(a, a + 25, y + s * 60 - 12.5, y + s * 60 + 12.5, TABLA, z - 126.05, 3) for a in (470, 590) for s in (-1, 1)])
+    return {"manguera_aire": man, "abrazaderas_aire": abr, "medidor_aire": maf, "caja_filtro": une([alta, baja, cierre]), "filtro_aire": papel, "patas_filtro": patas}, []
 
 
 # ---------- agua ----------
@@ -363,10 +380,9 @@ def servicios():
     # mazo de cables: de la computadora a cada sensor
     ramal = lambda *a: manguera(a, 3.2, 10, 9)
     com = [(0, 384, TABLA + 28), (0, 360, TABLA + 30)]
-    cig = np.array([-217, 86 * math.cos(math.radians(G_CIG)), 86 * math.sin(math.radians(G_CIG))])
     lev = np.array([-212, LEVA_S[0] + 66 * math.cos(math.radians(160)), LEVA_S[1] + 66 * math.sin(math.radians(160))])
     p["mazo"] = une([
-        ramal(*com, (-60, 330, -300), (-230, 160, -296), (-260, 0, -230), (-240, -20, -130), tuple(cig - (6, 0, 0))),
+        ramal((60, 28, 234), (-60, 28, 236), (-140, 24, 250), (-195, 8, 254), (-256, 8, 250), (-268, 32, 228), (-264, 60, 196), (-262, 64, 160)),      # sensor del cigüeñal, por el valle
         ramal(*com, (-60, 320, -298), (-330, 60, -298), (-330, -200, -280), (-310, -330, 0), (-260, -340, 260), tuple(lev - (3, 0, 0))),
         ramal(*com, (60, 350, -250), (180, 370, -120), (256, 350, 120), (268, 330, 190), (262, 300, 200), (227, 272, 194), (227, 268, 196)),
         ramal(*com, (40, 356, -200), (4, 380, -80), (4, 372, 0), (4, 354, -2)),

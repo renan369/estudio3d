@@ -676,10 +676,11 @@ def escapes():
             for e in ejes[1:]:                                            # el último es la salida: la chapa llega hasta la brida (fotos)
                 d = suave(d, dtubo(p, e), 30)
             return -suave(14 - d, -dpoligono(p[1], p[2], PROTECTOR[l]), 6)        # a 14 del múltiple, sin pasar del dibujo
-        patas = []                                                        # tres postes roscados que llegan al protector
-        for e, i in ((ejes[0], 8), (ejes[2], 6), (ejes[1], 12)):
-            a = e[i][:3]
-            u = np.array([0, l * 0.5, 0.866])
+        patas = []                                                        # postes roscados que llegan al protector
+        # delantero, dos: arriba y abajo a la derecha (foto); trasero, tres: arriba, en la punta y abajo junto a la brida (15-26 y foto)
+        donde = [(ejes[0][12][:3], (0, 0.5, 0.866)), (ejes[2][18][:3], (-0.1, 0.9, 0.45))] if l > 0 else [(ejes[0][12][:3], (0, -0.7, 0.7)), (ejes[2][6][:3], (0, -0.5, 0.866)), ((xo, yo, 48), (0.75, -0.66, 0.02))]
+        for a, u in donde:
+            a, u = np.array(a, float), np.array(u) / np.linalg.norm(u)
             alto = next(k for k in np.arange(20, 90, 0.25) if funda([np.array([[v]]) for v in a + u * k]).item() >= -2.2)
             patas.append((a + u * alto, u))
             mas.append((lambda x, y, z, a=a, u=u, alto=alto: dtubo((x, y, z), np.array([(*(a + u * 15), 8), (*(a + u * (alto - 2)), 7)])), 5))
@@ -720,13 +721,22 @@ BOCA_TUBO = (0.0, 187.0)
 
 def agua():
     """Tubo de entrada con su curva, caja del termostato entre las dos culatas, tapa con la toma del radiador y cuello del tapón."""
-    e = curva([(-184, -11.9, 186.3), (-176, -11.9, 186.3), (-168, -11.9, 186.3), (-160, -11.9, 186.3), (-136, -6, 186.6), (-112, 0, 187), (-60, 0, 187), (60, 0, 187), (202, 0, 187)], 5)
+    e = curva([(-184, -11.9, 186.3), (-176, -11.9, 186.3), (-168, -11.9, 186.3), (-160, -11.9, 186.3), (-136, -6, 186.6), (-112, 0, 187), (-60, 0, 187), (60, 0, 187), (202, 0, 187)], 5)      # 14-11 y dos fotos ponen la curva más atrás; con este valle el tubo no cabe a y -11.9
     tubo = lambda r: une([mf.Manifold.batch_hull([hacia_x(cil(r, 0.02, n=72), 1).translate(tuple(a)), hacia_x(cil(r, 0.02, n=72), 1).translate(tuple(c))]) for a, c in zip(e, e[1:])])
     t1 = tubo(17.2) - tubo(14.9)
     aros = []
     for x, (y, z) in ((-177, (-11.9, 186.3)), (195, (0, 187))):
         t1 -= barra(20, x - 1.7, x + 1.7, y, z) - barra(15.75, x - 3, x + 3, y, z)
         aros.append(hacia_x(mf.CrossSection.circle(0.78, 20).translate((16.54, 0)).revolve(128).scale((1, 1, 1.7)), 1).translate((x, y, z)))
+    # pie: sale de encima del tubo, salta la pared del bloque y baja al machón de la cara trasera de la culata derecha (14-11; 97 mm en la foto)
+    pie, ojo = [], (108.6, 184.05)
+    losa_ = lambda x1, x2, y1, y2, z1, a=3: mf.Manifold.cube((x2 - x1, y2 - y1, a)).translate((x1, y1, z1))
+    lomo, codo, hoja = losa_(163, 183, 27, 29, 219), losa_(179.5, 188, 50, 52, 219), lambda y, z, alto: losa_(179.5, 182.5, y, y + 2, z, alto)
+    pie = [mf.Manifold.batch_hull(k) for k in ([losa_(142, 171, 7, 11, 200), lomo], [lomo, codo], [codo, losa_(179.5, 188, 90, 92, 219)], [hoja(78, 200, 22), hoja(94, 200, 22)], [hoja(82, 200, 4), hoja(94, 200, 4), barra(8.5, 179.5, 182.5, *ojo)])]
+    pie.append(barra(8.5, 169.05, 181, *ojo))                             # separador: el tornillo de 24 del foro da esta altura
+    pie.append((barra(19.6, 142, 171, 0, 187) - barra(17, 130, 180, 0, 187)) ^ mf.Manifold.cube((60, 30, 40)).translate((130, -18, 196)))
+    oreja_r = en_motor(1, 188, 0, 20)
+    t1 += une(pie) - barra(4.4, 160, 190, *ojo) - barra(10.5, 160, 190, oreja_r[1], oreja_r[2]) - barra(14.9, 130, 190, 0, 187)
     pr, pl = en_motor(1, 188, 0, 49), en_motor(-1, -188, -10, 49)
     ca, ra = np.array([232.0, 0, 228.0]), 33
     der = curva([(pr[0] - 4, pr[1], pr[2], 20), (pr[0] + 22, pr[1] - 4, pr[2], 20), (214, 88, 232, 20), (228, 48, 231, 22), (232, 8, 228, 26)], 5)
@@ -757,7 +767,7 @@ def agua():
     corte += [barra(17.35, 150, 208, 0, 187, 96), barra(13, 206, 226, 0, 187, 64), cil(15, 60, n=72).translate((232, 0, 232)), mf.Manifold.cube((60, 90, 60)).translate((202, -45, 267))]
     corte += [hacia_x(rosca(8, 1.25, 16), 1).translate((252, *k)) for k in TRES] + [rosca(8, 1.25, 16).translate((232, s * 24, 267)) for s in (-1, 1)]
     corte += [a_lo_largo(cil(15, 30, n=48), np.array(a) + np.array(u) * 9, np.array(u)) for a, u in sondas]
-    fija = []
+    fija = [hacia_x(tor(8, 13.5, 11), 1).translate((169, *ojo))]
     for l, q in ((1, pr), (-1, pl)):
         for z0 in (20, 79):
             a = en_motor(l, l * 188, cu.BOCA[l], z0)
