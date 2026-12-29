@@ -339,3 +339,4 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Dinamómetro: no hay gráfica de uno de serie. Los dueños cuentan de 150 a 190 hp en las ruedas; el modelo, 222 menos el 15 %, da 189.
 - Tune-up tiene dos caras: Potencia (ocho piezas, `PARTES`) y Mantenimiento. Medidas por la tienda: colectores y escape (3SX). Por dueños: filtro. Calculadas: pistones y polea. Estimadas: levas y culatas.
 - Falta: el dibujo 3D no cambia al poner una pieza de potencia, ni la apertura de las válvulas en Combustión con las levas 266/272. Turbo: sin hacer, pide presión por encima de la del aire en `CARGAS`.
+- Piezas reales que se venden (`TIENDA` en la página; precios de diciembre de 2026). Los pistones Wiseco de catálogo para el 6G72 son de compresión 7,8 a 8,3: no sirven para subir fuerza sin turbo. Sin confirmar: un juego de 91,1 mm y compresión 10,5 u 11.
