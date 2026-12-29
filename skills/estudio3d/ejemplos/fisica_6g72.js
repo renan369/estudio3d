@@ -30,8 +30,8 @@ const EJE = { rpm: [800, 1500, 2500, 3500, 4500, 6000], carga: [.3, .5, .75, 1, 
 // Piezas de potencia: cuánto aire más deja entrar cada una según las vueltas. Colectores largos y escape libre, ajustados a los 10 y 20 hp en las ruedas que midió 3SX; filtro, al hp que cuenta la guía de 3SGTO; levas y culatas, est.
 const RESPIRA = { filtro: [[3000, 1], [6000, 1.006]], colectores: [[2500, 1], [4500, 1.02], [6000, 1.04], [7500, 1.07]], escape: [[2500, 1], [4500, 1.015], [6000, 1.03], [7500, 1.07]], culatas: [[2500, 1], [4500, 1.01], [6000, 1.025], [7500, 1.05]], levas: [[1000, .92], [2500, .96], [4500, 1], [6000, 1.04], [7000, 1.11], [7500, 1.17]] };
 // CHOCAN: las que no caben juntas; el turbo usa los colectores de fábrica y trae sus filtros
-const PARTES = [...Object.keys(RESPIRA), 'pistones', 'polea', 'inyectores', 'turbo', 'bajos', 'turbo2', 'inyectores2', 'bomba', 'nitro', 'motor34', 'bielas', 'juntas', 'volante', 'radiador', 'enfriador', 'embrague'], lleva = k => ecu.partes[k], sopla2 = () => lleva('turbo') || lleva('turbo2');
-const CHOCAN = { turbo: ['colectores', 'filtro', 'turbo2'], turbo2: ['colectores', 'filtro', 'turbo'], colectores: ['turbo', 'turbo2'], filtro: ['turbo', 'turbo2'], bajos: ['pistones'], pistones: ['bajos'], inyectores: ['inyectores2'], inyectores2: ['inyectores'] };
+const PARTES = [...Object.keys(RESPIRA), 'pistones', 'polea', 'inyectores', 'turbo', 'bajos', 'turbo2', 'inyectores2', 'bomba', 'nitro', 'motor34', 'bielas', 'juntas', 'volante', 'radiador', 'enfriador', 'embrague', 'embrague2', 'bancada_arp', 'correa_fuerte', 'proteccion'], lleva = k => ecu.partes[k], sopla2 = () => lleva('turbo') || lleva('turbo2');
+const CHOCAN = { turbo: ['colectores', 'filtro', 'turbo2'], turbo2: ['colectores', 'filtro', 'turbo'], colectores: ['turbo', 'turbo2'], filtro: ['turbo', 'turbo2'], bajos: ['pistones'], pistones: ['bajos'], inyectores: ['inyectores2'], inyectores2: ['inyectores'], embrague: ['embrague2'], embrague2: ['embrague'] };
 // Óxido nitroso, juego de 75 hp con su propia gasolina: calor (W) que añade a fondo por encima de 3000 vueltas, para dar esos 75 hp al freno (est.)
 const nitro = (rpm, carga) => lleva('nitro') ? 132e3 * suave(carga, .85, .97) * suave(rpm, 2400, 3000) : 0;
 // ---------- turbo: dos TD04-09B, los de fábrica del 3000GT VR-4, con intercambiador de aire ----------
@@ -82,7 +82,7 @@ function ajusta(o) {                                  // valida lo que llega y o
   const f = FABRICA(), mapa_ = (m, l) => Array.isArray(m) ? f.chispa.map((fila, j) => fila.map((_, i) => tope(+(m[j] || [])[i] || 0, [-l, l]))) : nada();
   ecu = { chispa: mapa_(o.chispa, 25), mezcla: mapa_(o.mezcla, .4) }; for (const k of ['corte', 'ralenti', 'octanos', 'soplo']) ecu[k] = tope(+o[k] || f[k], LIMITE[k]);
   ecu.vic = [1, 2].includes(+o.vic) ? +o.vic : 0; ecu.uso = f.uso; for (const k in TOCA) ecu.uso[k] = tope(+(o.uso || {})[k] || 0, [0, 1e6]);
-  for (const k of PARTES) f.partes[k] = (o.partes || {})[k] === true; for (const k of ['turbo2', 'turbo', 'bajos', 'inyectores2']) if (f.partes[k]) for (const x of CHOCAN[k]) f.partes[x] = false; ecu.partes = f.partes;
+  for (const k of PARTES) f.partes[k] = (o.partes || {})[k] === true; for (const k of ['turbo2', 'turbo', 'bajos', 'inyectores2', 'embrague2']) if (f.partes[k]) for (const x of CHOCAN[k]) f.partes[x] = false; ecu.partes = f.partes;
   for (const k in hechos) delete hechos[k];
   RADIO = lleva('motor34') ? .042 : .038; VCIL = AREA * 2 * RADIO; VTOT = 6 * VCIL; inercias();
   version++; return ecu;
@@ -158,7 +158,7 @@ const TAPON = { ok: 129, roto: 108 };              // hierve al 50 % de anticong
 class Motor {
   constructor() { this.repara() }
   repara() {
-    Object.assign(this, { w: 0, a: 0, colector: ATM, agua: 8, aceite: 4.3, tAgua: 25, tMetal: 25, tAceite: 25, tCojinete: 25, desgaste: 0, junta: true, gripado: '', presion: 0, par: 0, roce: 0, hierve: false, alabeo: 0, luz: .02, ralenti: .5, tapado: false, girado: 0, azar: 7, tocado: 0, cortado: false, ventila: 0, traga: 0, soplo: 0, fijo: false, fuerza: [1, 1, 1, 1, 1, 1], con: { p: new Float32Array(720) }, sin: { p: new Float32Array(720) }, visto: [-1, -1, -1] });
+    Object.assign(this, { w: 0, a: 0, colector: ATM, agua: 8, aceite: 4.3, tAgua: 25, tMetal: 25, tAceite: 25, tCojinete: 25, desgaste: 0, junta: true, gripado: '', presion: 0, par: 0, roce: 0, hierve: false, alabeo: 0, luz: .02, ralenti: .5, tapado: false, girado: 0, azar: 7, tocado: 0, cortado: false, ventila: 0, traga: 0, soplo: 0, guarda: '', seco: 0, fijo: false, fuerza: [1, 1, 1, 1, 1, 1], con: { p: new Float32Array(720) }, sin: { p: new Float32Array(720) }, visto: [-1, -1, -1] });
   }
   get rpm() { return this.w / RAD }
   suerte() { this.azar = this.azar * 16807 % 2147483647; return this.azar / 2147483647 }      // de 0 a 1, siempre en el mismo orden
@@ -182,7 +182,8 @@ class Motor {
     const interfiere = Math.max(0, -this.luz), sinPelicula = 1 - suave(this.presion, 8, 40);
     this.girado = 0; const quiere = this.pideRalenti + 20, falla_ = this.fallos, techo = ATM * (1 - Math.min(.3, .01 * vieja('aire') ** 2 * (this.traga / .19) ** 2)) + this.soplo;      // el filtro tapado frena el aire según el caudal (est.)
     // el turbo tarda en tomar velocidad; al soltar el pedal, la válvula de descarga lo vacía
-    this.soplo += (pedal > .02 || this.fijo ? 1 : 0) * sopla_(this.rpm, this.traga) * Math.min(1, dt / (this.fijo ? .05 : .45)) - this.soplo * Math.min(1, dt / (this.fijo ? .05 : .45));
+    this.soplo += (pedal > .02 || this.fijo ? 1 : 0) * (this.guarda ? 0 : sopla_(this.rpm, this.traga)) * Math.min(1, dt / (this.fijo ? .05 : .45)) - this.soplo * Math.min(1, dt / (this.fijo ? .05 : .45));
+    this.vigila(dt, llave);
     if (vieja('correa') > 2 && this.rpm > 400) this.gripado = 'correa';                                   // aguanta el doble de lo que dice el manual (est.)
     if (Math.abs(this.rpm - this.visto[0]) > 25 || Math.abs(this.colector - this.visto[1]) > 800 || this.visto[2] !== version) { this.visto = [this.rpm, this.colector, version]; mezcla(this.con, this.rpm, this.colector, true); mezcla(this.sin, this.rpm, this.colector, false) }
     while (queda > 1e-9) {
@@ -194,7 +195,7 @@ class Motor {
       this.traga += (entra - this.traga) * Math.min(1, h / .1);
       const llena = llenado(rpm, this.colector / ATM), sale = llena * this.colector * VTOT * rpm / (120 * AIRE * 330);
       this.colector = Math.min(techo, Math.max(15e3, this.colector + (entra - sale) * AIRE * 330 / .005 * h));
-      this.cortado = rpm > ecu.corte - (this.cortado ? 150 : 0);
+      this.cortado = this.guarda.startsWith('apaga') || rpm > (this.guarda ? Math.min(3500, ecu.corte) : ecu.corte) - (this.cortado ? 150 : 0);
       const chispa = llave && rpm > 60 && !this.cortado, quemado = chispa ? 1 : 0;    // de fábrica corta la gasolina a 7200 (est.)
       const afina = pedal ? 1 : 1 + Math.max(-.12, Math.min(.12, (quiere - rpm) * .0024));      // al ralentí la computadora mueve la chispa (15° ± 7, manual 11-9) para sujetar las vueltas
       let gases = 0;
@@ -262,21 +263,29 @@ class Motor {
     }
     return ecu;
   }
+  // Protección por niveles de la ECU: primero quita el turbo y deja 3500 vueltas; sin presión de aceite o con el agua hirviendo apaga. Se borra al quitar la llave. Umbrales, est.
+  vigila(dt, llave) {
+    if (!lleva('proteccion') || this.fijo || !llave) { this.guarda = ''; this.seco = 0; return }
+    this.seco = this.rpm > 500 && this.presion < 60 + .015 * Math.max(0, this.rpm - 1000) ? this.seco + dt : 0;
+    const carga = this.colector / ATM;
+    if (this.guarda.startsWith('apaga')) return;
+    if (this.hierve) this.guarda = 'apaga agua'; else if (this.seco > .3) this.guarda = 'apaga aceite'; else if (!this.guarda && (this.tAgua > 112 || this.tMetal > 125 || carga > 1.1 && this.lambda > .95)) this.guarda = 'suave';
+  }
   quita(que) { this[que] = 0 }
   // lo peor que está pasando, para el letrero
   get aviso() {
-    return this.gripado === 'correa' ? 'Se rompió la correa de distribución: las válvulas chocan con los pistones' : this.gripado === 'cojinetes' ? 'Motor bloqueado: los cojinetes se fundieron sin aceite' : this.gripado ? 'Motor bloqueado: los pistones se dilataron y se agarraron' :
-      !this.junta ? 'Culata alabeada: se quemó la junta' : this.w > 30 && this.presion < 40 ? 'Sin presión de aceite' : this.luz < 0 ? 'Los pistones ya rozan el cilindro' : this.hierve ? 'El agua está hirviendo' : this.tMetal > 118 ? 'Demasiado caliente' : '';
+    return this.guarda.startsWith('apaga') ? (this.guarda === 'apaga agua' ? 'La ECU apagó el motor: el agua hervía' : 'La ECU apagó el motor: faltaba presión de aceite') : this.gripado === 'correa' ? 'Se rompió la correa de distribución: las válvulas chocan con los pistones' : this.gripado === 'cojinetes' ? 'Motor bloqueado: los cojinetes se fundieron sin aceite' : this.gripado ? 'Motor bloqueado: los pistones se dilataron y se agarraron' :
+      !this.junta ? 'Culata alabeada: se quemó la junta' : this.w > 30 && this.presion < 40 ? 'Sin presión de aceite' : this.luz < 0 ? 'Los pistones ya rozan el cilindro' : this.hierve ? 'El agua está hirviendo' : this.tMetal > 118 ? 'Demasiado caliente' : this.guarda ? 'La ECU protege el motor: sin turbo y hasta 3500 vueltas' : '';
   }
 }
 const aFondo = rpm => ATM + sopla_(rpm, 3.8e-5 * rpm);
 const falla = m => !!m.gripado;
 // Cuánto cargan las piezas a fondo frente a lo que aguantan. Es una cuenta quieta, sin fatiga ni golpeteo.
 // Biela: cuello más delgado del modelo (mm2) y límite elástico del acero (MPa), est.; 158 y 302 mm2 medidos en la malla.
-// Embrague: roce 0,3 (est.) por dos caras por radio medio (93,75 mm del modelo) por la fuerza del plato. Exedy 05800: 2136 libras, un 40 % más que el original, y 264 lb·pie anunciados.
-const CUELLO = [[158, 550], [302, 1080]], PLATO = 2136 * 4.448, patina = f => 2 * .3 * .09375 * f, EMBRAGUE = [{ seguro: .85 * patina(PLATO / 1.4), patina: patina(PLATO / 1.4) }, { seguro: 264 * 1.3558, patina: patina(PLATO) }];
+// Embrague: roce 0,3 (est.) por dos caras por radio medio (93,75 mm del modelo) por la fuerza del plato. Exedy 05800: 2136 libras, un 40 % más que el original, y 264 lb·pie anunciados. South Bend K05048-SS-TZ: 450 lb·pie según una tienda y 460 según otra; se toma el menor como límite.
+const CUELLO = [[158, 550], [302, 1080]], PLATO = 2136 * 4.448, patina = f => 2 * .3 * .09375 * f, EMBRAGUE = [{ seguro: .85 * patina(PLATO / 1.4), patina: patina(PLATO / 1.4) }, { seguro: 264 * 1.3558, patina: patina(PLATO) }, { seguro: .85 * 450 * 1.3558, patina: 450 * 1.3558 }];
 function resiste(curva) {
-  const [area, limite] = CUELLO[+!!lleva('bielas')], sitio_ = EMBRAGUE[+!!lleva('embrague')], c = { p: new Float32Array(720) }; let fuerza = 0, vueltas = 0;
+  const [area, limite] = CUELLO[+!!lleva('bielas')], sitio_ = EMBRAGUE[lleva('embrague2') ? 2 : +!!lleva('embrague')], c = { p: new Float32Array(720) }; let fuerza = 0, vueltas = 0;
   for (const { rpm } of [...curva, { rpm: Math.min(7200, ecu.corte) }]) { mezcla(c, rpm, aFondo(rpm), true); const w = rpm * RAD;
     for (let a = 0; a < 720; a++) { const s = Math.sin(a * R), cos = Math.cos(a * R), f = Math.abs((c.p[a] - ATM) * AREA - MALT * w * w * RADIO * (cos + RADIO / BIELA * (cos * cos - s * s))) / Math.sqrt(1 - (RADIO / BIELA * s) ** 2); if (f > fuerza) { fuerza = f; vueltas = rpm } } }
   const par = Math.max(...curva.map(q => q.par)), esfuerzo = fuerza / area, juicio = (x, justo, roto) => x > roto ? 2 : x > justo ? 1 : 0;

@@ -402,3 +402,13 @@ Trigésima séptima tanda, piezas nuevas:
 - Corregido: instalar piezas antes de terminar la carga sacaba «No se pudo cargar el motor».
 - La ronda 38 decía que al nitro le faltaban botella y válvulas: en la página ya están; en 3D Builds no hay nitro. Falta su válvula de alivio con salida al exterior.
 - Falta: tirantes de la caja de cambios (1 y 2 de 11E-102), que ya tienen dónde ir en la página de la caja.
+
+## Ronda 40: fiabilidad y potencia
+
+- Cuatro piezas más (25): embrague South Bend K05048-SS-TZ (460 lb·pie en frsport.com, 450 en otra tienda; se usa 450), espárragos ARP 207-5801, correa Gates T195RB y protección por niveles de la ECU.
+- `Motor.vigila`: aceite, agua, metal y mezcla; primero quita el turbo y limita a 3500, y apaga sin aceite o con el agua hirviendo. Umbrales estimados. Bancada y correa no cambian ningún cálculo.
+- Juegos: 17. Antes, en siete patinaba el embrague y no se decía; ahora cada uno enseña su punto débil y lo que recibe la caja. La polea de aluminio sale de todos (sin goma contra vibraciones).
+- Fiables: sin golpeteo, bielas y embrague con margen y metal bajo 118 °C. 274 hp sin turbo; 362 hp con 15G a 8 libras y 91 octanos; 351 con 3,3 litros. No hay cálculo de fatiga, culata, bloque ni caja.
+- Probada y descartada: menos presión a medias vueltas; el par máximo cae a 6000, junto a la potencia, y no baja.
+- Sin datos para el 6G72: amortiguador Fluidampr o ATI y bobinas por cilindro. www.mvpmotorsports.com responde 403.
+- 3D Builds no lleva estas piezas.

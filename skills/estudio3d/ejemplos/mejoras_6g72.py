@@ -39,6 +39,7 @@ QUITA["turbo2"] = QUITA["turbo"] + ["compresores_turbo", "rotor_turbo_delantero"
 QUITA["inyectores2"], QUITA["bomba"] = QUITA["inyectores"], ["bomba_gasolina"]
 QUITA |= {"motor34": "ciguenal ciguenal_bruto piston segmentos_piston piston_alto piston_bajo".split(), "bielas": ["biela", "casquillos_biela"], "juntas": "junta aros_junta tornillos".split(), "volante": ["volante"], "embrague": ["tapa_embrague", "diafragma", "forros_embrague"],
           "radiador": ["radiador", "panal_radiador"], "enfriador": ["filtro_aceite"], "nitro": []}
+QUITA |= {"embrague2": QUITA["embrague"], "bancada_arp": ["tornillos_bancada"], "correa_fuerte": ["correa"], "proteccion": ["sonda_aceite"]}
 BUJIA = 9.0                                # alto de la punta de la bujía sobre la culata, medido en el modelo
 CHICA = 62.0 / 75.0                        # radio de la polea chica entre el de fábrica, est.
 

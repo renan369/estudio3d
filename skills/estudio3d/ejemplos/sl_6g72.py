@@ -97,6 +97,33 @@ def embrague(lee):
             "forros_reforzados": (lee("forros_embrague"), "#8a6a3c", "Forros orgánicos del embrague reforzado", 7400, GIRA)}
 
 
+def embrague_fuerte(lee):
+    """South Bend K05048-SS-TZ, 460 lb·pie, para el 3000GT sin turbo: las medidas del de fábrica; colores y diafragma, est."""
+    d, tapa, forros = (q[0] for q in embrague(lee).values())
+    return {"diafragma_fuerte": (d, "#d9d2b8", "Diafragma del embrague de 460 lb·pie", 6000, GIRA), "tapa_embrague_fuerte": (tapa, "#23272e", "Tapa del embrague de 460 lb·pie", 10000, GIRA),
+            "forros_fuertes": (forros, "#b08a3a", "Forros del embrague de 460 lb·pie", 7400, GIRA)}
+
+
+def bancada_arp(tornillos):
+    """ARP 207-5801: espárragos en los ocho sitios de los tornillos de bancada, con arandela y tuerca de doce puntas. Alto de la tuerca, est."""
+    solido = mf.Manifold(mf.Mesh(np.asarray(tornillos.vertices, np.float32), np.asarray(tornillos.faces, np.uint32)))
+    asiento, espigas, tuercas = -56.05, [], []
+    for k in solido.decompose():
+        x1, y1, _, x2, y2, _ = k.bounding_box()
+        x, y = (x1 + x2) / 2, (y1 + y2) / 2
+        espigas.append(k.trim_by_plane((0, 0, 1), asiento) + cil(4.77, 18, n=48).translate((x, y, asiento - 17.9)))
+        doce = cil(8.6, 11, n=6) + cil(8.6, 11, n=6).rotate((0, 0, 30))
+        tuercas.append((cil(9.6, 2.4, n=64).translate((x, y, asiento - 2.4)) + doce.translate((x, y, asiento - 13.3))) - cil(4.78, 40, n=48).translate((x, y, asiento - 20)))
+    return {"esparragos_bancada": (une(espigas), "#2b2c30", "Espárragos ARP de bancada", 15000), "tuercas_bancada": (une(tuercas), "#8f949b", "Tuercas de doce puntas de la bancada", 9000)}
+
+
+def proteccion(sonda):
+    """Sensor de presión de aceite de lectura continua para la ECU, en la rosca y con el enchufe del de fábrica. Forma, est."""
+    solido = mf.Manifold(mf.Mesh(np.asarray(sonda.vertices, np.float32), np.asarray(sonda.faces, np.uint32)))
+    x, y = -231.0, 128.0
+    return {"sensor_aceite_ecu": (solido.trim_by_plane((0, 0, -1), -57.9) + torneado([(0, 57.5), (9.6, 57.5), (9.6, 61), (8.8, 61.6), (8.8, 63), (9.6, 63.6), (9.6, 66), (0, 66)], 96).translate((x, y, 0)) + solido.trim_by_plane((0, 0, 1), 65.9), "#c9ccd0", "Sensor de presión de aceite de lectura continua", 2500)}
+
+
 def radiador():
     p = el.radiador(42.0)[0]
     x1, x2, y, z1, z2 = el.RADIADOR
@@ -172,7 +199,7 @@ def nitro():
 
 def piezas(busca, bajos):
     lee = lambda n: trimesh.load(busca(n), process=True)
-    return {"motor34": motor34(bajos), "bielas": bielas(), "juntas": juntas(lee("tornillos")), "volante": volante(), "embrague": embrague(lee), "radiador": radiador(), "enfriador": enfriador(lee("filtro_aceite")), "nitro": nitro()}
+    return {"motor34": motor34(bajos), "bielas": bielas(), "juntas": juntas(lee("tornillos")), "volante": volante(), "embrague": embrague(lee), "embrague2": embrague_fuerte(lee), "bancada_arp": bancada_arp(lee("tornillos_bancada")), "correa_fuerte": {"correa_reforzada": (lee("correa"), "#2456a6", "Correa de distribución reforzada", 16000)}, "proteccion": proteccion(lee("sonda_aceite")), "radiador": radiador(), "enfriador": enfriador(lee("filtro_aceite")), "nitro": nitro()}
 
 
 def main(motor, *carpetas):

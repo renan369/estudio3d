@@ -64,7 +64,7 @@ const s=http.createServer((q,r)=>{const f=path.join(D,q.url==='/'?'index.html':p
    r.encogidas=motor.todas.filter(([o,p])=>{const m=o.instanceMatrix.array,k=o.geometry.attributes.position.array instanceof Float32Array?1:p.paso[0];for(let i=0;i<o.count;i++)if(Math.abs(Math.hypot(...m.slice(i*16,i*16+3))/k-1)>.02)return true}).map(([,p])=>p.n||p.tipo);return r});
   assert.deepStrictEqual(r.tiempos.map(t=>t[0]),['1','2','3','4']);assert(r.bar[0]<1&&r.bar[1]>10&&r.bar[2]>50&&r.bar[3]<2,r.bar);
   assert(r.lista>200&&r.busca>3&&r.busca<20,[r.lista,r.busca]);assert.deepStrictEqual(r.vistas,[[1,1],[1,1]]);assert.deepStrictEqual(r.gases,[6,6,0]);assert.strictEqual(r.letreros,'ECAAEE');for(const[n,l,p1,p2,ia,ic,ea,ec,horario]of r.sinc){assert.strictEqual(l,n%2?1:-1);assert(p1&&p2&&horario,'PMS o giro '+n);[[ia,344],[ic,595],[ea,132],[ec,375]].forEach(([x,y])=>assert(Math.abs(x-y)<=8,`válvula del ${n}: ${x} y no ${y}`))}
-  assert.deepStrictEqual([r.hp.filter((_,i)=>i!==4&&i!==6),r.sinpieza],[[21,0,222,1,16,0,222],[]]);assert(r.hp[4]>228&&r.hp[4]<240&&r.hp[6]>400&&r.hp[6]<520,r.hp);assert.deepStrictEqual(r.juego,[14,0,222,0,222,'91']);
+  assert.deepStrictEqual([r.hp.filter((_,i)=>i!==4&&i!==6),r.sinpieza],[[25,0,222,1,19,0,222],[]]);assert(r.hp[4]>228&&r.hp[4]<240&&r.hp[6]>400&&r.hp[6]<520,r.hp);assert.deepStrictEqual(r.juego,[17,0,222,0,222,'91']);
   assert.deepStrictEqual([r.tune,r.sinver,r.medidas,r.ancho],[[7,0,7,7,6,0],[],14,true]);
   assert.deepStrictEqual(r.cambio,[]);assert(Math.abs(r.alza[0]-8.94)<.1&&r.alza[1]>r.alza[0]+.7,r.alza);
   assert.deepStrictEqual([r.sueltas,r.cables],[[],24]);assert.deepStrictEqual([r.onda,r.salto],[[true,false,false,true],[true,false,true,false]]);
