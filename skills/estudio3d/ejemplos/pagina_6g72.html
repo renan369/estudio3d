@@ -393,7 +393,7 @@ function catalogo(){orden=todas.filter(([,p])=>!MITAD(p.n)).map(([o,p])=>({o,p,t
 function ficha(x){sola=x;$('lista').hidden=$('busca').hidden=!!x;$('ficha').hidden=!x;if(!x)return;
  const otra=todas.find(([,p])=>p.n&&MITAD(p.n)===x.p.n),caja=new T.Box3();for(const p of otra?[x.p,otra[1]]:[x.p]){const m=new T.Vector3(...p.min);caja.expandByPoint(m).expandByPoint(m.clone().add(new T.Vector3(...p.paso).multiplyScalar(65535)))}const mm=caja.getSize(new T.Vector3()).toArray().map(Math.round);$('nombre').textContent=x.t;$('medidas').textContent=`${mm.join(' × ')} mm en el modelo${x.o.pos.length>1?`; el motor lleva ${x.o.pos.length}`:''}`;$('dentro').setAttribute('aria-pressed',!!x.sitio)}
 const esfera=x=>x.o.bola1.clone().applyMatrix4(x.o.suelta[x.i]());
-function aisla(x){x.sitio=false;if(modo!=='piezas'){const y=x;cambia('piezas');x=y}ficha(x);viste();const b=esfera(x);mira(b.center,b.radius*1.02,new T.Vector3(-1,b.center.y<-60?-1:.8,b.center.z<0?.25:.65))}
+function aisla(x){x.sitio=false;if(modo!=='piezas'){const y=x;cambia('piezas');x=y}ficha(x);viste();const b=esfera(x).clone(),h=todas.find(([,p])=>p.n&&MITAD(p.n)===x.p.n);if(h)b.union(esfera({...x,o:h[0],p:h[1]}));mira(b.center,b.radius*1.02,new T.Vector3(-1,b.center.y<-60?-1:.8,b.center.z<0?.25:.65))}
 function salta_(d){const n=orden.length,i=orden.findIndex(x=>x.o===sola.o);aisla(orden[(i+d+n)%n])}
 const enteras=()=>mira(new T.Vector3(20,0,110),520,new T.Vector3(-1330,1080,880));
 $('busca').addEventListener('input',catalogo);$('lista').addEventListener('click',e=>{const b=e.target.closest('button');if(b)aisla(orden[b.dataset.i])});

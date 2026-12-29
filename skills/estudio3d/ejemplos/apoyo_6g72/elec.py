@@ -25,8 +25,8 @@ soporte_direccion|Soporte de la bomba de dirección|A|#3c3f43
 polea_tensora_direccion|Polea tensora de la dirección|A|#3a3835
 arranque|Motor de arranque|A|#3a3c3f
 bornes_arranque|Bornes del arranque|C|#b87333
-pinon_arranque|Piñón del arranque, 9 dientes|A|#c9c6be
-placa_arranque|Placa que sujeta el arranque|A|#5a5e63
+pinon_arranque|Piñón del arranque, 8 dientes|A|#c9c6be
+placa_arranque|Placa trasera del motor|A|#5a5e63
 sensor_ciguenal|Sensor de posición del cigüeñal|P|#c2571a
 sensor_leva|Sensor de posición de la leva|P|#c2571a
 aspa_leva|Aspa que lee el sensor de leva|A|#c9c6be

@@ -29,7 +29,7 @@ X = -F                                     # cara delantera del bloque
 RUEDA = (PLANO - 16.8, PLANO + 16.8)       # ancho de las ruedas lisas
 ORUGA = (92.0, 72.0)                       # tornillo de arriba del tensor hidráulico, en la caja de la bomba (11E-60)
 CARTER_FRENTE = [(-210.5, 83.0), (-210.5, -72.0)]   # x, y de los dos tornillos del cárter que van en la caja
-FILTRO = (-233.0, 136.0)                   # x, y del eje del filtro: del lado del compresor, como en 11E-102 y las fotos del motor de frente
+FILTRO = (-230.0, 136.0)                   # x, y del eje del filtro: del lado del compresor, como en 11E-102 y las fotos del motor de frente
 CARA_FILTRO, TRES = -214.0, [(109, 53), (151, 61), (157, 4)]   # cara donde apoya su soporte y sus tornillos (foto)
 PLACA_FILTRO = [(104, 58), (142, 71), (159, 69), (168, 3), (158, -7), (106, 7)]
 SENSOR_CIG = [(63.0, -1.2), (55.6, 29.7)]    # tornillos del sensor del cigüeñal, medidos en la lámina D de 13A-61
@@ -343,7 +343,11 @@ def bomba_aceite():
     corte += [hacia_x(cil(rr, 14), 1).translate((CARA_FILTRO - 1, *p)) for *p, rr in ((133, 27, 7), (132, 52, 7))]
     corte += [hacia_x(cil(7, 14), 1).translate((CARA_FILTRO - 1, 141, 27)), rosca(18, 1.5, 24).rotate((180, 0, 0)).translate((-207, 58, -34))]
     corte.append(cil(13.6, 30, n=64).translate((-207, 58, -64)))         # asiento del tapón de alivio
-    tapa = extruye(mf.CrossSection.circle(50, 160), X - 5.25, X - 0.05) - barra(24, -230, 0)
+    # tapa con cinco orejas y tornillos M5 embutidos (11E-102 enseña el contorno con orejas; cuántas y dónde, estimado)
+    orejas = [(50.5 * math.cos(math.radians(a)), 50.5 * math.sin(math.radians(a))) for a in (10, 85, 165, 262, 325)]
+    corte += [barra(6.3, X - 5.3, X + 1, *p, 40) + barra(2.55, X - 15, X, *p, 24) for p in orejas]
+    tapa = une([extruye(mf.CrossSection.circle(50, 160), X - 5.25, X - 0.05)] + [barra(6.2, X - 5.25, X - 0.05, *p, 40) for p in orejas]) - barra(24, -230, 0)
+    tapa -= une([barra(2.7, X - 9, X + 1, *p, 24) + barra(4.6, X - 3, X + 1, *p, 32) for p in orejas]) + barra(33, X - 1.05, X + 1) - barra(28, X - 2, X + 2)
     corte += [rosca(6, 1, 9).rotate((180, 0, 0)).translate((x, y, FALDON)) for x, y in CARTER_FRENTE]
     caja = mecaniza(m, corte)
     # el interior va con el cigüeñal; el exterior, a 8/9 de su giro
@@ -357,7 +361,7 @@ def bomba_aceite():
     disco = extruye(disco - planos_eje(0.03), -213.95, -212.45).rotate((g, 0, 0))
     perfil = [(22.55, -211), (24, -208.5), (25.5, -209), (25.5, -212.2), (30.98, -212.3), (30.98, -204.6), (28.5, -204.6), (28.5, -210.4), (26.8, -210.4), (26.8, -206.6), (23.6, -206.6)]
     reten = hacia_x(seccion([(r, x + 212.4) for r, x in perfil]).revolve(160), 1).translate((-212.4, 0, 0))
-    tornillos = [tornillo(8, *p, -200.4, 12) for p in USA_CAJA]
+    tornillos = [tornillo(8, *p, -200.4, 12) for p in USA_CAJA] + [barra(2.5, X - 14, X - 2.9, *p, 24) + barra(4.5, X - 2.95, X - 0.3, *p, 32) - mf.Manifold.extrude(mf.CrossSection.square((5, 1), True) + mf.CrossSection.square((1, 5), True), 2).rotate((0, 90, 0)).translate((X - 1.8, *p)) for p in orejas]
     return {"caja_bomba_aceite": caja, "tapa_bomba_aceite": (tapa, set()), "rotor_interior": (ri, set()), "rotor_exterior": (re, set()),
             "reten_delantero": (reten, set()), "casquillo_ciguenal": (casquillo, set()), "disco_sensor": (disco, set()),
             "tapon_alivio": (cil(13, 2.4, n=64).translate((-207, 58, -36.5)) + mf.Manifold.extrude(mf.CrossSection.circle(22 / math.sqrt(3), 6), 11).translate((-207, 58, -47.4)) + perno(18, 1.5, 24, 0.05, -18).rotate((180, 0, 0)).translate((-207, 58, -34.05)), set())}, tornillos
@@ -374,7 +378,7 @@ def filtro():
     def f(x, y, z):
         d = dprisma(dpoligono(y, z, PLACA_FILTRO), x, x0 - 12, x0 + 6, 2)
         d = suave(d, dcaja((x, y, z), (x0 - 16, 144, 26), (14, 22, 22), 8), 8)
-        d = suave(d, dprisma(np.hypot(x - xf, y - yf) - 33, z, BASE, BASE + 12, 2), 8)
+        d = suave(d, dprisma(np.hypot(x - xf, y - yf) - 37, z, BASE, BASE + 12, 2), 8)
         d = suave(d, dprisma(np.hypot(x - xf, y - yf) - 17, z, BASE, BASE + 24, 5), 8)
         d = suave(d, dtubo((x, y, z), np.array([(x0 - 17, 146, 36, 14), (xf, yf, BASE + 20, 15)])), 8)               # brazo macizo hasta el plato (fotos)
         for t in (0, 60, 120):
@@ -384,10 +388,12 @@ def filtro():
     corte = [mf.Manifold.cube((40, 200, 200)).translate((x0 - 0.05, 40, -60)), mf.Manifold.cube((120, 130, 20)).translate((-300, 80, BASE - 20))]
     corte += [barra(4.4, -300, 0, *p, 32) for p in TRES] + [barra(9.8, -300, x0 - 12, *p, 48) for p in TRES] + [rosca(20, 1.5, 16).rotate((180, 0, 0)).translate((xf, yf, BASE))]
     soporte = mecaniza(m, corte)
-    # cartucho de chapa con sus acanaladuras para la llave
-    perfil = [(0, -83), (26, -83), (31.5, -80.5), (34, -76), (34, -2), (32.5, 1.0), (28, 1.9), (24, 1.9), (24, -0.5), (0, -0.5)]      # 68 x 85, de catálogo
+    # cartucho MD136466: 82 en el reborde y 80 de largo (las tiendas dan de 82 a 86 y de 65 a 82); caras de la llave en el fondo (foto con su soporte)
+    perfil = [(0, -78), (26, -78), (34, -77), (38, -74), (40, -69), (40, -3), (41, -2.5), (41, 1.2), (39.5, 1.9), (35, 1.9), (35, -0.5), (0, -0.5)]
     lata = seccion(perfil).revolve(144)
-    lata -= une([cil(2.2, 16, n=12).translate((35.4, 0, -84)).rotate((0, 0, 24 * i)) for i in range(15)])
+    lata -= une([mf.Manifold.cube((4, 12, 24), True).translate((40.9, 0, -67)).rotate((0, 0, 360 / 14 * i)) for i in range(14)])
+    lata += seccion([(28.5, 1.8), (32.5, 1.8), (32.5, 2.0), (28.5, 2.0)]).revolve(96) + seccion([(28.5, -0.6), (32.5, -0.6), (32.5, 1.9), (28.5, 1.9)]).revolve(96)
+    lata -= une([cil(2.6, 4, n=20).translate((18, 0, -2.4)).rotate((0, 0, 45 * i)) for i in range(8)])
     lata = (lata + cil(9, 1.2, n=48).translate((0, 0, -0.6)) + perno(20, 1.5, 16, 1.6, -11).rotate((180, 0, 0)).translate((0, 0, 2))).translate((xf, yf, BASE - 2))
     # interruptor de presión de aceite, encima del brazo
     sonda = (cil(12, 9, n=6) + cil(11, 9, n=48).translate((0, 0, 9)) + cil(6, 10, n=32).translate((0, 0, 18)) + cil(1.6, 9, n=16).translate((0, 0, 28)) + cil(4.8, 8.1, n=32).translate((0, 0, -8))).translate((x0 - 17, 128, 48.1))
@@ -449,7 +455,7 @@ ALUMINIO, FUNDIDO = ("acero", "#b4b2ad", 0.4), ("mate", "#a3a29e", 0.5)
 MATERIAL = {"sellos_rodillo": ("goma", "#a8321f", 0.5), "sonda_aceite": ("acero", "#a5946a", 0.4), "correa": ("goma", "#1b1a19", 0.7), "rueda_tensor": ("acero", "#9b9993", 0.3), "excentrica": ("acero", "#6d6a65", 0.35), "rueda_guia": ("acero", "#9b9993", 0.3), "vastago_tensor": ("acero", "#d0cfca", 0.2),
             "rodete_bomba": ("acero", "#8b8983", 0.35), "junta_bomba_agua": ("mate", "#3f4a45", 0.7), "tapa_bomba_agua": ALUMINIO, "tapa_bomba_aceite": ALUMINIO, "rotor_interior": ("acero", "#7a7670", 0.35),
             "rotor_exterior": ("acero", "#6a6761", 0.35), "reten_delantero": ("goma", "#2a1d17", 0.6), "casquillo_ciguenal": ("acero", "#c4c2bc", 0.25), "disco_sensor": ("acero", "#a9a69f", 0.35),
-            "filtro_aceite": ("mate", "#e4e2dc", 0.35), "polea_exterior": ("acero", "#3a3835", 0.45), "tapon_alivio": ("acero", "#a08a52", 0.4), "goma_polea": ("goma", "#151413", 0.75), "tornillo_ciguenal": ("acero", "#77746e", 0.35), "tornillos_frente": ("acero", "#8d8a83", 0.35)}
+            "filtro_aceite": ("mate", "#25282d", 0.35), "polea_exterior": ("acero", "#3a3835", 0.45), "tapon_alivio": ("acero", "#a08a52", 0.4), "goma_polea": ("goma", "#151413", 0.75), "tornillo_ciguenal": ("acero", "#77746e", 0.35), "tornillos_frente": ("acero", "#8d8a83", 0.35)}
 for _n in ("brazo_tensor", "tensor_hidraulico", "soporte_guia", "bomba_agua", "caja_bomba_aceite", "soporte_filtro"):
     MATERIAL.update({_n: ALUMINIO, _n + "*": FUNDIDO})
 

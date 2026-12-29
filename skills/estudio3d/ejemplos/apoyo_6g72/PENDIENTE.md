@@ -259,3 +259,15 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Arranque de reducción como la foto de https://www.stealth316.com/2-starter.htm (de un turbo, misma familia): tapa y caja de aluminio (`caja_arranque`, pieza nueva), cuerpo, nariz con ventana, solenoide al costado, dos bornes, patilla y cable. Piñón de 8 dientes y 28,2 de diámetro (Lester 17131, 1,2 kW, varias tiendas), antes 9. Largos, por la foto. Un anuncio da 98 entre tornillos y 72,9 de centrador; se deja 115 y el centrador va a 72,8.
 - Sin fuente con medidas: termostato (plato, puente, cápsula, resorte y purga), sensor de leva y sensor de golpeteo. Forma corriente, estimada.
 - Sincronización comprobada en `prueba_pagina_6g72.js`: 1-2-3-4-5-6 cada 120 grados, impares en la bancada de la pared y pares en la del radiador, admisión 16 APMS a 55 DPMI, escape 48 APMI a 15 DPMS (manual 11E-13 y https://www.stealth316.com/2-timing.htm), cigüeñal horario visto desde las correas. La chispa se dibuja unos 15 grados antes de arriba.
+
+## Vigésima cuarta tanda: contraste con el corte del manual y fotos nuevas
+
+- El corte 11E-7 puesto encima del modelo (escala por los cuatro centros de leva, error menor de 1 mm): tapas, admisión, bloque, cárter, escapes y varilla calcan. El dibujo da 542 de ancho y 573 de alto; los 584 x 610 del foro no encajan. Cerrada la duda del alto de las tapas: no se tocan.
+- El arranque estaba en el lado contrario. Va en +y, el del radiador (11E-7, foto de la placa trasera del usuario y dueños en 3SI). Tornillos a 95,6, no a 115. Tapa, solenoide y bornes, medidos en el corte.
+- Placa trasera completa (`placa_arranque`), calcada de la foto y llevada a mm con los agujeros del bloque (error de 1 a 7 mm). Grueso de 2, estimado. Sus dos tornillos no llevan rosca en el bloque.
+- La tercera pata del banco pasa a -y, a dos roscas que ya tenía el bloque.
+- Alternador rehecho con fotos de https://3swarehouse.com/product/dohc-alternator-mitsubishi-3000gt-and-dodge-stealth/ y https://www.stealth316.com/2-alternator.htm: ventanas, orejas a 125 grados, tapa trasera, enchufe, borne; bobinado aparte (`cobre_alternador`). Tamaño, el de catálogo de antes; el resto, a ojo sobre las fotos.
+- Filtro MD136466: 82 x 80 (antes 68 x 85). Las tiendas dan de 82 a 86 de ancho y de 65 a 82 de largo.
+- Tapa de la bomba de aceite con cinco orejas (11E-102 enseña el contorno); número y sitio, estimados.
+- Termostato de Aisin THM-010: derivación de 24 y alto de 46, según la búsqueda; sin contrastar, no se usa.
+- Del 11E-102 faltan: tirantes de la caja de cambios (1 y 2), tirante del soporte del filtro (7), émbolo y muelle de alivio (16 y 17).

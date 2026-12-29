@@ -32,7 +32,7 @@ for n in XC:
     for c,a,b in COL: sal.append({"change":f"piston_{n}","when":f"lit * (f{n} >= {a}) * (f{n} < {b})","color":c})
     sal.append({"change":f"fuego_{n}","opacity":f"0.9 * marchando * (f{n} < 70)"})
 marca=lambda t,p,txt,w:{"mark":t,"at":p,"text":txt,"when":w}
-sal+=[marca("Motor de arranque",["arranque","60 mm","-139 mm","-62 mm"],"su piñón empuja el volante","arrancando"),
+sal+=[marca("Motor de arranque",["arranque","60 mm","134 mm","-71 mm"],"su piñón empuja el volante","arrancando"),
  marca("Motor",["tapa_valvulas","-20 mm","180 mm","330 mm"],"ENCENDIDO","marchando"),
  marca("Pistón 1",["piston_1",0,0,"30 mm"],"rojo: explosión · gris: escape · azul: admisión · amarillo: compresión","marchando")]
 abre=lambda o,t,b:[{"t":t,"for":"0.5 s","change":v,"opacity":o if v in('bloque','culata','culata_2') else o*.3 if o<1 else 1,**({"button":b} if i==0 else {})} for i,v in enumerate(VER)]
