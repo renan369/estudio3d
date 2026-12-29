@@ -4,6 +4,7 @@ Medidas en mm. x hacia atrás desde el agujero del travesaño de suspensión (pu
 z desde la línea de referencia. Cotas y contornos: «1991 Stealth Body Repair Manual» (3sx.com), láminas 2-32 a 2-38 (2WD) y
 piezas 1-4 a 1-21, y puntos de soldadura 3-45 a 3-85; el Stealth comparte plataforma. Lo que el manual no acota se leyó de los dibujos (±15 mm) o es estimado:
 curvatura de los paneles, profundidad del hueco de la rueda, nervios, y espesor de chapa (1,2 en todo).
+El piso delantero sigue las secciones 1-9 y 1-19 y la planta 4-94 (sin cotas: la escala sale de los puntos de control y del alto del estribo).
 El frente (barra y cubos de faro fijo, 1994 en adelante) sigue fotos de cortes reales, sin cota: su contorno es el del manual de 1991.
 
     ~/.venv3d/bin/python chasis_3000gt.py SALIDA            # .blend, .glb y carpeta para 3D Builds; siempre comprueba las cotas
@@ -18,7 +19,7 @@ from mathutils.geometry import delaunay_2d_cdt
 
 G = 1.2
 # Espesores en mm por comienzo del nombre. Los pilares centrales salen del ejemplo de la 9-129; el resto son valores típicos, no medidos. Lo que no está aquí lleva G
-GROSOR = {"Piso": .8, "Estribo exterior": 1, "Estribo interior": 1.2, "Refuerzo del estribo": 1.6, "Larguero delantero": 1.8, "Larguero trasero": 1.8, "Larguero bajo el piso": 1.8,
+GROSOR = {"Piso": .8, "Panel del salpicadero": 1.6, "Estribo exterior": 1, "Estribo interior": 1.2, "Refuerzo del estribo": 1.6, "Larguero delantero": 1.8, "Larguero trasero": 1.8, "Larguero bajo el piso": 1.8,
           "Torre delantera": 2, "Torre trasera": 2, "Asiento de la torre": 2, "Falda de la torre": 1.6, "Parche de la torre": 2, "Pilar central exterior": 1.4, "Pilar central interior": 1.5}
 CUERDA = .5   # mm que puede separarse la malla de la superficie exacta
 PIEZAS = {}   # nombre -> (vértices, triángulos, grupo)
@@ -294,59 +295,82 @@ def z_piso(x):
     return I(x, [80, 400, 1220, 1400], [48, 38, 26, 40])
 
 
+# ancho de la base y de la cima del túnel, medidos en la planta de la lámina 4-94 y la sección 1
+TUNEL_X, TUNEL_BASE, TUNEL_CIMA = [60, 200, 400, 810, 950, 1400], [250, 215, 235, 240, 212, 205], [120, 105, 128, 130, 97, 110]
+
+
 def tunel(x, y):
     x, y = np.asarray(x, float), np.abs(y)
     alto = S(x, [60, 250, 1000, 1400], [215, 190, 165, 175])
-    base, cima = S(x, [60, 200, 400, 1400], [250, 200, 185, 205]), S(x, [60, 200, 400, 1400], [120, 105, 95, 110])
+    base, cima = S(x, TUNEL_X, TUNEL_BASE), S(x, TUNEL_X, TUNEL_CIMA)
     t = np.clip((base - y) / (base - cima), 0, 1)
     return alto * t * t * (3 - 2 * t)
 
 
+def fondo(x, y):
+    """Piso delantero sin embutir: canal para los tubos junto al túnel y subida hacia el estribo (láminas 1-19 y 4-94)."""
+    canal = I(np.abs(y), [305, 320, 385, 405, 645, 665], [0, 21, 21, 0, 18, 33])
+    return z_piso(x) + tunel(x, y) + canal * I(x, [84, 170, 1330, 1385], [0, 1, 1, 0])
+
+
 def piso():
-    f = lambda x, y: np.c_[x, y, z_piso(x) + tunel(x, y)]
+    f = lambda x, y: np.c_[x, y, fondo(x, y)]
     xs = np.linspace(95, 1383, 24)
-    orilla = lambda e: [[(x, s * (I(x, [60, 200, 400, 1400], e))) for x in xs] for s in (1, -1)]
-    base, cima = [250, 200, 185, 205], [120, 105, 95, 110]
-    medio = [(a + b) / 2 for a, b in zip(base, cima)]
-    cuarto = [a * .75 + b * .25 for a, b in zip(base, cima)]
-    tres = [a * .25 + b * .75 for a, b in zip(base, cima)]
-    lin = sum([orilla(e) for e in (base, cuarto, medio, tres, cima)], [])
-    ondas = [*range(235, 545, 52), *range(755, 1330, 52)]
-    panel("Piso delantero", sim([(-46, 0), (-46, 118), (-27, 150), (34, 185), (74, 220), (84, 250), (84, 560), (86, 726), (1385, 726), (1385, 0)]), f,
-          agujeros=ambos([circ(960, 560, 16), circ(960, 300, 16), circ(1290, 600, 14)]) + [rr(640, 0, 150, 110, 30)],
-          nervios=[(rr(x, 0, 24, 262 + 20 * (x > 700), 11), -5, 6) for x in ondas] + [(s, 7) for s in ambos(
-              [circ(440, 610, 22)] + [surco([(150, s), (690, s)], 9) for s in (372, 518)] + [rr(890, 340, 26, 170), rr(890, 600, 26, 170), rr(1290, 340, 26, 160), rr(1240, 470, 24, 150), rr(1000, 455, 130, 24)])],
+    orilla = lambda e: [[(x, s * float(S(x, TUNEL_X, e))) for x in xs] for s in (1, -1)]
+    mezcla = lambda k: [a * k + b * (1 - k) for a, b in zip(TUNEL_BASE, TUNEL_CIMA)]
+    lin = sum([orilla(mezcla(k)) for k in (1, .75, .5, .25, 0)], []) + [[(95, s * y), (1383, s * y)] for y in (305, 320, 385, 405, 645, 665) for s in (1, -1)]
+    # tapones y hueco del freno de mano en su sitio de la planta de la lámina 4-94; los relieves, del despiece 1-19 (sitio estimado)
+    panel("Piso delantero", sim([(-46, 0), (-46, 118), (-27, 150), (34, 185), (74, 220), (84, 250), (84, 560), (86, 711), (1385, 711), (1385, 0)]), f,
+          agujeros=ambos([circ(554, 545, 20), circ(1274, 480, 20), circ(1274, 258, 20)]) + [rr(1133, 0, 88, 114, 12)],
+          nervios=[(circ(x, y, 14), -4, 5) for x in (215, 300, 385, 900, 985, 1260, 1340) for y in (-52, 52)]
+          + [(circ(x, y, 14), -4, 5) for x, y in ((560, -60), (560, 0), (560, 60), (605, -30), (605, 30), (650, -60), (650, 0), (650, 60))]
+          + [(s, 6) for s in ambos([circ(300, 590, 20), rr(1000, 545, 150, 24), rr(1060, 610, 150, 24)])],
           lineas=lin, paso=70)
-    # doble piso: la chapa de arriba, con sus embuticiones redondas
-    cont = [(185, 235), (185, 640), (240, 700), (690, 700), (690, 235)]
-    pozos = [(circ(235 + 75 * i, 285 + 78 * j, 17), -7, 7) for i in range(6) for j in range(6) if not (i == 0 and j == 5)]
-    panel("Piso superior", cont, lambda x, y: np.c_[x, y, z_piso(x) + 44 + 16 * np.clip((280 - y) / 50, 0, 1)], nervios=pozos,
-          espejo=True, paso=75)
-    tapa = lambda x, y: np.c_[x, y, z_piso(x) + tunel(x, y) + 5]
-    panel("Refuerzo del túnel", sim([(130, 0), (130, 125), (260, 140), (1010, 135), (1010, 0)]), tapa,
-          agujeros=[rr(640, 0, 130, 90, 25), circ(500, 0, 3.3)],
-          nervios=[(s, 6, 6) for s in [rr(x, 0, 24, 130) for x in (200, 270, 340, 430, 790, 860, 930)]]
-          + [(s, -5, 5) for s in ambos([circ(520 + 60 * i, 78, 13) for i in range(5)])],
-          lineas=[[(x, s * I(x, [60, 200, 400, 1400], e)) for x in np.linspace(130, 1010, 16)] for e in (cima, tres) for s in (1, -1)])
-    omega = lambda x, y, z, a, h: [(x - a / 2 - 18, y, z + 1), (x - a / 2, y, z + 1), (x - a / 2 + 10, y, z + h), (x + a / 2 - 10, y, z + h),
-                                   (x + a / 2, y, z + 1), (x + a / 2 + 18, y, z + 1)]
-    fin = lambda x: z_piso(x) + 3
-    perfil("Travesaño del asiento delantero", [omega(745, y, fin(745) + float(tunel(745, y)), 74, h) for y, h in
-           ((135, 40), (175, 58), (215, 78), (420, 78), (690, 88), (724, 110))], suave=False, espejo=True,
+    tapa = lambda x, y: np.c_[x, y, fondo(x, y) + 5 - 3.8 * np.clip((np.abs(y) - S(x, TUNEL_X, TUNEL_BASE) + 12) / 14, 0, 1)]
+    ancho = lambda x: float(S(x, TUNEL_X, TUNEL_BASE)) + 18
+    # refuerzo del túnel: lo cubre entero y muere sobre el piso; dos barras a lo ancho y hoyos redondos donde toca al piso
+    panel("Refuerzo del túnel", sim([(130, 0)] + [(x, ancho(x)) for x in np.linspace(130, 1335, 20)] + [(1335, 0)]), tapa,
+          agujeros=[circ(500, 0, 3.3), rr(955, 0, 26, 46, 10)],
+          nervios=[(rr(x, 0, 28, 200), 7, 7) for x in (530, 685)] + [(circ(x, y, 13), -3.5, 5) for x in (170, 255, 340, 425, 608, 750) for y in (-62, 62)]
+          + [(circ(1290, y, 13), -3.5, 5) for y in (-52, 52)] + [(rr(395, 0, 70, 54, 12), 5)]
+          + [(s, 5) for s in ambos([rr(x, 212, 22, 34) for x in (330, 420, 510, 600)])],
+          lineas=[l for k in (1, .75, .5, .25, 0) for l in [[(x, s * float(S(x, TUNEL_X, mezcla(k)))) for x in np.linspace(130, 1335, 20)] for s in (1, -1)]])
+    # soporte del freno de mano, sobre el refuerzo (tamaño estimado)
+    zc = float(tapa(np.array([1085.]), np.array([0.]))[0, 2]) + 1.4
+    perfil("Soporte del freno de mano", [[(x, y, zc + z) for y, z in ((-66, 0), (-46, 0), (-38, 38), (38, 38), (46, 0), (66, 0))] for x in (1045, 1125)], r=5, grupo="refuerzo", paso=30,
+           agujeros=[(1067, 0, zc + 38, 6), (1103, 0, zc + 38, 6)])
+    # doble piso: baja sobre el túnel, escalón, llano y unión con el piso contra el estribo (secciones de las láminas 1-19 y 4-94)
+    cont = [(189, 160), (189, 600), (309, 700), (374, 711), (690, 711), (690, 160)]
+    alto = lambda y: I(y, [206, 262, 645, 684, 711], [97, 75, 75, 34.4, 34.4])
+    sobre = lambda x, y: np.c_[x, y, np.maximum(z_piso(x) + alto(y), tapa(x, y)[:, 2] + 1.4)]
+    fila = np.linspace(262, 656, 7)
+    panel("Piso superior", cont, sobre, agujeros=[circ(540, 560, 24)], espejo=True, paso=75, lineas=[[(192, y), (688, y)] for y in (206, 262)] + [[(330, y), (688, y)] for y in (645, 684)],
+          nervios=[(circ(x, 458, 17), -7, 7) for x in fila] + [(circ(x, 290, 15), -6, 6) for x in (235, 320, 405, 490, 575)]
+          + [(rr(x, 358, 22, 110), 6) for x in (278, 363, 448, 533, 618)] + [(rr(x, 560, 22, 110, None, .6), 6) for x in (340, 420, 630)])
+    omega = lambda x, y, z, a, h: [(x + d, y, float(fondo(x + d, y)) + z) for d in (-a / 2 - 18, -a / 2)] + [(x - a / 2 + 10, y, h), (x + a / 2 - 10, y, h)] + [
+        (x + d, y, float(fondo(x + d, y)) + z) for d in (a / 2, a / 2 + 18)]
+    QUIEBRES = 305, 320, 385, 405, 645, 665   # donde el piso cambia de pendiente
+    base = lambda y: 8 if y < 270 else 2
+    alma = lambda x, y, h: float(z_piso(x) + tunel(x, y)) + h
+    # sitio de los dos travesaños: planta de la lámina 4-94
+    perfil("Travesaño del asiento delantero", [omega(750, y, base(y), 74, alma(750, y, float(I(y, [135, 175, 215, 262, 420, 645, 709], [46, 60, 74, 81, 81, 88, 110])))) for y in
+           (135, 175, 215, 262, *QUIEBRES, 709)], suave=False, espejo=True,
            agujeros=[circ(330, 74, 9), circ(480, 74, 9)], paso=70)
-    tope = lambda y: fin(1100 if y < 350 else 1170) + (70 if y < 350 else 72)
-    perfil("Travesaño del asiento trasero", [omega(x, y, fin(x) + float(tunel(x, y)), 74, h) for x, y, h in
-           ((1100, 135, 35), (1100, 180, 55), (1100, 300, 70), (1170, 400, 72), (1170, 640, 72), (1170, 724, 100))], suave=False,
-           espejo=True, agujeros=[(1100, 300, tope(300), 6), (1170, 560, tope(560), 6)], paso=70)
-    for nom, x, y in (("interior", 1100, 300), ("exterior", 1170, 560)):
-        panel(f"Placa de tuerca del asiento {nom}", rr(x, y, 50, 64, 8)(), lambda x, y, z=tope(y) - 2.6: np.c_[x, y, 0 * x + z], agujeros=[circ(x, y, 6)], espejo=True, grupo="refuerzo", paso=30)
-    # arco bajo el túnel y refuerzo de la palanca (lámina 1-19)
+    TRAS = (1151, 135, 42), (1151, 180, 56), (1151, 215, 66), (1151, 280, 73), (1109, 352, 75), (1109, 645, 78), (1109, 709, 103)
+    tx, ty, th = zip(*TRAS)
+    tope = lambda x, y: alma(x, y, float(I(y, ty, th)))
+    perfil("Travesaño del asiento trasero", [omega(I(y, ty, tx), y, base(y), 74, tope(I(y, ty, tx), y)) for y in sorted({*ty, *QUIEBRES})], suave=False,
+           espejo=True, agujeros=[(1151, 262, tope(1151, 262), 6), (1109, 560, tope(1109, 560), 6)], paso=70)
+    for nom, x, y in (("interior", 1151, 262), ("exterior", 1109, 560)):
+        panel(f"Placa de tuerca del asiento {nom}", rr(x, y, 50, 34 if y < 300 else 64, 8)(), lambda u, v, z=tope(x, y) - 2.6: np.c_[u, v, 0 * u + z], agujeros=[circ(x, y, 6)], espejo=True, grupo="refuerzo", paso=30)
+    # arco bajo el túnel y refuerzo de la palanca, entre el piso y el refuerzo del túnel (lámina 1-19)
     arco = lambda y, x, h: (x, y, float(z_piso(x) + tunel(x, y)) - h)
     perfil("Travesaño del túnel", [[arco(y, *q) for q in ((118, 4), (130, 4), (138, 24), (168, 24), (176, 4), (188, 4))] for y in np.linspace(-235, 235, 21)], r=5, grupo="estructura", paso=50)
-    panel("Refuerzo de la palanca", rr(640, 0, 220, 150, 30)(), lambda x, y: tapa(x, y) + (0, 0, 3), agujeros=[rr(640, 0, 130, 90, 25)] + [circ(640 + a, b, 5) for a in (-88, 88) for b in (-50, 50)],
-          nervios=[(rr(640 + a, 0, 18, 80), 5) for a in (-88, 88)], grupo="refuerzo", paso=35)
-    perfil("Larguero bajo el piso", [[(x, 383, z_piso(x) + 40), (x, 400, z_piso(x) + 40), (x, 408, z_piso(x) + 4), (x, 482, z_piso(x) + 4),
-           (x, 490, z_piso(x) + 40), (x, 507, z_piso(x) + 40)] for x in (140, 400, 685)], espejo=True, grupo="estructura")
+    X = [(-95, -80), (-60, -80), (-40, -45), (40, -45), (60, -80), (95, -80), (95, -50), (70, -25), (70, 25), (95, 50), (95, 80), (60, 80), (40, 45), (-40, 45), (-60, 80), (-95, 80), (-95, 50), (-70, 25), (-70, -25), (-95, -50)]
+    panel("Refuerzo de la palanca", [(608 + a, b) for a, b in X], lambda x, y: tapa(x, y) - (0, 0, 2.5), agujeros=[circ(608, 0, 12)] + [circ(608 + a, b, 5) for a in (-80, 80) for b in (-66, 66)],
+          grupo="refuerzo", paso=35)
+    larg = lambda x: [(x, y, z_piso(x) + 73) for y in (396, 418)] + [(x, y, float(fondo(x, y)) + 1.6) for y in (428, 488)] + [(x, y, z_piso(x) + 73) for y in (498, 520)]
+    perfil("Larguero bajo el piso", [larg(x) for x in (110, 170, 400, 686)], espejo=True, grupo="estructura", agujeros=[(x, 458, float(fondo(x, 458)) + 1.6, 18) for x in fila])
 
 
 # ---------- piso trasero ----------
@@ -372,7 +396,7 @@ def piso_trasero():
     panel("Refuerzo del cinturón trasero", rr(1512, 0, 70, 200, 12)(), sobre, grupo="refuerzo", paso=35, agujeros=[circ(1512, s * 70, 6) for s in (1, -1)], nervios=[(rr(1512, 0, 44, 90, 10), 5)])
     panel("Soporte del asiento partido", rr(2005, 0, 130, 62, 8)(), sobre, grupo="refuerzo", paso=30, nervios=[(rr(2005, y, 100, 16), 6) for y in (-14, 14)], agujeros=[circ(2061, 0, 4)])
     frente = lambda y, z: np.c_[np.full(len(y), 1387.), y, z]
-    b = [(-726, 42), (-205, 42), (-110, 214), (110, 214), (205, 42), (726, 42), (726, 243), (200, 243), (110, 296), (-110, 296), (-200, 243), (-726, 243)]
+    b = [(-726, 42)] + [(y, float(fondo(1385, y)) + 1.6) for y in np.linspace(-212, 212, 41)] + [(726, 42), (726, 243), (200, 243), (110, 296), (-110, 296), (-200, 243), (-726, 243)]
     panel("Travesaño del piso trasero", b, frente, agujeros=[circ(s * y, 150, 16) for s in (1, -1) for y in (300, 640)],
           nervios=[(rr(s * 470, 150, 230, 90, 20), 10, 10) for s in (1, -1)])
     panel("Refuerzo del amarre", rr(642, 150, 78, 62, 10)(), lambda y, z: frente(y, z) + (2.6, 0, 0), agujeros=[circ(640, 150, 10)], nervios=[(rr(642, 173, 50, 9), 3)], espejo=True, grupo="refuerzo", paso=25)
@@ -886,9 +910,9 @@ def salpicadero():
           (surco([(-163, 448), (-163, 356)], 12), 5), (rr(430, 150, 240, 34), 8), (rr(-430, 150, 240, 34), 8), (rr(430, 205, 240, 24), 7), (rr(-430, 205, 240, 24), 7)] + [(rr(s * y, 88, 13, 46), 5) for s in (1, -1) for y in (585, 615, 650, 685)]
     panel("Panel del salpicadero", c, f, ag, ne, lineas=[[(s * y, 52), (s * y, 566)] for s in (1, -1) for y in (540, 570, 600, 630)] + [np.r_[q, q[:1]] for a, b, p, w, r, _ in RELIEVES_S for q in (rr(a, b, 2 * p, 2 * w, r)(), rr(a, b, 2 * p - 12, 2 * w - 12, max(r - 6, 2))())], paso=50, grupo="frente")
     lim = lambda x, y, z: x if abs(y) < 160 else min(x, float(x_dash(y, z)) - 4)
-    U = lambda y, x, z: [(lim(q, y, z + h), y, z + h) for q, h in ((x - 70, 74), (x - 58, 62), (x - 40, 0), (x + 34, -22), (x + 62, -40))]
+    U = lambda y, x, z: [(lim(q, y, z + h), y, z + h) for q, h in ((float(x_dash(y, z + 94)) - 3, 94), (float(x_dash(y, z + 74)) - 3, 74), (x - 40, 0), (x + 34, -22), (x + 62, -40))]   # caja cerrada contra el panel (sección 31F0024 de la lámina 1-9)
     perfil("Travesaño del salpicadero", [U(y, x, z) for y, x, z in ((-380, 40, 88), (-300, 0, 142), (-235, -22, 175), (-150, -48, 214), (150, -48, 214), (235, -22, 175), (300, 0, 142), (380, 40, 88))], suave=False,
-           grupo="estructura", agujeros=[circ(380, 100, 14)], nervios=[(rr(400, 42, 230, 34, 10), -5)] + [(rr(400 + s * 235, 42, 60, 30, 8), 5) for s in (1, -1)])
+           grupo="estructura", agujeros=[circ(380, 122, 14)], nervios=[(rr(400, 60, 230, 34, 10), -5)] + [(rr(400 + s * 235, 60, 60, 30, 8), 5) for s in (1, -1)])
     k = np.radians(np.arange(0, 360, 30))
     for i, (x, y, z) in enumerate(((-25, 235, 170), (-8, 408, 112), (-330, 566, 272))):   # láminas 4-4 y 4-8; sitio y largo estimados
         perfil(f"perno {i}", [[(x + r * np.cos(a), y + r * np.sin(a), z + h) for a in k] for r, h in ((13, 0), (13, -5), (6, -5.5), (6, -58), (4.5, -61))], r=.01, cerrada=True, suave=False, espejo=True, grupo="refuerzo", paso=30)
@@ -953,16 +977,16 @@ def aro(nombre, tramos, grupo="lateral", por_dentro=(), abre=0, **k):
 
 
 def costados():
-    S0 = [(728, 254), (729, 238), (744, 222), (784, 204), (806, 176), (808, 140), (794, 98), (764, 70), (733, 58), (730, 34)]
+    S0 = [(728, 254), (729, 238), (742, 226), (780, 212), (785, 184), (808, 168), (803, 134), (786, 98), (762, 72), (733, 58), (730, 34)]   # escalón de las láminas 1-9, 1-19 y 4-94
     fuera = lambda x: I(x, [130, 400, 1400, 1745], [-16, 0, 18, 22])
     xs = [135, 300, 500, 900, 1300, 1500, 1670, 1740]
     baja = lambda x: float(I(x, [135, 300, 440, 1330, 1500, 1740], [-50, -30, 0, 0, -30, -50]))
     abre = lambda x, z: float(I(x, [470, 1280], [-4.5, 7])) if z > 220 else 0   # 1444 entre pestañas delante y 1472 detrás (lámina 2-38)
     sube = lambda x, z: float(I(x, [1670, 1740], [0, 36])) * float(np.clip((150 - z) / 90, 0, 1))   # la punta de atrás se recoge hacia el paso de rueda (láminas 4-6 y 4-7)
-    perfil("Estribo exterior", [[(x, y + (fuera(x) if y > 740 else abre(x, z)), z + sube(x, z) + (baja(x) if z > 150 else 0)) for y, z in S0] for x in xs], r=8, espejo=True, grupo="lateral", paso=80,
-           nervios=[(rr(780, 160, 1060, 22), -5)], agujeros=[circ(a, 205, 4) for a in (330, 820, 1280)])
+    perfil("Estribo exterior", [[(x, y + (fuera(x) if y > 740 else abre(x, z)), z + sube(x, z) + baja(x) * float(np.clip((z - 100) / 90, 0, 1))) for y, z in S0] for x in xs], r=8, espejo=True, grupo="lateral", paso=80,
+           agujeros=[circ(a, 205, 4) for a in (330, 820, 1280)])
     perfil("Estribo interior", [[(x, 725 + abre(x, 252), 252 + baja(x)), (x, 724 + abre(x, 236), 236 + baja(x)), (x, 712, 224 + baja(x)), (x, 712, 66 + sube(x, 66)), (x, 725, 52 + sube(x, 52)), (x, 726, 34 + sube(x, 34))] for x in xs], r=8, espejo=True,
-           grupo="estructura", paso=80, agujeros=[rr(300, 100, 70, 40, 12), rr(620, 100, 40, 40), rr(880, 100, 40, 40), rr(1250, 100, 70, 40, 12)])
+           grupo="estructura", paso=80, agujeros=[circ(a, 113, 13) for a in (345, 963, 1172)], nervios=[(rr(650, 113, 460, 104, 18), -5), (rr(1400, 113, 300, 104, 18), -5)])
     perfil("Refuerzo del estribo", [[(x, 734 + abre(x, 244), 244 + baja(x)), (x, 740, 214 + baja(x)), (x, 772, 150 + .6 * baja(x)), (x, 740, 76 + sube(x, 76)), (x, 733, 62 + sube(x, 62))] for x in [148] + xs[1:-1] + [1728]], r=8, espejo=True, grupo="estructura",
            paso=90, agujeros=[rr(a - 148, 104, b, 62, 14) for a, b in ((198, 60), (377, 150), (644, 84), (792, 84), (937, 84), (1083, 84), (1277, 76), (1400, 100), (1530, 100), (1660, 84))])
     tapa = [(712, 52), (733, 58), (762, 72), (782, 100), (790, 140), (786, 172), (764, 188), (730, 192), (712, 190)]
@@ -1349,9 +1373,9 @@ def selladores():
     dos = (1, -1)
     contorno = lambda pieza, k: (lambda c: c.mean(0) + (c - c.mean(0)) * k)(np.array(FORMAS[pieza][1], float))
     sella("salpicadero", "Panel del salpicadero", [(y, float(junta_torpedo(y)) - 8) for y in np.linspace(-700, 700, 40)], (-1, 0, 0))
-    media = [(-39, 112), (-20, 146), (40, 180), (80, 214), (91, 250), (91, 720)]
+    media = [(-39, 112), (-20, 146), (40, 180), (80, 214), (91, 250), (91, 705)]
     sella("piso", "Piso delantero", [(x, -y) for x, y in media[::-1]] + media, (0, 0, -1))
-    sella("piso", "Piso delantero", [(1376, -720), (1376, 720)], (0, 0, 1))
+    sella("piso", "Piso delantero", [(1376, -705), (1376, 705)], (0, 0, 1))
     for s in dos:
         sella("piso", "Piso del asiento trasero", [(x, s * (y - 9)) for x, y in zip(*YF) if x <= 2085], (0, 0, 1))
         sella("piso", "Piso del maletero", [(x, s * (y - 9)) for x, y in zip(*(YF_DER if s > 0 else YF)) if x > 2300], (0, 0, 1))

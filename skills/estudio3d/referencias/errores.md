@@ -54,3 +54,4 @@ Leer antes de cambiar los scripts o de medir una foto. Al arreglar un error, añ
 | Nervios más hondos de lo que una chapa aguanta | profundidad puesta a ojo | `panel` limita el alto a 0,27 del ancho (`_ancho`) |
 | La malla del chasis se separaba hasta 20 mm de la superficie calculada | rejilla de 60 mm en curvas y nervios que pedían más | `panel` parte las aristas que se separan más de `CUERDA` (0,5 mm). El punto nuevo no puede caer pegado a otro: salían triángulos sin altura y la malla se abría |
 | Cuatro chapas quedaron abiertas y el script terminó bien | `comprobar` solo lo imprimía | Ahora es un `assert`, y también revisa caras al revés |
+| El doble piso tenía 44 mm de hueco en vez de 75 y un travesaño flotaba a 50 mm del salpicadero | solo se comparaban vistas en perspectiva, que no enseñan huecos | Cortar el modelo por el mismo plano que las secciones del manual (láminas 1-9, 1-19 y 4-94) y ponerlos lado a lado |
