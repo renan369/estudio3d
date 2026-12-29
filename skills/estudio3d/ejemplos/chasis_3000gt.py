@@ -20,6 +20,7 @@ G = 1.2
 # Espesores en mm por comienzo del nombre. Los pilares centrales salen del ejemplo de la 9-129; el resto son valores típicos, no medidos. Lo que no está aquí lleva G
 GROSOR = {"Piso": .8, "Estribo exterior": 1, "Estribo interior": 1.2, "Refuerzo del estribo": 1.6, "Larguero delantero": 1.8, "Larguero trasero": 1.8, "Larguero bajo el piso": 1.8,
           "Torre delantera": 2, "Torre trasera": 2, "Asiento de la torre": 2, "Falda de la torre": 1.6, "Parche de la torre": 2, "Pilar central exterior": 1.4, "Pilar central interior": 1.5}
+CUERDA = .5   # mm que puede separarse la malla de la superficie exacta
 PIEZAS = {}   # nombre -> (vértices, triángulos, grupo)
 FORMAS = {}   # nombre -> (f, contorno, agujeros, lados), para poner después las soldaduras
 
@@ -139,16 +140,27 @@ def panel(nombre, contorno, f, agujeros=(), nervios=(), lineas=(), paso=60, g=G,
         pts.append(c)
         aristas += [(n + i, n + i + 1) for i in range(len(c) - 1)]
     pts = np.concatenate(pts + [malla])
-    v2, _, caras, *_ = delaunay_2d_cdt([Vector(p) for p in pts], aristas, [], 0, 1e-3)
-    uv = np.array([tuple(p) for p in v2])
-    T = np.array([c for c in caras if len(c) == 3])
-    c = uv[T].mean(1)
-    # solo lo de dentro del contorno y fuera de los agujeros
-    a, b = uv[T[:, 1]] - uv[T[:, 0]], uv[T[:, 2]] - uv[T[:, 0]]
-    ok = dentro(c, contorno) & (np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) > 1e-3)
-    for h in huecos:
-        ok &= ~dentro(c, h)
-    T = T[ok]
+    # la malla se refina hasta separarse de la superficie exacta menos de CUERDA, y deja aristas de 4 mm en los quiebres
+    for vuelta in range(8):
+        v2, _, caras, *_ = delaunay_2d_cdt([Vector(p) for p in pts], aristas, [], 0, 1e-3)
+        uv = np.array([tuple(p) for p in v2])
+        T = np.array([c for c in caras if len(c) == 3])
+        c = uv[T].mean(1)
+        # solo lo de dentro del contorno y fuera de los agujeros
+        a, b = uv[T[:, 1]] - uv[T[:, 0]], uv[T[:, 2]] - uv[T[:, 0]]
+        ok = dentro(c, contorno) & (np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) > 1e-6)
+        for h in huecos:
+            ok &= ~dentro(c, h)
+        T = T[ok]
+        A = np.unique(np.sort(np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]], 1), axis=0)
+        Q, medio = np.asarray(f(*uv.T), float), uv[A].mean(1)
+        lejos = np.linalg.norm(np.asarray(f(*medio.T), float) - Q[A].mean(1), axis=1) > CUERDA
+        lejos &= np.linalg.norm(Q[A[:, 0]] - Q[A[:, 1]], axis=1) > 4
+        if vuelta == 7 or not lejos.any():
+            break
+        for p in medio[lejos]:   # nunca pegado a otro punto: saldrían triángulos sin altura
+            if np.abs(pts - p).max(1).min() > .5:
+                pts = np.r_[pts, [p]]
     usados, T = np.unique(T, return_inverse=True)
     uv, T = uv[usados], T.reshape(-1, 3)
     P = np.asarray(f(uv[:, 0], uv[:, 1]), float)
@@ -906,8 +918,8 @@ def salpicadero():
     for nom, s in (("superior", 1), ("inferior", -1)):
         perfil(f"Abrazadera {nom} del tablero", [[(x(y) + a, y, 640 + s * h) for a, h in ((-46, 3), (-30, 3), (-28, 27), (28, 27), (30, 3), (46, 3))] for y in (672, 714)], r=5, suave=False, espejo=True, grupo="refuerzo", paso=30,
                agujeros=[circ(21, 8, 4)])
-    panel("Escuadra del travesaño del tablero", [(585, 0), (668, 0), (664, 1), (600, 1)], lambda y, v: np.c_[(fin(y) + 3) * (1 - v) + 262 * v, y, (726 - 16 * (y / 700) ** 2) * (1 - v) + 668 * v + 10 * np.sin(np.pi * v)], espejo=True,
-          grupo="refuerzo", paso=.34 * 100)
+    panel("Escuadra del travesaño del tablero", [(585, 0), (668, 0), (664, 60), (600, 60)], lambda y, v, k=1 / 60: (lambda v: np.c_[(fin(y) + 3) * (1 - v) + 262 * v, y, (726 - 16 * (y / 700) ** 2) * (1 - v) + 668 * v + 10 * np.sin(np.pi * v)])(v * k), espejo=True,
+          grupo="refuerzo", paso=34)
     c = np.radians(np.arange(0, 360, 20))
     perfil("Toma de aire", [[(-38 + r * np.cos(a), 478 + r * np.sin(a), z) for a in c] for r, z in ((40, 606), (33, 607), (32, 652))], r=.01, cerrada=True, suave=False, grupo="refuerzo", paso=35)
 
@@ -1439,10 +1451,9 @@ def comprobar():
         print(f"  {a}-{b}: manual {mm}, modelo {mm + d:.1f} ({d:+.1f})" + ("  <<<" if abs(d) > 4 else ""))
         assert abs(d) <= 5, (a, b)
     for n, (V, F, _) in PIEZAS.items():
-        a = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1)
-        _, c = np.unique(a, axis=0, return_counts=True)
-        if (c != 2).any():
-            print("  malla abierta:", n, int((c != 2).sum()))
+        a = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
+        assert (np.unique(np.sort(a, 1), axis=0, return_counts=True)[1] == 2).all(), f"malla abierta: {n}"
+        assert len(np.unique(a, axis=0)) == len(a), f"caras al revés: {n}"
     for n, (V, F, _) in PIEZAS.items():   # nada del vano del motor asoma en la cabina
         if n.startswith(("Larguero delantero", "Travesaño del salp", "Cajón", "Refuerzo delantero", "Refuerzo trasero", "Torre del", "Chapa interior")):
             x, y, z = np.r_[V, V[F].mean(1)].T
