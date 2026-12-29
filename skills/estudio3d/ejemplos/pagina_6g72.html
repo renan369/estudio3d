@@ -112,12 +112,12 @@ const ACABADOS=[
  [/lat[oó]n|gu[ií]as y|temperatura|presi[oó]n de aceite|bornes|tapones|regulador|llave|bomb[ií]n/,.95,.36,0,.3],
  [/m[uú]ltiple de escape|tubos de escape|bloque|bancada|parte fundida|cig[uü]e[nñ]al: fund|volante: fund/,.6,.72,.32,.6],
  [/tornill|esp[aá]rrag|pasador|abrazad|cig|biela|pist|segment|v[aá]lvula|platillo|muelle|balanc|levas y|polea|rodillo|rueda|cojinete|casquillo|corona|volante|taqu|tubo|varilla|embrague|diafragma|plato|eje|resorte|rotor|asiento|aros|pi[nñ][oó]n|protector/,.95,.34,.02,.35],
- [/./,.78,.56,.17,.45]];
+ [/./,.78,.56,.12,.45]];
 // en el motor de verdad estas piezas son de plástico y goma negros; en «Ver el agua» vuelven los colores
 const REAL=[[/^(sensor_|transistor|medidor)/,'#26272a'],[/^(manguera_alta|manguera_baja|mazo)$/,'#1b1b1d'],[/^sondas/,'#8d8a83']];
 const LISO=new T.Color(1,1,1);
 function material(p,talla){const[,metal,aspero,poro,mancha]=ACABADOS.find(([r])=>r.test(titulo(p).toLowerCase()));
- const m=new T.MeshStandardMaterial({metalness:metal,roughness:aspero,side:T.DoubleSide}),u=m.uso={grano:{value:grano},uPaso:{value:new T.Vector3(...(talla?p.paso:[1,1,1]))},uMin:{value:new T.Vector3(...(talla?p.min:[0,0,0]))},uPoro:{value:poro},uMancha:{value:mancha},uLuz:{value:1},uCorte:{value:0}};
+ const m=new T.MeshStandardMaterial({metalness:metal,roughness:aspero,side:T.DoubleSide}),u=m.uso={grano:{value:grano},uPaso:{value:new T.Vector3(...(talla?p.paso:[1,1,1]))},uMin:{value:new T.Vector3(...(talla?p.min:[0,0,0]))},uPoro:{value:poro*Math.min(1,Math.max(.12,Math.max(...p.paso)*65535/220))},uMancha:{value:mancha},uLuz:{value:1},uCorte:{value:0}};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float luz;uniform vec3 uPaso,uMin;varying float vLuz;varying vec3 vP,vD;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position*uPaso+uMin;vD=normal;vLuz=luz;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D grano;uniform float uPoro,uMancha,uLuz,uCorte;varying float vLuz;varying vec3 vP,vD;')
@@ -132,7 +132,7 @@ function material(p,talla){const[,metal,aspero,poro,mancha]=ACABADOS.find(([r])=
 const TIPO={valvula:'Válvula',muelle:'Muelle de válvula',balancin:'Balancín',taque:'Taqué hidráulico'};
 const NOMBRE_={ciguenal:'Cigüeñal',volante:'Volante',rotor_exterior:'Rotor exterior de la bomba de aceite',rotor_interior:'Rotor interior de la bomba de aceite',tapas_de_leva:'Tapas de leva derechas',tapas_de_leva_2:'Tapas de leva izquierdas',retenes:'Retenes de la culata derecha',retenes_2:'Retenes de la culata izquierda',leva_admision_der:'Árbol de levas de admisión derecho',leva_admision_izq:'Árbol de levas de admisión izquierdo',leva_escape_der:'Árbol de levas de escape derecho',leva_escape_izq:'Árbol de levas de escape izquierdo'};
 // una sola pieza de fábrica que el modelo guarda en dos: la fundición va con sus caras mecanizadas
-const MITAD=n=>n==='ciguenal_bruto'?'ciguenal':n==='volante_pulido'?'volante':n&&n.startsWith('levab_')?n.replace('levab_','leva_'):null;
+const MITAD=n=>n==='ciguenal_bruto'?'ciguenal':n==='volante_pulido'?'volante':n==='caja_arranque'?'arranque':n&&n.startsWith('levab_')?n.replace('levab_','leva_'):null;
 const titulo=p=>NOMBRE_[p.n]||NOMBRE_[MITAD(p.n)]||p.t||(p.tipo==='valvula'&&p.paso[2]*65535<50?'Platillo y seguros de válvula':TIPO[p.tipo])+(p.v_l<0?' de admisión':' de escape');
 
 const M4=()=>new T.Matrix4(),mueve=(x,y,z)=>M4().makeTranslation(x,y,z),gx=a=>M4().makeRotationX(a),de=f=>M4().set(...f[0],...f[1],...f[2],0,0,0,1),por=(...m)=>m.reduce((a,b)=>a.multiply(b),M4());
@@ -163,7 +163,7 @@ function monta(p){
  if(p.tipo==='gira')pos.push(()=>por(e,gx((g-D.origen)*p.razon*R),v_));
  if(p.tipo==='llave')pos.push(()=>por(e,M4().makeRotationZ(llave*90*R),v_));
  if(p.tipo==='ventilador')pos.push(()=>por(e,M4().makeRotationY(aspas*R),v_));
- if(p.tipo==='pinon_arranque')pos.push(()=>por(mueve(11*pinon,0,0),e,gx(-(g-D.origen)*12*R),v_));
+ if(p.tipo==='pinon_arranque')pos.push(()=>por(mueve(11*pinon,0,0),e,gx(-(g-D.origen)*110/8*R),v_));
  for(const[n,c,l]of D.cilindros){
   if(p.tipo==='piston'){const m=de(D.banco[l].cilindro),z=M4().makeRotationZ(l>0?0:Math.PI);pos.push(()=>por(m,mueve(l*c,0,altura(n,l)),z));cil.push([n,1])}
   if(p.tipo==='biela')cil.push([n,1]),pos.push(()=>{const h=altura(n,l),y=D.manivela*Math.sin(fase(n,l)),z=D.manivela*Math.cos(fase(n,l));
@@ -206,7 +206,7 @@ function viste(desde=0){const v=$('ver').value,gas=v==='gasolina',oleo=v==='acei
   m.color.set(real?real[1]:p.color).convertSRGBToLinear();m.uso.uLuz.value=1;m.uso.uCorte.value=0;m.clippingPlanes=null;
   if(modo==='ciclo'){o.quiere=!p.n||CICLO.test(p.n);const corta=CORTA.test(p.n);m.uso.uLuz.value=0;m.uso.uCorte.value=+corta;m.clippingPlanes=corta?TAJO:/^(bujias|loza|inyec)/.test(p.n)?RODAJA:null;
    if(o.cil.length)o.ver=i=>o.cil[i][0]===1&&o.cil[i][1]===1;else if(o.pos.length>1)o.ver=i=>i===0}
-  else if(sola){const es=o===sola.o||MITAD(p.n)===sola.p.n&&!!p.n;o.quiere=es||sola.sitio;if(es){if(!sola.sitio)o.ver=i=>i===sola.i;m.uso.uLuz.value=sola.sitio?.5:0}else claro=.07}
+  else if(sola){const es=o===sola.o||MITAD(p.n)===sola.p.n&&!!p.n;o.quiere=es||sola.sitio;if(es){if(!sola.sitio)o.ver=i=>i===sola.i;m.uso.uLuz.value=sola.sitio?.5:0}else claro=.025}
   else{o.quiere=v==='agua'?AGUA.test(p.n)||p.capa!=='banco'&&!FUERA.test(p.n)&&!/^aceite/.test(p.n):gas?GAS.test(p.n)||p.capa!=='banco'&&!FUERA.test(p.n)&&!/^(aceite|anticong)/.test(p.n):oleo?p.capa!=='banco'&&!FUERA.test(p.n):(v!=='nada'||mov)&&(v!=='todo'||p.n!=='anticongelante');
    if((oleo?v!=='aceite'||!/^aceite/.test(p.n):false)&&!mov)claro=gas&&GAS.test(p.n)?.42:v==='agua'&&AGUA.test(p.n)?.16:.05;
    if(conGas()&&p.n&&!NUCLEO.test(p.n))claro=mov?.16:.035;if(v==='clara'&&p.capa==='banco')o.quiere=false}
@@ -358,11 +358,11 @@ function gas(){gasGrupo.visible=conGas();if(!gasGrupo.visible){brasa.intensity=0
  brasa.intensity=0;for(const q of gases)if(q.grupo.visible=modo==='motor'||q.n===1)gasDe(q)}
 function gasDe({n:cual,l,grupo,cuerpo,llamas,motas,chispa,numero}){const a=mod(g-120*(cual-1)+360,720),e=a-360,alto=altura(cual,l)+CORONA,total=modo==='ciclo'?NM:120; // a: 0 al empezar la admisión; e: grados desde el punto muerto de la explosión
  cuerpo.position.z=alto;cuerpo.scale.z=Math.max(.1,CARA-alto);
- const fuego=e>-20&&e<150?rampa(e,-20,2)*(1-rampa(e,35,150)):0,radio=8+62*rampa(e,-20,30),aprieta=rampa(a,200,360),u=cuerpo.material.uniforms;
+ const fuego=e>-15&&e<150?rampa(e,-15,4)*(1-rampa(e,35,150)):0,radio=6+64*rampa(e,-15,32),aprieta=rampa(a,200,360),u=cuerpo.material.uniforms;
  u.c.value.copy(CG[0]).lerp(CG[1],aprieta);if(e>-10)u.c.value.lerp(CG[2],rampa(e,-10,20)).lerp(CG[3],rampa(e,70,175));
  u.a.value=a<180?.1+.1*a/180:e<0?.2+.3*aprieta:.5-.28*rampa(e,40,180)-.14*rampa(e,200,350);
  for(const o of llamas){const q=o.material.uniforms;o.visible=fuego>.01;q.a.value=fuego*.85;q.r.value=radio*o.k;q.t.value=reloj;q.bajo.value=alto}
- const salta=e>-24&&e<-6;chispa.visible=salta;if(salta)chispa.scale.setScalar(18+16*Math.abs(Math.sin(e*2.3)));
+ const salta=e>-20&&e<-10;chispa.visible=salta;if(salta)chispa.scale.setScalar(18+16*Math.abs(Math.sin(e*2.3)));
  const luz=salta?1.2:fuego*4;if(luz>brasa.intensity){brasa.intensity=luz;brasa.position.set(0,0,CARA-6).applyMatrix4(grupo.matrix)}
  numero.visible=modo==='motor';numero.material.color.set(PASOS[Math.floor(a/180)][1]).convertSRGBToLinear();
  motas.geometry.setDrawRange(0,total);motas.material.size=modo==='ciclo'?5.5:9;
@@ -393,7 +393,7 @@ function catalogo(){orden=todas.filter(([,p])=>!MITAD(p.n)).map(([o,p])=>({o,p,t
 function ficha(x){sola=x;$('lista').hidden=$('busca').hidden=!!x;$('ficha').hidden=!x;if(!x)return;
  const otra=todas.find(([,p])=>p.n&&MITAD(p.n)===x.p.n),caja=new T.Box3();for(const p of otra?[x.p,otra[1]]:[x.p]){const m=new T.Vector3(...p.min);caja.expandByPoint(m).expandByPoint(m.clone().add(new T.Vector3(...p.paso).multiplyScalar(65535)))}const mm=caja.getSize(new T.Vector3()).toArray().map(Math.round);$('nombre').textContent=x.t;$('medidas').textContent=`${mm.join(' × ')} mm en el modelo${x.o.pos.length>1?`; el motor lleva ${x.o.pos.length}`:''}`;$('dentro').setAttribute('aria-pressed',!!x.sitio)}
 const esfera=x=>x.o.bola1.clone().applyMatrix4(x.o.suelta[x.i]());
-function aisla(x){x.sitio=false;if(modo!=='piezas'){const y=x;cambia('piezas');x=y}ficha(x);viste();const b=esfera(x);mira(b.center,b.radius*1.02,new T.Vector3(-1,x.p.capa==='banco'?1:.8,.65))}
+function aisla(x){x.sitio=false;if(modo!=='piezas'){const y=x;cambia('piezas');x=y}ficha(x);viste();const b=esfera(x);mira(b.center,b.radius*1.02,new T.Vector3(-1,b.center.y<-60?-1:.8,b.center.z<0?.25:.65))}
 function salta_(d){const n=orden.length,i=orden.findIndex(x=>x.o===sola.o);aisla(orden[(i+d+n)%n])}
 const enteras=()=>mira(new T.Vector3(20,0,110),520,new T.Vector3(-1330,1080,880));
 $('busca').addEventListener('input',catalogo);$('lista').addEventListener('click',e=>{const b=e.target.closest('button');if(b)aisla(orden[b.dataset.i])});
@@ -419,6 +419,6 @@ $('lienzo').addEventListener('pointerup',e=>{if(!baja||cargando||modo==='ciclo'|
  if(todas.length!==D.cuantas)throw new Error('llegaron '+todas.length+' de '+D.cuantas+' piezas');
  cargando=false;$('carga').remove();if(modo==='piezas')catalogo();sucio=true;if(!quieto&&!lit&&modo==='motor'){enciende();$('play').textContent='Pon el sonido';suena()} // el teléfono solo deja sonar tras un toque
 }catch(e){$('aviso').textContent='No se pudo cargar el motor. Recarga la página.';$('barra').remove();console.error(e)}})();
-window.motor={cambia,gases:()=>gasGrupo.visible?gases.filter(q=>q.grupo.visible).length:0,aisla:n=>aisla(orden.find(x=>x.p.n===n)),ve:x=>{andando=false;hasta=null;g=360+x},son,todas,avanza,parar,enciende,pon(x){parar();fis.w=0;vel=0;g=x;pinta();for(let i=0;i<60;i++)pagina();ren.render(esc,cam)},altura,vivas,cam,orb,fis,estado:()=>({lit,rpm:fis.rpm,g,abre,enTarjeta,peso:todas.reduce((a,[o])=>a+o.pesa,0),piezas:todas.length})};
+window.motor={tiempos:(n,l,v,x)=>({alto:(g=x,altura(n,l)),alza:tabla(v,x-120*(n-1),0),giro:fase(n,l)}),datos:()=>D,cambia,gases:()=>gasGrupo.visible?gases.filter(q=>q.grupo.visible).length:0,aisla:n=>aisla(orden.find(x=>x.p.n===n)),ve:x=>{andando=false;hasta=null;g=360+x},son,todas,avanza,parar,enciende,pon(x){parar();fis.w=0;vel=0;g=x;pinta();for(let i=0;i<60;i++)pagina();ren.render(esc,cam)},altura,vivas,cam,orb,fis,estado:()=>({lit,rpm:fis.rpm,g,abre,enTarjeta,peso:todas.reduce((a,[o])=>a+o.pesa,0),piezas:todas.length})};
 requestAnimationFrame(paso);
 }</script></body></html>

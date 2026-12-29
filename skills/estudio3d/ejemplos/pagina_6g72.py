@@ -80,17 +80,17 @@ def main(stl, salida):
                            if abs(sum(k.bounding_box()[::3]) / 2 - x1 - VALVULA_X) < 1 and (k.bounding_box()[1] + k.bounding_box()[4]) * l > 0]
     for l in (-1, 1):
         a, e = asiento(0, 1, l), eje(l)
-        pon("valvula", "distribucion", "#b0aaa1", t.une(suelto("valvulas", l)), 1000, v_l=l)
+        pon("valvula", "distribucion", "#b0aaa1", t.une(suelto("valvulas", l)), 2200, v_l=l)
         altos = sorted(suelto("platillos", l), key=lambda k: np.dot(k.bounding_box()[3:], (0, *e[1:])))
-        pon("valvula", "distribucion", NEGRO, altos[-1], 400, v_l=l)
+        pon("valvula", "distribucion", NEGRO, altos[-1], 900, v_l=l)
         base = a + e * (MUELLE + 1.7)
         muelle = t.une(suelto("muelles", l)).translate(tuple(-base)).rotate((math.degrees(ANGULO) * l, 0, 0))
         z0, z1 = muelle.bounding_box()[2], muelle.bounding_box()[5]
         assert abs(z0) < 2.5 and 36 < z1 < 41, f"el muelle no queda de pie: {z0:.1f} a {z1:.1f}"
-        pon("muelle", "distribucion", "#47433f", muelle, 900, v_l=l, base=base.tolist(), eje=math.degrees(ANGULO) * l)
+        pon("muelle", "distribucion", "#47433f", muelle, 4500, v_l=l, base=base.tolist(), eje=math.degrees(ANGULO) * l)
         pivote = (0, -l * TAQUE[0], 3 - TAQUE[1])
-        pon("balancin", "distribucion", "#8b7d6e", t.une(suelto("balancines", l)).translate(pivote), 1200, v_l=l, pivote=[-q for q in pivote])
-        pon("taque", "distribucion", ACERO, t.une(suelto("taques", l)), 300, v_l=l)
+        pon("balancin", "distribucion", "#8b7d6e", t.une(suelto("balancines", l)).translate(pivote), 2400, v_l=l, pivote=[-q for q in pivote])
+        pon("taque", "distribucion", ACERO, t.une(suelto("taques", l)), 900, v_l=l)
     for s in (-1, 1):
         for l in (-1, 1):
             una = t.une([k for k in d[s]["arboles"][0].decompose() if k.bounding_box()[1] * l > 0]).translate((0, -l * LEVA_Y, -c.ALTO))

@@ -778,7 +778,19 @@ def agua():
     corte += [dirige(cil(3.1, 50, n=32), np.add(c, np.subtract(c, a) * 0.05), np.subtract(a, c).astype(float)) for a, c in AGUA_TERMOSTATO]
     caja = corta(m, corte)
     # termostato y su tapa, con la boca de manguera de lado
-    termo = barra(29.5, 252.1, 254, 0, 228, 96) + barra(20, 246, 252.2, 0, 228, 72) + barra(10, 232, 246.1, 0, 228, 48) + barra(4, 254, 262, 0, 228, 32)
+    # termostato de cera: plato con asiento, válvula cerrada, puente de arriba con la aguja, cápsula, resorte y puente de abajo; la purga, arriba (forma corriente, estimada)
+    pieza = lambda perfil, n=72: hacia_x(torneado(perfil, n), 1).translate((0, 0, 228))
+    termo = pieza([(17, 249.5), (20, 249.5), (20, 252.1), (29.5, 252.1), (29.5, 254), (17, 254)], 96) + pieza([(0, 247.6), (18.5, 247.6), (18.5, 249.6), (9, 251), (0, 251)])
+    termo += pieza([(0, 228), (5, 228), (6.5, 229.5), (6.5, 239), (8, 240), (8, 247.7), (0, 247.7)], 48) + barra(1.9, 250, 261, 0, 228, 24)
+    for s in (-1, 1):
+        termo += mf.Manifold.batch_hull([mf.Manifold.cube((1.6, 1.6, 7), True).translate(k) for k in ((253.2, s * 18.6, 228), (260.2, s * 7, 228))])
+        termo += mf.Manifold.batch_hull([mf.Manifold.cube((1.6, 1.6, 6), True).translate(k) for k in ((250.4, s * 18.4, 228), (234, s * 16.5, 228))]) + mf.Manifold.cube((1.6, 12, 6), True).translate((234, s * 11.8, 228))
+    termo += mf.Manifold.cube((1.6, 17, 7), True).translate((260.4, 0, 228)) + barra(8.4, 233.2, 234.8, 0, 228, 48) - barra(1.5, 251, 256, 0, 252.2, 24) + barra(1.2, 249.5, 255.4, 0, 252.2, 24) + barra(2.2, 254.05, 255.4, 0, 252.2, 24)
+    paso_, vueltas = [], 4.5
+    for g in np.arange(0, 360 * vueltas + 1, 15):
+        r, a = 14.2 - 3.4 * g / (360 * vueltas), math.radians(g)
+        paso_.append((246.5 - 11.2 * g / (360 * vueltas), r * math.cos(a), 228 + r * math.sin(a)))
+    termo += manguera(paso_, 1.1, 10, 2)
     toma = curva([(260, 0, 228, 30), (270, 5, 227, 28), (276, 26, 224, 22), (277, 52, 220, 19.5), (277, 94, 213, 19.5)], 5)      # sale hacia la bancada derecha y cae un poco (fotos)
     tapa = fragua(1.2, ((248, 306), (-60, 106), (172, 286)), [(lambda x, y, z: dtubo((x, y, z), toma), 8), (lambda x, y, z: dprisma(suave(np.hypot(y, z - 228) - 35, np.min([np.hypot(y - k[0], z - k[1]) - 9 for k in TRES], axis=0), 14), x, 250, 263, 2), 6),
                                                                                     (lambda x, y, z: dtubo((x, y, z), np.array([(277, 86, 214.4, 21), (277, 89, 213.9, 21)])), 1)],

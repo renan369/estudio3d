@@ -25,7 +25,7 @@ TENSORA_DIR, R_CIG_DIR = (-157.0, 154.0, 31.0), 50.2
 G_ARR = 246.0                                        # el arranque va abajo a la izquierda, a esta vuelta desde arriba
 ARR = (151.6 * math.sin(math.radians(G_ARR)), 151.6 * math.cos(math.radians(G_ARR)))
 OREJAS = [(ARR[0] + k * 40.7, ARR[1] - k * 40.7) for k in (-1, 1)]   # tornillos de la brida, a 115 uno de otro (catálogo) y girados para librar el bloque
-FASE_PINON = 17.6                                    # el diente entra en el hueco de la corona, medido contra su malla
+FASE_PINON = 16.9                                   # el diente entra en el hueco de la corona, medido contra su malla
 VIAJE_PINON = 11.0
 APOYOS_M = [(1, -34, [(-48, 22, 122), (-20, 37, 120)]), (1, 94, [(76, 20, 123), (112, 38, 122)]), (-1, -17, [(-50, 20, 124), (16, 20, 125)])]
 VENT = (50.0, -392.0, -60.0)                         # centro del ventilador
@@ -205,29 +205,51 @@ def direccion():
 # ---------- arranque ----------
 
 def pinon(fase=None):
-    """9 dientes de módulo 2,54, en reposo delante de la corona."""
-    rp, m, p = 9 * 2.54 / 2, 2.54, []
-    for i in range(9):
-        for r, a in ((rp - 1.2 * m, -1.75), (rp, -0.72), (rp + 0.95 * m, -0.3), (rp + 0.95 * m, 0.3), (rp, 0.72), (rp - 1.2 * m, 1.75)):
-            g = 2 * math.pi * i / 9 + a * m / r * 0.93 + math.radians(FASE_PINON if fase is None else fase)
-            p.append((r * math.cos(g), r * math.sin(g)))
-    return en_x(mf.CrossSection([p]), 190, 203) - barra(6.1, 180, 210, n=48)
+    """8 dientes de módulo 2,54 corregidos hasta 28,2 de diámetro (Lester 17131), en reposo delante de la corona, con el tubo de su embrague."""
+    m, inv = 2.54, lambda a: math.tan(a) - a
+    rp, x = 4 * m, 0.55
+    rb, mitad = rp * math.cos(math.radians(20)), (math.pi / 2 + 2 * x * math.tan(math.radians(20))) / 8 + inv(math.radians(20))
+    flanco = [(r, max(mitad - inv(math.acos(min(1, rb / r))), 0.35 / r) * 0.93) for r in np.linspace(rb, 14.1, 8)]
+    p = []
+    for i in range(8):
+        g = 2 * math.pi * i / 8 + math.radians(FASE_PINON if fase is None else fase)
+        for r, a in [(8.3, -flanco[0][1])] + [(r, -a) for r, a in flanco] + [(r, a) for r, a in flanco[::-1]] + [(8.3, flanco[0][1])]:
+            p.append((r * math.cos(g + a), r * math.sin(g + a)))
+    return en_x(mf.CrossSection([p]), 190, 203) + barra(12.5, 178, 190.01) - barra(6.1, 170, 210, n=48)
 
 
 def arranque():
+    """De reducción, como la foto de Stealth316: tapa y caja de aluminio, cuerpo negro, nariz con ventana y solenoide al costado. Largos, por la foto."""
     y, z = ARR
-    c = barra(40, 36, 146, y, z) + barra(37, 30, 36, y, z) + barra(30, 146, 172, y, z) + barra(23, 172, 197, y, z) - barra(17, 184, 200, y, z)
-    c += barra(41.5, 50, 54, y, z) + barra(41.5, 138, 142, y, z)
-    sol = (y - 46, z - 34)                                                    # solenoide, por fuera y abajo
-    c += barra(22, 74, 150, *sol) + en_x(mf.CrossSection.batch_hull([disco(*sol, 22), disco(y, z, 30)]), 146, 172)
-    c += en_x(mf.CrossSection.batch_hull([disco(*a, 10) for a in OREJAS] + [disco(y, z, 32)]), 181, 187.9) - barra(17, 170, 200, y, z) - une([barra(5.2, 170, 200, *a, 40) for a in OREJAS])
-    c += barra(6, 172, 216, y, z, 48)
-    bornes = barra(4, 60, 74, sol[0] - 9, sol[1], 32) + barra(4, 60, 74, sol[0] + 9, sol[1] - 4, 32) + en_x(disco(sol[0] - 9, sol[1], 7, 6), 64, 69)
-    placa = en_x(mf.CrossSection.batch_hull([disco(-173, 9, 14), disco(-141, 125, 14)]) + mf.CrossSection.batch_hull([disco(-173, 9, 14), disco(y, z, 36)] + [disco(*a, 12) for a in OREJAS]), 188.1, 194)
-    placa -= barra(23.4, 180, 200, y, z) + une([barra(6.2, 180, 200, *a, 40) for a in ((-173, 9), (-141, 125))]) + une([barra(5.2, 180, 200, *a, 40) for a in OREJAS])
+    gira = lambda perfil, n=96: hacia_x(torneado(perfil, n), 1).translate((0, y, z))
+    pasadores = [(y + 31 * math.cos(a), z + 31 * math.sin(a)) for a in (math.radians(20), math.radians(200))]
+    sol, borne_b, borne_m = (y - 55, z - 44), (y - 55, z - 34), (y - 55, z - 55)
+    # tapa trasera con su resalte escalonado, cuerpo y caja de la reducción
+    tapa = gira([(0, 27), (9, 27), (10, 28), (10, 30), (21, 31), (22, 33.5), (35, 34), (39, 36.5), (40, 40), (40, 64), (0, 64)]) - gira([(0, 20), (5.5, 20), (5.5, 28.5), (0, 28.5)], 48)
+    tapa += une([en_x(disco(*p, 5.6, 6), 30.5, 35) + barra(7, 34.5, 36.5, *p, 32) for p in pasadores]) + une([barra(3.4, 32, 34.5, y + 27 * math.cos(a), z + 27 * math.sin(a), 24) for a in (math.radians(95), math.radians(150))])
+    caja_ = gira([(0, 118), (40, 118), (40.5, 119), (40.5, 160), (38, 166), (38, 181), (0, 181)])
+    caja_ += en_x(mf.CrossSection.batch_hull([disco(*sol, 27.5), disco(y, z, 34)]), 150, 176) + gira([(0, 114), (41.5, 114), (41.5, 118.01), (0, 118.01)])
+    caja_ += en_x(mf.CrossSection.batch_hull([disco(*a, 11) for a in OREJAS] + [disco(y, z, 38)]), 176, 187.9)
+    ang = math.atan2(sol[1] - z, sol[0] - y)
+    vista = [(sol[0] + 20 * math.cos(ang + k), sol[1] + 20 * math.sin(ang + k)) for k in (0.9, -0.9)]           # tornillos que sujetan el solenoide
+    caja_ += une([en_x(disco(*q, 5, 6), 175.9, 179) for q in vista])
+    hueco = barra(17, 177, 200, y, z) + une([barra(5.2, 150, 200, *a, 40) for a in OREJAS])
+    # nariz: cono hueco con cojinete; la corona y el volante le abren la ventana
+    nariz = gira([(0, 187.85), (36.4, 187.85), (36.4, 193), (13, 234), (13, 245), (0, 245)]) - gira([(0, 187), (31, 187), (31, 192), (18, 216), (8, 230), (0, 230)]) - barra(145.4, 180, 217, 0, 0, 256) - barra(138.5, 216.9, 260, 0, 0, 256)
+    cuerpo = barra(39, 63.9, 114.05, y, z, 96) + gira([(39, 71), (39.6, 71.5), (39.6, 73.5), (39, 74)]) - gira([(38.2, 90), (40, 90), (40, 91), (38.2, 91)])
+    cuerpo += hacia_x(torneado([(0, 88), (22, 88), (26, 89), (26, 150.05), (0, 150.05)], 96), 1).translate((0, *sol)) + hacia_x(torneado([(0, 74), (19, 74), (21, 76), (22, 88.05), (0, 88.05)], 64), 1).translate((0, *sol))
+    cuerpo += en_x(mf.CrossSection.batch_hull([disco(sol[0] - 13, sol[1] + k, 4.5, 24) for k in (-6, 6)]), 60, 74.05) - en_x(mf.CrossSection.batch_hull([disco(sol[0] - 13, sol[1] + k, 3.2, 24) for k in (-6, 6)]), 59, 70)
+    # cable del solenoide a las escobillas, por dentro de la tapa
+    cuerpo += manguera([(66, *borne_m), (66, borne_m[0] + 14, borne_m[1] - 6), (62, y - 24, z - 45), (72, y - 22, z - 34)], 3.6, 16, 5)
+    bornes = barra(4, 58, 76, *borne_b, 32) + barra(4, 58, 76, *borne_m, 32) + une([en_x(disco(*q, 7, 6), 64, 69) for q in (borne_b, borne_m)]) + mf.Manifold.cube((9, 0.8, 6.3)).translate((62, sol[0] - 13.4, sol[1] - 3.1))
+    eje_ = barra(6, 170, 244, y, z, 48)
+    caja_ = caja_ + tapa - hueco - bornes
+    cuerpo = cuerpo + nariz + eje_ - caja_ - bornes
+    placa = en_x(mf.CrossSection.batch_hull([disco(-173, 9, 14), disco(-141, 125, 14)]) + mf.CrossSection.batch_hull([disco(-173, 9, 14), disco(y, z, 45)] + [disco(*a, 12) for a in OREJAS]), 188.1, 194)
+    placa -= mf.Manifold.cube((20, 30, 90)).translate((180, -96.5, -135)) + barra(36.7, 180, 200, y, z) + une([barra(6.2, 180, 200, *a, 40) for a in ((-173, 9), (-141, 125))]) + une([barra(5.2, 180, 200, *a, 40) for a in OREJAS])
     t = [hacia_x(tor(10, 6, 12), 1).translate((188.05, *a)) for a in ((-173, 9), (-141, 125))]
-    t += [barra(4.9, 176, 202, *a, 40) + en_x(disco(*a, 8.1, 6), 174, 180.9) + en_x(disco(*a, 8.1, 6), 194.1, 201) for a in OREJAS]
-    return {"arranque": c - bornes, "bornes_arranque": bornes, "pinon_arranque": pinon().translate((0, y, z)), "placa_arranque": placa}, t
+    t += [barra(4.9, 168, 202, *a, 40) + en_x(disco(*a, 8.1, 6), 168, 175.9) + en_x(disco(*a, 8.1, 6), 194.1, 201) for a in OREJAS]
+    return {"arranque": cuerpo, "caja_arranque": caja_, "bornes_arranque": bornes, "pinon_arranque": pinon().translate((0, y, z)), "placa_arranque": placa}, t
 
 
 # ---------- sensores ----------
@@ -248,8 +270,15 @@ def sensores():
     t = [frente.tornillo(6, *p, -212.75, 12, -208.2) for p in frente.SENSOR_CIG]
     y, z = LEVA_S
     aspa = barra(24, -206, -204, y, z) + en_x(mf.CrossSection([[(0, 0)] + [(36 * math.cos(a), 36 * math.sin(a)) for a in np.radians(np.arange(-40, 41, 5))]]).translate((y, z)), -206, -204) - barra(17, -220, -190, y, z)
-    lev = (cub(11, 26, 16, -205, 44, 0) + cub(11, 14, 28, -205, 60, 0) - cub(4, 18, 20, -205, 34, 0)).rotate((160, 0, 0)).translate((0, y, z))
-    golpe = torneado([(0, 222.05), (13.5, 222.05), (13.5, 232), (11, 234), (11, 243), (7, 245), (0, 245)]) + mf.Manifold.cube((22, 12, 11)).translate((8, -6, 233))
+    # sensor de leva: dedos a los lados del aspa, lomo, orejas y enchufe con sus tres patillas (forma, por el del cigüeñal; estimado)
+    canto = lambda a, b, h, r: mf.Manifold.extrude(mf.CrossSection.square((a - 2 * r, b - 2 * r), True).offset(r, mf.JoinType.Round, quality=24), h)
+    lev = canto(11, 16, 26, 2).rotate((-90, 0, 0)).translate((-205, 31, 0)) + mf.Manifold.batch_hull([hacia_x(cil(5.5, 7, n=48), 1).translate((-207, 57, s * 9.5)) for s in (-1, 1)]) - cub(4, 18, 20, -205, 34, 0)
+    lev += canto(11, 15, 12, 2.5).rotate((-90, 0, 0)).translate((-205, 55.5, 0)) - canto(7.6, 11.6, 9, 1.5).rotate((-90, 0, 0)).translate((-205, 59.5, 0)) + une([cub(0.8, 7, 1.8, -205, 62, 3.4 * k) for k in (-1, 0, 1)])
+    lev = (lev - une([hacia_x(cil(2.7, 20, n=32), 1).translate((-215, 57, s * 9.5)) for s in (-1, 1)]) + mf.Manifold()).rotate((160, 0, 0)).translate((0, y, z))
+    # sensor de golpeteo: tuerca de 24, cuerpo con reborde y enchufe hueco de una patilla (estimado)
+    golpe = cil(24 / math.sqrt(3), 8, 24 / math.sqrt(3), 6).translate((0, 0, 222.05)) ^ torneado([(0, 222.05), (12.2, 222.05), (14, 224), (14, 228), (12.2, 230.05), (0, 230.05)])
+    golpe += torneado([(0, 230), (11.5, 230), (11.5, 232), (10.6, 232.6), (10.6, 242), (8.5, 244.5), (0, 245)])
+    golpe += canto(13, 11, 24, 3).rotate((0, 90, 0)).translate((6, 0, 237.5)) - canto(9.6, 7.6, 14, 2).rotate((0, 90, 0)).translate((17, 0, 237.5)) + cub(12, 2.4, 0.8, 21, 0, 237.5) + cub(5, 4, 1.5, 24, 0, 244.6)
     yt, zt = MARIPOSA
     # transistor de potencia en la oreja del soporte de las bobinas
     modulo = cu.montar(caja(218.2, 236, 117, 134, 86, 122) + une([mf.Manifold.cube((5, 14, 2)).translate((235.9, 118.5, 89 + 6 * i)) for i in range(5)]), 1)
@@ -367,7 +396,7 @@ def servicios():
     sol = (ARR[0] - 55, ARR[1] - 34)
     rojo = manguera([(mas[0], mas[1] - 6, bz + 9), (mas[0], by - 30, bz + 8), (mas[0] + 10, by - 45, -200), (-370, 300, -300), (-250, 60, -300), (-110, -60, -300), (30, -110, -290), (50, -170, -190), (54, sol[0], sol[1] - 24), (70, sol[0], sol[1])], 7, 20, 8)
     rojo += manguera([(mas[0] - 8, mas[1] - 6, bz + 9), (-400, 375, 20), (-300, 425, 90), (-160, 420, 140), (-122, ALT[0] + 60, ALT[1]), (-126, ALT[0] + 33, ALT[1]), (-144, ALT[0] + 33, ALT[1])], 4.5, 16, 8)
-    p["cable_positivo"] = rojo - p["bornes_bateria"] - arranque()[0]["bornes_arranque"] - barra(22.2, 73.9, 90, *sol) - barra(4.02, -160, -130, ALT[0] + 33, ALT[1], 32)
+    p["cable_positivo"] = rojo - p["bornes_bateria"] - une([m for n, m in arranque()[0].items() if n in ("arranque", "caja_arranque", "bornes_arranque")]) - barra(4.02, -160, -130, ALT[0] + 33, ALT[1], 32)
     p["cable_negativo"] = manguera([(menos[0], menos[1] - 6, bz + 9), (menos[0] + 4, by - 28, bz + 8), (-190, 320, -200), (-110, 270, -130), (-74, 212, -60), (-68, 184, 4), (-48, 153, 22)], 7, 20, 8) - p["bornes_bateria"]
     # computadora y tablero con la llave
     e = caja(-90, 90, 400, 540, TABLA + 8, TABLA + 46, 6) + une([mf.Manifold.cube((150, 3, 6)).translate((-75, 420 + 14 * i, TABLA + 45.9)) for i in range(7)]) + caja(-100, 100, 410, 440, TABLA, TABLA + 8.05, 3) + caja(-100, 100, 500, 530, TABLA, TABLA + 8.05, 3)

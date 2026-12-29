@@ -252,3 +252,10 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Comprobación: `node prueba_pagina_6g72.js carpeta`.
 - Sin probar en un teléfono de verdad. El visor aparte no cambia.
 - «Transparente» y «Solo lo móvil»: los cuatro tiempos en los seis cilindros a la vez, con su número y color. Sólido solo el tren de pistones, levas, válvulas y bujías; ahí el motor se ve 60 veces más lento (25 en las otras vistas). El gas también se dibuja con el motor apagado, para aprender girando el volante.
+
+## Vigésima tercera tanda: revisión pieza a pieza, arranque y sincronización
+
+- Fotos de las 238 piezas sueltas; se rehicieron las más pobres.
+- Arranque de reducción como la foto de https://www.stealth316.com/2-starter.htm (de un turbo, misma familia): tapa y caja de aluminio (`caja_arranque`, pieza nueva), cuerpo, nariz con ventana, solenoide al costado, dos bornes, patilla y cable. Piñón de 8 dientes y 28,2 de diámetro (Lester 17131, 1,2 kW, varias tiendas), antes 9. Largos, por la foto. Un anuncio da 98 entre tornillos y 72,9 de centrador; se deja 115 y el centrador va a 72,8.
+- Sin fuente con medidas: termostato (plato, puente, cápsula, resorte y purga), sensor de leva y sensor de golpeteo. Forma corriente, estimada.
+- Sincronización comprobada en `prueba_pagina_6g72.js`: 1-2-3-4-5-6 cada 120 grados, impares en la bancada de la pared y pares en la del radiador, admisión 16 APMS a 55 DPMI, escape 48 APMI a 15 DPMS (manual 11E-13 y https://www.stealth316.com/2-timing.htm), cigüeñal horario visto desde las correas. La chispa se dibuja unos 15 grados antes de arriba.
