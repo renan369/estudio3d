@@ -37,10 +37,14 @@ button,select{font:inherit;color:var(--ink);background:var(--bg);border:1px soli
 #play{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
 @media(min-width:700px){#mandos{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}#relojes{grid-row:1;max-width:760px;width:100%;justify-self:center}#cil{grid-column:3;grid-row:2;max-width:460px;width:100%}#cil li{padding:14px 2px;font-size:16px}#lado,#rueda{grid-row:2}#lado{grid-column:1}#rueda{grid-column:2}h1{font-size:32px}h1 small{font-size:16px}}
 [hidden]{display:none!important}
-#modos{order:-1;grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:760px;width:100%;justify-self:center}#modos button{padding:0 4px}
+#modos{order:-1;grid-column:1/-1;display:grid;grid-template-columns:repeat(4,auto);gap:6px;max-width:760px;width:100%;justify-self:center}#modos button{padding:0 4px}
 [aria-pressed=true],[aria-current=step]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-body[data-gas] :is(h1 small,#relojes),body:not([data-modo=motor]) :is(h1 small,#relojes,#cil,#lado,#rueda,.dos,#letrero),body:not([data-modo=ciclo]) #ciclo,body:not([data-modo=piezas]) #catalogo{display:none}
+body[data-gas] :is(h1 small,#relojes),body:not([data-modo=motor]) :is(h1 small,#relojes,#cil,#lado,#rueda,.dos,#letrero),body[data-ecu] :is(h1 small,#relojes,#cil,#rueda,.dos,#grados,#vueltas,#pista),body:not([data-ecu]) #ecu,body:not([data-modo=ciclo]) #ciclo,body:not([data-modo=piezas]) #catalogo{display:none}
 #ciclo,#catalogo{grid-column:1/-1;max-width:760px;width:100%;justify-self:center;display:grid;gap:8px}#ciclo p,#catalogo p{margin:0}
+#ecu{grid-column:1/-1;max-width:760px;width:100%;justify-self:center;display:grid;gap:8px;max-height:min(52vh,560px);overflow:auto;overscroll-behavior:contain}#ecu p{margin:0;font-size:15px;color:var(--soft)}body[data-ecu] #lado{grid-column:1/-1;grid-row:auto;max-width:760px;justify-self:center;gap:6px}body[data-ecu] #lado p{display:none}
+#ecu table{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;font-variant-numeric:tabular-nums}#ecu th{font-size:13px;font-weight:500;color:var(--soft);padding:0}#ecu td{padding:0}#ecu td button{padding:0;color:var(--ink);background:var(--bg);min-height:36px;border:2px solid var(--line);border-radius:6px}#ecu td .toca{border-color:var(--ink);font-weight:700}#ecu td .vivo{box-shadow:0 0 0 3px var(--red)}#ecu td .otro{color:var(--red)}
+.cuatro{display:grid;grid-template-columns:1fr 1fr 2fr;gap:8px}.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tres label{font-size:14px;color:var(--soft)}.tres select{padding:0 6px}
+#potencia{display:block;width:100%;height:150px}#potencia text{font-size:13px;fill:var(--soft)}
 #que{min-height:4.1em;font-size:15px;color:var(--soft)}#que b{display:block;font-size:22px;line-height:1.15;color:var(--ink)}
 #curva{position:relative;height:74px}#curva svg{width:100%;height:100%;display:block}#curva input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}#curva:focus-within{outline:3px solid var(--red);outline-offset:2px}#bar{position:absolute;left:0;top:0;font-size:14px;color:var(--soft);pointer-events:none}
 #pasos{display:grid;grid-template-columns:repeat(4,1fr)}#pasos button{border-radius:0;padding:0 2px;font-size:15px;border-top:4px solid var(--c)}
@@ -56,10 +60,17 @@ body[data-gas] :is(h1 small,#relojes),body:not([data-modo=motor]) :is(h1 small,#
 <div id="carga" role="status"><p id="aviso">Cargando el motor…</p><progress id="barra" max="1" value="0"></progress></div>
 <div id="toque" hidden><span id="tocada"></span><button id="sola">Ver sola</button></div></main>
 <section id="mandos" aria-label="Mandos">
-<nav id="modos" aria-label="Qué quieres ver"><button data-m="motor" aria-pressed="true">Motor</button><button data-m="ciclo" aria-pressed="false">Combustión</button><button data-m="piezas" aria-pressed="false">Piezas</button></nav>
+<nav id="modos" aria-label="Qué quieres ver"><button data-m="motor" aria-pressed="true">Motor</button><button data-m="ecu" aria-pressed="false">ECU</button><button data-m="ciclo" aria-pressed="false">Combustión</button><button data-m="piezas" aria-pressed="false">Piezas</button></nav>
 <div id="ciclo"><p id="que"></p>
 <div><div id="curva"><svg viewBox="0 0 720 100" preserveAspectRatio="none" aria-hidden="true"><path id="linea" fill="none" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke"/><path id="aguja" stroke="var(--red)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><span id="bar"></span><input id="grado" type="range" min="0" max="719" value="0" aria-label="Momento del ciclo, en grados de cigüeñal"></div><div id="pasos"></div></div>
 <div class="par"><button id="sigue">Pausa</button><label>Velocidad<input id="ritmo" type="range" min="15" max="240" value="60"></label></div></div>
+<div id="ecu"><p id="lectura" role="status"></p>
+<div class="par"><button id="m_chispa" aria-pressed="true">Mapa de chispa</button><button id="m_mezcla" aria-pressed="false">Mapa de mezcla</button></div>
+<table id="mapa"></table>
+<div class="cuatro"><button id="menos" aria-label="Bajar">−</button><button id="mas" aria-label="Subir">+</button><button id="todo_">Elegir todo</button></div><p id="casilla"></p>
+<div class="tres"><label>Corte<select id="corte"></select></label><label>Ralentí<select id="minimo"></select></label><label>Gasolina<select id="octanos"></select></label></div>
+<svg id="potencia" viewBox="0 0 360 150" role="img" aria-label="Potencia según las vueltas"></svg><p id="resumen"></p>
+<button id="fabrica">Volver a los mapas de fábrica</button></div>
 <div id="catalogo"><input id="busca" type="search" placeholder="Busca una pieza" aria-label="Busca una pieza"><div id="lista"></div>
 <div id="ficha" hidden><p><b id="nombre"></b><span id="medidas"></span></p><div class="par"><button id="antes_">Anterior</button><button id="despues">Siguiente</button><button id="dentro" aria-pressed="false">Ver en su sitio</button><button id="todas_">Lista de piezas</button></div></div></div>
 <dl id="relojes"><div><dt>Vueltas/min</dt><dd id="r_rpm">0</dd></div><div><dt>Par, N·m</dt><dd id="r_par">0</dd></div><div><dt>Agua, °C</dt><dd id="r_agua">25</dd></div><div><dt>Aceite, kPa</dt><dd id="r_ac">0</dd></div></dl>
@@ -107,7 +118,7 @@ const grano=(()=>{ // rojo: poro de la fundición; verde: manchas anchas. Se rep
 // metal, rugosidad, relieve del poro en mm, fuerza de las manchas. Manda la primera regla que coincide con el nombre
 const ACABADOS=[
  [/aislante|dep[oó]sito de reserva/,0,.22,0,.1],[/^aceite|anticong/,0,.12,0,0],[/letras|rombos/,.3,.4,0,.1],[/tablero del banco/,0,.7,.1,.5],
- [/correa(?!.*(polea|rodillo))|^manguera|^junta|ret[eé]n|goma|cable|capuch|mazo|conector|bater[ií]a|enchufe|bobina|computadora|filtro de aire|resonadora|^sensor de (posici|golp)|transistor|medidor|motor de ralent|orings?|t[oó]ricas|forros|tap[oó]n de llenado/,0,.78,.05,.35],
+ [/correa(?!.*(polea|rodillo))|^manguera|^junta|ret[eé]n|goma|cable|capuch|mazo|conector|\becu\b|rel[eé]s|fusibles|bater[ií]a|enchufe|bobina|computadora|filtro de aire|resonadora|^sensor de (posici|golp)|transistor|medidor|motor de ralent|orings?|t[oó]ricas|forros|tap[oó]n de llenado/,0,.78,.05,.35],
  [/tapas? de v[aá]lvulas|c[aá]rter de|pleno|soporte|radiador, |marco|postes|patas/,.25,.46,.12,.3],
  [/lat[oó]n|gu[ií]as y|temperatura|presi[oó]n de aceite|bornes|tapones|regulador|llave|bomb[ií]n/,.95,.36,0,.3],
  [/m[uú]ltiple de escape|tubos de escape|bloque|bancada|parte fundida|cig[uü]e[nñ]al: fund|volante: fund/,.6,.72,.32,.6],
@@ -241,18 +252,37 @@ let antes=0,ultimo=null,oido=false;
 let viva=null; // null: sin crear; false: este navegador no puede y suenan las dos grabaciones de respaldo
 function crea(){const c=new(window.AudioContext||window.webkitAudioContext)();if(navigator.audioSession)navigator.audioSession.type='playback'; // suena aunque el iPhone esté en silencio
  const v={c,nodo:null};c.onstatechange=()=>{oido=c.state==='running'&&!!v.nodo;if(oido&&lit)$('play').textContent='Apaga el motor'};
- v.listo=c.audioWorklet.addModule('fisica_6g72.js').then(()=>c.audioWorklet.addModule('sonido_vivo_6g72.js')).then(()=>{v.nodo=new AudioWorkletNode(c,'motor-6g72',{outputChannelCount:[2]});v.nodo.connect(c.destination);c.onstatechange()});return v}
+ v.listo=c.audioWorklet.addModule('fisica_6g72.js').then(()=>c.audioWorklet.addModule('sonido_vivo_6g72.js')).then(()=>{v.nodo=new AudioWorkletNode(c,'motor-6g72',{outputChannelCount:[2]});v.nodo.connect(c.destination);v.nodo.port.postMessage({ecu:ec});c.onstatechange()});return v}
 function suena(){if(viva===false)return lit?graba():Promise.resolve();
  try{viva=viva||crea();viva.c.resume().catch(()=>{});return viva.listo.catch(()=>{viva.c.close();viva=false;return suena()})}catch{viva=false;return suena()}}
 // lo que oye el motor de sonido en cada cuadro: en «Motor», las vueltas de verdad (el dibujo va 25 veces más lento); en «Combustión», el cigüeñal lento que se ve
 function manda(){if(!viva||!viva.nodo)return;const lento=modo==='ciclo';
- viva.nodo.port.postMessage({lento,g:lento?g:fis.a/R,rpm:lento?0:fis.rpm,colector:fis.colector,chispa:lit===2||lit===1&&desde>1.5,arranque:lit===1,vol:lento?+andando:modo==='motor'&&!agarre&&(lit||fis.rpm>30)?1:0})}
+ viva.nodo.port.postMessage({lento,g:lento?g:fis.a/R,rpm:lento?0:fis.rpm,colector:fis.colector,chispa:(lit===2||lit===1&&desde>1.5)&&!fis.cortado,arranque:lit===1,vol:lento?+andando:modo==='motor'&&!agarre&&(lit||fis.rpm>30)?1:0})}
 const son={arranque:new Audio('arranque.wav'),marcha:new Audio('marcha.wav')};son.marcha.loop=true;for(const a of Object.values(son))a.preload='auto';
 const lleva=()=>{const q=.72+Math.min(7000,fis.rpm)/9000;if(Math.abs(q-son.marcha.playbackRate)>.015)son.marcha.playbackRate=q};
 function graba(){ // arranca los dos dentro del toque y calla el que no toca
  lleva();son.marcha.muted=lit!==2;son.arranque.muted=lit!==1;if(lit===1)son.arranque.currentTime=0;
  return Promise.all([son.marcha.play(),son.arranque.play()]).then(()=>{oido=true;if(lit)$('play').textContent='Apaga el motor';else calla()},e=>{oido=false;if(e.name!=='NotAllowedError'&&e.name!=='AbortError')$('pista').textContent='Este teléfono no pudo poner el sonido ('+e.name+')'})}
 const calla=()=>{for(const a of Object.values(son))a.pause()};
+// ---------- la ECU: mapas que se cambian con el motor en marcha ----------
+let ajustes=false,cual='chispa',elegida=null,ec=Fisica.FABRICA(),serie=null,mia=null,espera=0; // elegida: [carga, vueltas] o null si es todo el mapa
+const EJ=Fisica.EJE,MAPAS={chispa:{paso:1,ve:(c,n)=>Math.round(Fisica.pide(n,c))+'°',dice:'Grados que la chispa salta antes de que el pistón llegue arriba. Más avance da fuerza hasta que golpetea.'},mezcla:{paso:.0136,ve:(c,n)=>(14.7*Fisica.lambda(n,c)).toFixed(1),dice:'Partes de aire por cada una de gasolina. 14,7 quema todo; cerca de 12,9 da más fuerza; más alto es más pobre.'}};
+function dibujaMapa(){const M=MAPAS[cual];$('mapa').innerHTML='<tr><th scope="col">Carga</th>'+EJ.rpm.map(n=>`<th scope="col">${n}</th>`).join('')+'</tr>'+EJ.carga.map((c,j)=>[c,j]).reverse().map(([c,j])=>`<tr><th scope="row">${c*100} %</th>`+EJ.rpm.map((n,i)=>`<td><button data-j="${j}" data-i="${i}" aria-pressed="${!elegida||elegida[0]===j&&elegida[1]===i}" class="${!elegida||elegida[0]===j&&elegida[1]===i?'toca':''} ${Math.abs(ec[cual][j][i])>1e-6?'otro':''}">${M.ve(c,n)}</button></td>`).join('')+'</tr>').join('');
+ $('casilla').textContent=(elegida?`Casilla: ${EJ.rpm[elegida[1]]} vueltas, ${EJ.carga[elegida[0]]*100} % de carga. `:'Todo el mapa. ')+M.dice}
+function aplica(){ec=structuredClone(Fisica.ajusta(ec));if(viva&&viva.nodo)viva.nodo.port.postMessage({ecu:ec});dibujaMapa();clearTimeout(espera);espera=setTimeout(compara,250)}
+function compara(){const m=new Fisica.Motor();if(!serie){const yo=ec;Fisica.ajusta(Fisica.FABRICA());serie=m.curva();Fisica.ajusta(yo)}mia=m.curva();
+ const X=n=>30+(n-1000)/6000*320,Y=k=>128-k/190*116,L=c=>'M'+c.map(q=>X(q.rpm).toFixed(1)+' '+Y(q.kw).toFixed(1)).join('L'),alto=c=>c.reduce((a,b)=>b.kw>a.kw?b:a),cv=k=>Math.round(k*1.341),a=alto(serie),b=alto(mia),pa=c=>Math.round(Math.max(...c.map(q=>q.par)));
+ $('potencia').innerHTML=[50,100,150,200].map(k=>[k,Y(k/1.341)]).map(([k,y])=>`<path d="M30 ${y}H350" stroke="var(--line)"/><text x="26" y="${y+4}" text-anchor="end">${k}</text>`).join('')+[2000,4000,6000].map(n=>`<text x="${X(n)}" y="145" text-anchor="middle">${n}</text>`).join('')+`<path d="${L(serie)}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/><path d="${L(mia)}" fill="none" stroke="var(--red)" stroke-width="3"/><text x="34" y="14">Caballos a pedal a fondo</text>`;
+ $('resumen').textContent=`Fábrica (rayas): ${cv(a.kw)} hp y ${pa(serie)} N·m. Tu ajuste (rojo): ${cv(b.kw)} hp a ${b.rpm} y ${pa(mia)} N·m.`}
+function lee(){const v=lit===2,q=fis.inyector,c=fis.colector/Fisica.ATM,cerca=(L,x)=>L.reduce((a,y,i)=>Math.abs(y-x)<Math.abs(L[a]-x)?i:a,0),j=cerca(EJ.carga,c),i=cerca(EJ.rpm,fis.rpm);
+ $('lectura').textContent=!v?'Enciende el motor: el recuadro rojo marca la casilla que está usando.':`${Math.round(fis.rpm/10)*10} vueltas · ${Math.round(fis.par)} N·m · chispa ${Math.round(fis.avance)}° · mezcla ${(14.7*fis.lambda).toFixed(1)} · colector ${Math.round(fis.colector/1e3)} kPa · inyector ${q.ms.toFixed(1)} ms (${Math.round(q.uso*100)} %)`+(fis.cortado?' · Corte de vueltas':fis.atraso>.4?` · Golpeteo: la ECU quita ${Math.round(fis.atraso)}°`:q.uso>.99?' · Inyectores al límite':'');
+ for(const b of $('mapa').querySelectorAll('button'))b.classList.toggle('vivo',v&&+b.dataset.j===j&&+b.dataset.i===i)}
+function abreEcu(si){ajustes=si;document.body.toggleAttribute('data-ecu',si);mide();if(si){if(!$('corte').length){const pon=(id,k,L)=>{$(id).innerHTML=L.map(x=>`<option value="${x}"${x===ec[k]?' selected':''}>${x}${k==='octanos'?{87:' regular',91:' premium',93:' premium',100:' de pista'}[x]:''}</option>`).join('');$(id).addEventListener('change',()=>{ec[k]=+$(id).value;aplica()})};pon('corte','corte',[4000,5000,6000,6500,7000,7200,7500]);pon('minimo','ralenti',[600,700,800,900,1000]);pon('octanos','octanos',[87,91,93,100])}dibujaMapa();lee();if(!serie)setTimeout(compara,50)}}
+function cambiaMapa(s){const M=MAPAS[cual];for(let j=0;j<4;j++)for(let i=0;i<6;i++)if(!elegida||elegida[0]===j&&elegida[1]===i)ec[cual][j][i]+=s*M.paso;aplica()}
+$('mas').addEventListener('click',()=>cambiaMapa(1));$('menos').addEventListener('click',()=>cambiaMapa(-1));$('todo_').addEventListener('click',()=>{elegida=null;dibujaMapa()});
+$('mapa').addEventListener('click',e=>{const b=e.target.closest('button');if(b){elegida=[+b.dataset.j,+b.dataset.i];dibujaMapa()}});
+for(const k of['chispa','mezcla'])$('m_'+k).addEventListener('click',()=>{cual=k;for(const x of['chispa','mezcla'])$('m_'+x).setAttribute('aria-pressed',x===k);dibujaMapa()});
+$('fabrica').addEventListener('click',()=>{ec=Fisica.FABRICA();$('corte').value=ec.corte;$('minimo').value=ec.ralenti;$('octanos').value=ec.octanos;aplica()});
 let desde=0,lento=.03;const BOCAS=[[450, -236, -212], [450, 286, -212]]; // puntas de los dos tubos de escape
 const parar=()=>{lit=0;$('play').textContent=fis.gripado?'Repara el motor':'Enciende el motor';$('play').className='';$('pista').textContent='Gira el volante con el dedo';letrero(fis.gripado?'Bloqueado':'Apagado');calla();sucio=true;ultimo=null};
 const enciende=()=>{lit=1;vel=0;desde=0;$('play').textContent='Apaga el motor';$('play').className='on';$('pista').textContent='Arranque: su piñón mueve el volante';letrero('Arrancando…')};
@@ -276,7 +306,7 @@ let reloj=0,cuenta=0,cargando=true,dibujo=-1; // mientras carga se dibuja 3 vece
 const CALIENTES=/^(culata|bloque|piston|segmentos)/;
 function tablero(){const pon=(i,v,mal)=>{$(i).textContent=v;$(i).parentNode.className=mal?'mal':''},a=fis.aviso;
  pon('r_rpm',Math.round(fis.rpm/10)*10,fis.rpm>6500);pon('r_par',lit===2?Math.round(fis.par):0);pon('r_agua',fis.agua>.3?Math.round(fis.tAgua):'sin agua',fis.agua<=.3||fis.tAgua>110);pon('r_ac',Math.round(fis.presion),lit===2&&fis.presion<40);
- if(lit===2){$('pista').textContent=a||`Chispa ${Math.round(fis.avance)}° antes de arriba; metal a ${Math.round(fis.tMetal)} °C, el calor va ${PRISA} veces más rápido`}
+ if(ajustes)lee();if(lit===2){$('pista').textContent=a||`Chispa ${Math.round(fis.avance)}° antes de arriba; metal a ${Math.round(fis.tMetal)} °C, el calor va ${PRISA} veces más rápido`}
  const rojo=Math.min(1,Math.max(0,(fis.tMetal-115)/110));for(const[o,p]of todas)if(CALIENTES.test(p.n)&&o!==marcada)o.material.emissive.setRGB(rojo*.55,rojo*.05,0); // el metal se enciende al pasar de 115 °C
 }
 function paso(t){requestAnimationFrame(paso);const real=(t-antes)/1000;antes=t;
@@ -322,8 +352,8 @@ function mira(c,r,d,ya){const a=Math.min(cam.fov*R,2*Math.atan(Math.tan(cam.fov*
  vuelo={t:quieto||ya?1:0,de:cam.position.clone(),a:c.clone().addScaledVector(d.clone().normalize(),l),de_:orb.target.clone(),a_:c.clone()};vuela(0)}
 function vuela(dt){vuelo.t=Math.min(1,vuelo.t+dt*1.8);const k=vuelo.t*vuelo.t*(3-2*vuelo.t);cam.position.lerpVectors(vuelo.de,vuelo.a,k);orb.target.lerpVectors(vuelo.de_,vuelo.a_,k);const fin=vuelo.t===1;orb.update();if(fin)vuelo=null;sucio=true}
 orb.addEventListener('start',()=>vuelo=null);
-function cambia(m){if(m===modo)return;if(modo==='motor')guardada=[cam.position.clone(),orb.target.clone()];
- parar();fis.w=0;vel=0;modo=m;document.body.dataset.modo=m;for(const b of $('modos').children)b.setAttribute('aria-pressed',b.dataset.m===m);
+function cambia(m){const tune=m==='ecu';if(tune)m='motor';if(m===modo){abreEcu(tune);for(const b of $('modos').children)b.setAttribute('aria-pressed',b.dataset.m===(tune?'ecu':m));return}if(modo==='motor')guardada=[cam.position.clone(),orb.target.clone()];
+ parar();fis.w=0;vel=0;modo=m;document.body.dataset.modo=m;for(const b of $('modos').children)b.setAttribute('aria-pressed',b.dataset.m===(tune?'ecu':m));abreEcu(tune);
  sola=null;marca_(null);brasa.intensity=0;for(const c of chorros)c.o.visible=false;mide();
  if(m==='motor'){vuelo=null;orb.minDistance=250;cam.near=10;cam.updateProjectionMatrix();cam.position.copy(guardada[0]);orb.target.copy(guardada[1]);orb.update()}
  if(m==='ciclo'){andando=true;hasta=null;g=300;const e=D.banco[1].cilindro;mira(new T.Vector3(XC,e[1][2]*168+8,e[2][2]*168),165,new T.Vector3(-1,-.16,.1))}

@@ -414,6 +414,7 @@ LLAVE = (-245, -470)                                    # eje de la llave en su 
 
 def servicios():
     p = {}
+    import ecu_6g72 as nueva                                             # aquí dentro: ella usa las formas de este módulo
     # lo del coche que no es del motor queda detrás, del lado del salpicadero: la batería, junto a la caja de cambios (foto del vano motor)
     x, y = 380, -510                                                           # depósito
     t = caja(x, x + 220, y, y + 180, TABLA, -170, 18)
@@ -426,35 +427,37 @@ def servicios():
     sol = (ARR[0] + 60.5, ARR[1] + 24.7)
     rojo = manguera([(mas[0], mas[1] + 6, bz + 9), (mas[0], by + 192, bz + 8), (mas[0] - 20, by + 206, -200), (222, -330, -290), (124, -290, -303), (124, 0, -303), (110, 170, -303), (96, 236, -270), (92, 238, -170), (56, 230, -120), (42, sol[0] + 14, sol[1] - 12), (54, sol[0], sol[1]), (70, sol[0], sol[1])], 7, 20, 8)
     rojo += manguera([(124, 140, -303), (104, 250, -303), (30, 322, -302), (-60, 332, -298), (-106, 344, -200), (-116, 352, 0), (-121, ALT[0] + 62, 110), (-121, ALT[0] + 66, ALT[1] + 8), (-121, ALT[0] + 46, ALT[1] + 18.7), (-139, ALT[0] + 46, ALT[1] + 18.7)], 4.5, 16, 8)
-    p["cable_positivo"] = rojo - p["bornes_bateria"] - une([m for n, m in arranque()[0].items() if n in ("arranque", "caja_arranque", "bornes_arranque")]) - barra(3.05, -160, -127, ALT[0] + 46, ALT[1] + 18.7, 32) - barra(9.6, -160, -141.4, ALT[0] + 46, ALT[1] + 18.7)
+    rojo += manguera([(mas[0] + 6, mas[1], bz + 9), (mas[0] + 40, mas[1], bz + 6), (bx + 238, by + 120, bz - 40), (bx + 238, by + 8, -250), (bx + 226, by - 7, TABLA + 12), (bx + 40, by - 7, TABLA + 10), (24, by - 6, TABLA + 9), (0, by - 1, TABLA + 8)], 3, 14, 8)      # alimenta los relés de la computadora
+    p["cable_positivo"] = rojo - p["bornes_bateria"] - nueva.reles()[0] - une([m for n, m in arranque()[0].items() if n in ("arranque", "caja_arranque", "bornes_arranque")]) - barra(3.05, -160, -127, ALT[0] + 46, ALT[1] + 18.7, 32) - barra(9.6, -160, -141.4, ALT[0] + 46, ALT[1] + 18.7)
     p["cable_negativo"] = manguera([(menos[0], menos[1] + 6, bz + 9), (menos[0], by + 192, bz + 8), (menos[0], by + 206, -180), (110, -318, -120), (180, -300, -40), (214, -250, -5), (222, -200, 6), (214, -186, 8.1)], 7, 20, 8) - p["bornes_bateria"]      # masa: al tornillo de la campana, como va a la caja en el coche
     # computadora y tablero con la llave
-    e = caja(-90, 90, 400, 540, TABLA + 8, TABLA + 46, 6) + une([mf.Manifold.cube((150, 3, 6)).translate((-75, 420 + 14 * i, TABLA + 45.9)) for i in range(7)]) + caja(-100, 100, 410, 440, TABLA, TABLA + 8.05, 3) + caja(-100, 100, 500, 530, TABLA, TABLA + 8.05, 3)
-    e = e.rotate((0, 0, 180)).translate((-60, 0, 0))
-    p["computadora"] = e
-    p["conector_computadora"] = caja(-120, 0, -399.95, -382, TABLA + 14, TABLA + 40, 3)
+    p |= nueva.ecu(-308.0)
     p["tablero"] = caja(LLAVE[0] - 70, LLAVE[0] + 70, LLAVE[1] - 50, LLAVE[1] + 50, TABLA, -230, 6) - cil(14.2, 40, n=64).translate((*LLAVE, -250))
     p["bombin"] = cil(14, 20, n=64).translate((*LLAVE, -249)) - cil(5, 30, n=32).translate((*LLAVE, -240))
     p["llave"] = cil(4.8, 14, n=32).translate((0, 0, -9)) + mf.Manifold.cube((22, 3, 20), True).translate((0, 0, 14)) + cil(17, 3, n=48).rotate((90, 0, 0)).translate((0, 1.5, 34)) - cil(5, 9, n=32).rotate((90, 0, 0)).translate((0, 4, 42))
     p["llave"] = p["llave"].translate((*LLAVE, -230))
     # mazo de cables: de la computadora a cada sensor
     ramal = lambda *a: manguera(a, 3.2, 10, 9)
-    com = [(-60, -384, TABLA + 28), (-60, -360, TABLA + 30)]
+    ze = nueva.Z0 + 19.5
+    com = [(-25, -384, ze), (-25, -372, ze), (-34, -354, TABLA + 26)]
     tronco = [*com, (120, -340, -298), (290, -322, -298), (338, -318, -220), (345, -312, -110), (340, -236, 40), (326, -240, 150), (320, -140, 205), (318, 20, 226), (328, 130, 212), (318, 214, 208), (290, 226, 214)]      # sube por el lado de la caja de cambios
     lev = np.array([-212, LEVA_S[0] + 66 * math.cos(math.radians(160)), LEVA_S[1] + 66 * math.sin(math.radians(160))])
     p["mazo"] = une([
+        manguera([(-25, -384, ze), (-25, -372, ze), (-34, -354, TABLA + 26), (-10, -342, TABLA + 24)], 7, 14, 10),
+        manguera([(-105, -384, ze), (-105, -370, ze), (-90, -356, TABLA + 26), (-34, -354, TABLA + 26)], 5.5, 14, 10),
+        ramal((0, -543, TABLA + 8), (16, -543, TABLA + 8), (30, -530, TABLA + 8), (36, -500, TABLA + 8), (36, -400, TABLA + 8), (24, -366, TABLA + 14), (-10, -342, TABLA + 24)),      # de los relés al mazo
         ramal((60, 28, 234), (-60, 28, 236), (-140, 24, 250), (-195, 8, 254), (-256, 8, 250), (-268, 32, 228), (-264, 60, 196), (-262, 64, 160)),      # sensor del cigüeñal, por el valle
         ramal(*com, (-120, -372, -288), (-270, -380, -260), (-312, -374, -160), (-310, -350, 0), (-260, -340, 260), tuple(lev - (3, 0, 0))),
         ramal(*tronco, (264, 262, 206), (250, 286, 198), (227, 276, 194), (227, 268, 196)),
         ramal(*com, (10, -300, -287), (30, -200, -304), (0, 0, -304), (0, 250, -304), (10, 330, -280), (8, 338, -200), (4, 366, -80), (4, 370, 0), (4, 354, -2)),
         ramal(*com, (-6, -346, -230), (2, -336, -120), (2, -320, -35), (2, -304, -35)),
-        ramal(*tronco[:4], (390, -322, -290), (424, -308, -220), (426, -300, -100), (424, -200, 100), (420, -180, 431), (410, -224, 451.5)),
+        ramal(*tronco[:5], (390, -322, -290), (424, -308, -220), (426, -300, -100), (424, -200, 100), (420, -180, 431), (410, -224, 451.5)),
         ramal(*tronco, (262, 215, 215), (250, 150, 235), (244, 100, 262), (228, 70, 285), (204, 48, 285), (194, 44, 250), (170, 28, 234), (60, 28, 234), (26, 0, 238)),
         ramal((252.4, 84, 352.5), (272, 90, 352), (292, 116, 346), (300, 152, 300), (284, 192, 238), (262, 215, 215)),      # enchufe de los inyectores
         ramal((237, -199.5, 397.5), (248, -196, 400), (262, -160, 406), (276, -90, 402), (286, 20, 386), (292, 90, 360), (292, 116, 346)),      # sensor de la mariposa
         ramal((279, -264, 300.5), (279, -264, 285), (281, -246, 275), (283, -214, 270), (284, -182, 300), (284, -174, 360), (278, -140, 398), (276, -90, 402))])      # motor de ralentí
     otros = une([m for n, (m, _) in mariposa()[0].items() if n in ("sensor_mariposa", "motor_ralenti")] + [m for a in (sensores()[0], tubos_escape()[0], aire()[0]) for n, m in a.items() if n in ("sensor_ciguenal", "sensor_leva", "sensor_golpeteo", "transistor", "sondas_lambda", "medidor_aire")])
-    p["mazo"] -= otros + p["conector_computadora"] + p["cable_positivo"]
+    p["mazo"] -= otros + une([p[n] for n in ("conector_computadora", "conector_ecu_24", "caja_reles", "toma_vacio", "bateria", "cable_positivo")])
     return p, []
 
 

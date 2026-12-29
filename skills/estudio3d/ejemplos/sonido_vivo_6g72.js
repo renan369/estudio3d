@@ -30,6 +30,7 @@ class Voz {
   // estado que manda la página en cada cuadro: vueltas, grado del cigüeñal, presión del colector…
   oye(m) {
     if ('vol' in m) this.quiere = m.vol;
+    if (m.ecu) { F.ajusta(m.ecu); this.visto = [-1e9, 0] }
     if (!('rpm' in m)) return;
     this.meta = m.rpm; this.colector = m.colector; this.chispa = m.chispa; this.arranque = m.arranque;
     if (m.lento !== this.lento) { this.lento = m.lento; this.g = this.destino = m.g; this.antes.fill(-1) }

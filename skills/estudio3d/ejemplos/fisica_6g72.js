@@ -17,6 +17,37 @@ const RINDE = .84;                                 // parte del calor de la gaso
 const VALVULA = { escape: { abre: 132, cierra: 375, d: .0305 }, admision: { abre: 344, cierra: 595, d: .035 } }, ALZADA = 8.94e-3;
 // Avance de la chispa: 5° de arranque y unos 15° al ralentí, del manual (11-9); el resto del mapa, est.: más vueltas y menos carga piden más avance
 const avance = (rpm, carga) => rpm < 350 ? 5 : 15 + 12 * suave(rpm, 800, 3500) + 13 * (1 - carga) * suave(rpm, 900, 2000);
+// ---------- la ECU programable: lo que se le puede cambiar ----------
+// Dos mapas de vueltas por carga con lo que se suma a los de fábrica (grados de chispa y lambda), corte, ralentí y octanos de bomba (AKI). A cero, el motor es el de fábrica.
+const EJE = { rpm: [800, 1500, 2500, 3500, 4500, 6000], carga: [.3, .5, .75, 1] }, nada = () => EJE.carga.map(() => EJE.rpm.map(() => 0));
+const FABRICA = () => ({ chispa: nada(), mezcla: nada(), corte: 7200, ralenti: 700, octanos: 91 });
+let ecu = FABRICA(), version = 0;
+const LIMITE = { chispa: [-10, 45], lambda: [.65, 1.3], corte: [3000, 7500], ralenti: [600, 1100], octanos: [85, 105] }, tope = (x, [a, b]) => Math.min(b, Math.max(a, x));
+function suma(m, rpm, carga) {                      // lo que añade el mapa en ese punto, interpolado entre sus casillas
+  const donde = (v, L) => { let i = 0; while (i < L.length - 2 && v > L[i + 1]) i++; return [i, tope((v - L[i]) / (L[i + 1] - L[i]), [0, 1])] }, [i, u] = donde(rpm, EJE.rpm), [j, v] = donde(carga, EJE.carga);
+  return (m[j][i] * (1 - u) + m[j][i + 1] * u) * (1 - v) + (m[j + 1][i] * (1 - u) + m[j + 1][i + 1] * u) * v;
+}
+const pide = (rpm, carga) => rpm < 350 ? 5 : tope(avance(rpm, carga) + suma(ecu.chispa, rpm, carga), LIMITE.chispa);
+const lambda0 = carga => 1 - .15 * suave(carga, .6, .95);                                              // fábrica: 14,7 a media carga y 12,5 a fondo (est.)
+const aireCil = (rpm, carga) => entre(rpm, LLENADO) * carga * ATM * VCIL / (AIRE * 330);                 // kg de aire que entran en un cilindro por ciclo
+const INYECTA = 210e-6 * 740 / 60e3, MUERTO = 1;                                                       // kg por ms del inyector de fábrica, 210 cm³/min (Stealth316), y ms que tarda en abrir (est.)
+// lo que pide el mapa; pero abierto todo el ciclo el inyector no da más, y la mezcla se queda pobre
+const lambda = (rpm, carga) => Math.max(tope(lambda0(carga) + suma(ecu.mezcla, rpm, carga), LIMITE.lambda), aireCil(rpm, carga) / MEZCLA / (INYECTA * Math.max(1, 120e3 / Math.max(rpm, 60) - MUERTO)));
+const FUERZA = [[.65, .86], [.75, .95], [.82, .985], [.88, 1], [1, .965], [1.1, .9], [1.2, .78], [1.3, .5]];      // trabajo según la mezcla con el mismo aire (forma de Heywood, est.): da más algo rica y falla muy pobre
+// Golpeteo: integral de Livengood-Wu con el retardo de Douglas y Eyzat, 17,68·(ON/100)^3,402·p^-1,7·e^(3800/T) ms; si llega a 1 antes de que se queme el 85 %, el gas que falta estalla solo.
+// T0, la temperatura del aire al cerrar la admisión, está ajustada para que de fábrica quede margen con 91 y falle con 87 a fondo (est.)
+const T0 = 338;
+function pica(p, rpm, av, du, lam) {
+  const p0 = p[596], t0 = T0 - 90 * (1 - lam), fin = 720 - av + .75 * du; let s = 0;
+  for (let a = 600; a < fin; a++) { const P = p[a % 720], T = t0 * (P / p0) ** .25; s += 1000 / (6 * rpm) / (17.68 * ((ecu.octanos + 4.5) / 100) ** 3.402 * (P / 101325) ** -1.7 * Math.exp(3800 / T)) }
+  return s;
+}
+function ajusta(o) {                                  // valida lo que llega y olvida los ciclos ya calculados con el ajuste anterior
+  const f = FABRICA(), mapa_ = (m, l) => Array.isArray(m) ? f.chispa.map((fila, j) => fila.map((_, i) => tope(+(m[j] || [])[i] || 0, [-l, l]))) : nada();
+  ecu = { chispa: mapa_(o.chispa, 25), mezcla: mapa_(o.mezcla, .4) }; for (const k of ['corte', 'ralenti', 'octanos']) ecu[k] = tope(+o[k] || f[k], LIMITE[k]);
+  for (const k in hechos) if (k >= 100) delete hechos[k];
+  version++; return ecu;
+}
 const dura = (rpm, carga) => 50 + 10 * rpm / 6000 + 32 * (1 - carga);      // grados que tarda en quemarse (est.)
 
 // x: metros que baja el pistón desde arriba; xp: metros por radián de cigüeñal
@@ -30,9 +61,9 @@ function orificio(area, p1, t1, p2) {                // kg/s de p1 a p2
   const r = Math.max(p2 / p1, .546);
   return area * p1 / Math.sqrt(AIRE * t1) * Math.sqrt(2 * GAMMA / (GAMMA - 1) * (r ** (2 / GAMMA) - r ** ((GAMMA + 1) / GAMMA)));
 }
-function ciclo(rpm, colector, quema) {
+function ciclo(rpm, colector, quema, atraso = 0) {
   const p = new Float32Array(720), sale = new Float32Array(720), entra = new Float32Array(720), h = .5, seg = h / (6 * rpm), carga = colector / ATM;
-  const meta = entre(rpm, LLENADO) * colector * VCIL / (AIRE * 330), Q = quema ? RINDE * meta / MEZCLA * PCI : 0, av = avance(rpm, carga), du = dura(rpm, carga);
+  const meta = entre(rpm, LLENADO) * colector * VCIL / (AIRE * 330), lam = lambda(rpm, carga), Q = quema ? RINDE * meta / MEZCLA * PCI * entre(lam, FUERZA) / entre(lambda0(carga), FUERZA) : 0, av = pide(rpm, carga) - atraso, du = dura(rpm, carga);
   const w = a => a < -av ? 0 : 1 - Math.exp(-5 * Math.min(1.2, (a + av) / du) ** 3), atras = ATM * (1.02 + .13 * (rpm * carga / 6000) ** 2);
   let P = colector, m = P * (VCAM + VCIL) / (AIRE * 360), sopla = 1, nuevo = 0;      // `sopla`: lo que la columna de aire empuja o frena, hasta que entra el llenado medido
   for (let vuelta = 0; vuelta < 5; vuelta++) {
@@ -52,7 +83,9 @@ function ciclo(rpm, colector, quema) {
     }
     sopla = Math.min(1.6, Math.max(.6, sopla * (meta / Math.max(nuevo, meta / 3)) ** .7));
   }
-  return { p, sale, entra, aire: nuevo, avance: av };
+  // el sensor oye el golpeteo y la ECU atrasa la chispa de grado y medio en grado y medio, hasta 12
+  if (quema && rpm > 500 && atraso < 12 && pica(p, rpm, av, du, lam) > 1) return ciclo(rpm, colector, quema, atraso + 1.5);
+  return { p, sale, entra, aire: nuevo, avance: av, atraso, pica: quema ? pica(p, rpm, av, du, lam) : 0 };
 }
 // Los ciclos de todo el campo de trabajo, con chispa y sin ella; entre uno y otro se interpola
 const VUELTAS = [120, 300, 700, 1200, 2000, 3000, 4000, 5000, 6000, 7200], CARGAS = [.15, .25, .35, .5, .75, 1], hechos = [];
@@ -81,11 +114,15 @@ const TAPON = { ok: 129, roto: 108 };              // hierve al 50 % de anticong
 class Motor {
   constructor() { this.repara() }
   repara() {
-    Object.assign(this, { w: 0, a: 0, colector: ATM, agua: 8, aceite: 4.3, tAgua: 25, tMetal: 25, tAceite: 25, tCojinete: 25, desgaste: 0, junta: true, gripado: '', presion: 0, par: 0, roce: 0, hierve: false, alabeo: 0, luz: .02, ralenti: .5, tapado: false, girado: 0, azar: 7, tocado: 0, fuerza: [1, 1, 1, 1, 1, 1], con: { p: new Float32Array(720) }, sin: { p: new Float32Array(720) }, visto: [-1, -1] });
+    Object.assign(this, { w: 0, a: 0, colector: ATM, agua: 8, aceite: 4.3, tAgua: 25, tMetal: 25, tAceite: 25, tCojinete: 25, desgaste: 0, junta: true, gripado: '', presion: 0, par: 0, roce: 0, hierve: false, alabeo: 0, luz: .02, ralenti: .5, tapado: false, girado: 0, azar: 7, tocado: 0, cortado: false, fuerza: [1, 1, 1, 1, 1, 1], con: { p: new Float32Array(720) }, sin: { p: new Float32Array(720) }, visto: [-1, -1, -1] });
   }
   get rpm() { return this.w / RAD }
   suerte() { this.azar = this.azar * 16807 % 2147483647; return this.azar / 2147483647 }      // de 0 a 1, siempre en el mismo orden
-  get avance() { return avance(this.rpm, this.colector / ATM) }
+  get atraso() { return this.rpm < 500 ? 0 : sitio(this.rpm, this.colector).reduce((s, [i, j, k]) => s + (k > 1e-6 ? k * mapa(true, i, j).atraso : 0), 0) }      // grados que quita la ECU por golpeteo
+  get avance() { return pide(this.rpm, this.colector / ATM) - this.atraso }
+  get lambda() { return lambda(this.rpm, this.colector / ATM) }
+  // milisegundos que abre cada inyector y qué parte del ciclo es
+  get inyector() { const ms = aireCil(this.rpm, this.colector / ATM) / (MEZCLA * this.lambda) / INYECTA + MUERTO; return { ms, uso: ms * this.rpm / 120e3 } }
   // presión de los seis cilindros en el grado del cigüeñal `a`; cada uno enciende 120° después del anterior y ninguna explosión sale igual que otra
   presiones(a, chispa) { return this.fuerza.map((k, n) => { const g = ((a - 120 * n) % 720 + 720) % 720 | 0; return this.sin.p[g] + (chispa ? k * (this.con.p[g] - this.sin.p[g]) : 0) }) }
   // dt: segundos reales; pedal: 0 a 1; llave: gasolina y chispa; arranque: motor de arranque; prisa: cuántas veces más rápido corre el calor
@@ -94,18 +131,19 @@ class Motor {
     const visc = visco(this.tAceite), chupa = suave(this.aceite, .8, 2);        // el colador coge aire si el nivel baja (est.)
     const compresion = (this.junta ? 1 : .7) * (1 - .3 * this.desgaste);
     const interfiere = Math.max(0, -this.luz), sinPelicula = 1 - suave(this.presion, 8, 40);
-    this.girado = 0;
-    if (Math.abs(this.rpm - this.visto[0]) > 25 || Math.abs(this.colector - this.visto[1]) > 800) { this.visto = [this.rpm, this.colector]; mezcla(this.con, this.rpm, this.colector, true); mezcla(this.sin, this.rpm, this.colector, false) }
+    this.girado = 0; const quiere = ecu.ralenti + 20;
+    if (Math.abs(this.rpm - this.visto[0]) > 25 || Math.abs(this.colector - this.visto[1]) > 800 || this.visto[2] !== version) { this.visto = [this.rpm, this.colector, version]; mezcla(this.con, this.rpm, this.colector, true); mezcla(this.sin, this.rpm, this.colector, false) }
     while (queda > 1e-9) {
       const h = Math.min(queda, 5e-4, 3 * R / Math.max(this.w, 1)), rpm = this.rpm, grado = this.a / R | 0, i = grado % 120; queda -= h;
       // aire que entra por la mariposa y por el paso de ralentí, y el que se llevan los cilindros
-      this.ralenti += ((llave ? (720 - rpm) / 700 : 0) * .1) * h; this.ralenti = Math.min(1, Math.max(.05, this.ralenti));
-      const abre = Math.PI / 4 * .06 ** 2 * (1 - Math.cos(pedal * 80 * R)) / (1 - Math.cos(80 * R)) + 9e-5 * (Math.max(.02, this.ralenti + (720 - rpm) / 700)), pr = Math.min(1, Math.max(.528, this.colector / ATM));
+      this.ralenti += ((llave ? (quiere - rpm) / 700 : 0) * .1) * h; this.ralenti = Math.min(1, Math.max(.05, this.ralenti));
+      const abre = Math.PI / 4 * .06 ** 2 * (1 - Math.cos(pedal * 80 * R)) / (1 - Math.cos(80 * R)) + 9e-5 * (Math.max(.02, this.ralenti + (quiere - rpm) / 700)), pr = Math.min(1, Math.max(.528, this.colector / ATM));
       const entra = .8 * abre * ATM / Math.sqrt(AIRE * TAIRE) * Math.sqrt(2 * 1.4 / .4 * (pr ** (2 / 1.4) - pr ** (2.4 / 1.4)));
       const llena = entre(rpm, LLENADO), sale = llena * this.colector * VTOT * rpm / (120 * AIRE * 330);
       this.colector = Math.min(ATM, Math.max(15e3, this.colector + (entra - sale) * AIRE * 330 / .005 * h));
-      const chispa = llave && rpm > 60 && rpm < 7200, quemado = chispa ? 1 : 0;    // corta la gasolina a 7200 (est.)
-      const afina = pedal ? 1 : 1 + Math.max(-.12, Math.min(.12, (720 - rpm) * .0024));      // al ralentí la computadora mueve la chispa (15° ± 7, manual 11-9) para sujetar las vueltas
+      this.cortado = rpm > ecu.corte - (this.cortado ? 150 : 0);
+      const chispa = llave && rpm > 60 && !this.cortado, quemado = chispa ? 1 : 0;    // de fábrica corta la gasolina a 7200 (est.)
+      const afina = pedal ? 1 : 1 + Math.max(-.12, Math.min(.12, (quiere - rpm) * .0024));      // al ralentí la computadora mueve la chispa (15° ± 7, manual 11-9) para sujetar las vueltas
       let gases = 0;
       for (let n = 0; n < 6; n++) {
         const g = (grado - 120 * n + 720) % 720, seco = this.sin.p[g], q = seco + quemado * afina * this.fuerza[n] * (this.con.p[g] - seco);
@@ -153,6 +191,8 @@ class Motor {
   }
   // par al freno a vueltas fijas y pedal a fondo, para comprobarlo con los datos de fábrica
   banco(rpm) { const m = new Motor(); Object.assign(m, { tAgua: 85, tMetal: 95, tAceite: 100, tCojinete: 100, presion: 400 }); for (let i = 0; i < 400; i++) { m.w = rpm * RAD; m.paso(.002, { pedal: 1, llave: true }) } return m.par }
+  // par y potencia a pedal a fondo con el ajuste actual, cada 500 vueltas hasta el corte
+  curva() { const c = []; for (let n = 1000; n <= Math.min(7000, ecu.corte - 1); n += 500) { const par = this.banco(n); c.push({ rpm: n, par, kw: par * n * RAD / 1e3 }) } return c }
   quita(que) { this[que] = 0 }
   // lo peor que está pasando, para el letrero
   get aviso() {
@@ -161,6 +201,6 @@ class Motor {
   }
 }
 const falla = m => !!m.gripado;
-const API = { Motor, FONDO, PRESION, VUELTAS, CARGAS, VALVULA, ATM, mezcla, ciclo, avance, dura, x, xp, visco, VCIL, VCAM, RADIO, BIELA };
+const API = { EJE, LIMITE, lambda0, FABRICA, ajusta, pide, lambda, get ecu() { return ecu }, Motor, FONDO, PRESION, VUELTAS, CARGAS, VALVULA, ATM, mezcla, ciclo, avance, dura, x, xp, visco, VCIL, VCAM, RADIO, BIELA };
 if (typeof module !== 'undefined') module.exports = API; else raiz.Fisica = API;
 })(globalThis);      // también corre dentro del procesador de sonido, que no tiene ventana

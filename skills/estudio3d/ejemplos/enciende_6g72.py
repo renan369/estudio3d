@@ -26,7 +26,7 @@ rotulo_pleno letras_tapa emblema_tapa tornillos_exterior tornillos_cubiertas tir
 tornillos_bancada capuchones junta_tapa junta_tapa_2 aros_junta juntas_admision junta_escape junta_escape_2 tapones_galeria guias_y_tapones retenes retenes_2
 cuerpo_mariposa caja_ralenti motor_ralenti colador resonador tapon_carter soporte_sensor tornillos_soporte soporte_filtro casquillos_guia tubo_agua""".split()
 BANCO = """manguera_alta manguera_baja manguera_reserva deposito_reserva radiador panal_radiador marco_ventilador ventilador caja_filtro filtro_aire patas_filtro deposito bomba_gasolina filtro_gasolina soporte_filtro_gasolina tuberias_gasolina bateria bornes_bateria computadora
-conector_computadora tablero bombin llave tablero_banco postes_banco""".split()
+conector_computadora conector_ecu_24 trabas_ecu rotulo_ecu caja_reles fusibles toma_vacio espiga_vacio tablero bombin llave tablero_banco postes_banco""".split()
 TOPE.update(polea_admision_der=9000, polea_admision_izq=9000, polea_escape_der=9000, polea_escape_izq=9000, aceite=5000, aceite_presion=16000, anticongelante=14000)
 # piezas a la vista: con menos triángulos las cabezas de los tornillos salen como puntas
 TOPE.update(tornillos_banco=12400, tornillos_frente=7500, tornillos_exterior=16000, tornillos_cubiertas=9000, tornillos=10000, polea_exterior=9000, polea_compresor=8400, alternador=17000, rotor_alternador=7300,

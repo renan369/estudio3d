@@ -283,3 +283,12 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - `fisica_6g72.js`: ciclo completo de 720 grados por cilindro (primer principio, Wiebe, gas por las válvulas como orificio, reglaje 11E-13), en una rejilla de vueltas y presión del colector que se interpola. Los seis cilindros se calculan por separado y cada explosión varía un poco. Avance: 5 de arranque y 15 al ralentí (manual 11-9); el resto del mapa, la duración de la quema y la variación, estimados. Sigue ajustado a 278 N·m a 4500 y 165 kW a 6000.
 - `sonido_vivo_6g72.js`: el sonido se calcula en el teléfono (AudioWorklet) con los kg/s de escape y admisión de ese ciclo y tubos con rebotes. En «Motor» va a las vueltas reales; en «Combustión», cada suceso suena cuando el cigüeñal lento pasa por él. Tubos, silenciador y mezcla, estimados: falta comparar con una grabación de un 3000GT sin turbo. Las grabaciones viejas quedan de respaldo.
 - Comprobación: `node prueba_fisica_6g72.js`, `node prueba_sonido_6g72.js`, `node prueba_audio_6g72.js carpeta` (y con `viejo`). Sin probar en un teléfono de verdad.
+
+## Vigésima sexta tanda: computadora programable (ECU) y sus mapas
+
+- `ecu_6g72.py`: ECUMaster EMU Black USB-C en lugar de la computadora de fábrica. Forma y medidas del plano y del CAD oficiales (https://www.ecumaster.com/products/emu-black/): 154 x 76,1 x 34,26. El CAD solo sirvió para medir; no va en el repositorio.
+- Lleva enchufes de 39 y 24 vías, relés (principal, bomba, ventilador), seis fusibles y manguera de vacío: el sensor de presión del colector va dentro de la ECU. Estimados: fondo de los enchufes, caja de relés, sitio de la toma en el pleno y recorrido de los cables.
+- El mazo sigue siendo un dibujo por ramales; no cable a cable. Pines en https://www.ecumaster.com/wp/wp-content/uploads/2020/05/EMU_Black_pinout.pdf. Sin sonda de banda ancha: la ECU admite también la de banda estrecha que ya lleva el motor.
+- `fisica_6g72.js`: mapas de chispa y mezcla (6 x 4), corte, ralentí y octanos. El golpeteo sale de la integral de Livengood-Wu con la presión del ciclo; la ECU atrasa la chispa si pica. Inyector de 210 cc/min.
+- Estimados: mapas de fábrica, temperatura del umbral de golpeteo (`T0`, ajustada para que con 91 octanos no pique de fábrica) y la fuerza según la mezcla. Es un simulador: los números no son un mapa para un coche de verdad.
+- Los ajustes se pierden al cerrar la página.
