@@ -350,3 +350,13 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Página: panel al lado en pantallas acostadas de 700 px o más; abajo en las demás. `prueba_pagina_6g72.js` lo mide a 1366x768, 1180x820 y 820x1180, y que cada mejora entre y salga.
 - Corregido: retenes y tapas de leva de la culata izquierda salían encima de los de la derecha en la página y el visor (`enciende_6g72.py`, unión `giro`).
 - Falta: probar en una tablet y una laptop de verdad; la curva de Combustión sigue siendo la de fábrica aunque haya piezas puestas.
+
+## Trigésima tercera tanda: sonido comparado con un auto real y Combustión con tus piezas
+
+- Grabación encontrada: Stealth R/T sin turbo (mismo motor), escape de serie, micrófono a 1 m de la cola, 2001 (https://suthnr.com/garage/mods/exhaust/index.html). No se guarda en el repositorio. Se compara con `apoyo_6g72/compara_sonido.py`, que saca las vueltas del audio y hace girar igual al modelo.
+- Diferencia media por tercios de octava (63 a 4000 Hz), escape de serie: de 9,2 / 8,7 / 6,3 dB a 5,0 / 5,3 / 5,2 (ralentí / 1100-1900 / 2000 o más). Con escape libre, contra la del mismo auto con el del VR-4: de 6,7 / 6,6 / 5,9 a 6,5 / 6,6 / 6,1, casi igual. La grabación es de 8 bits, llega a 2900 vueltas y el escape VR-4 no es el de 3SX.
+- Cambios: menos agudos y más graves, una bancada suena más que la otra y las explosiones al ralentí son menos parejas.
+- Combustión: la curva es la del ciclo con tus piezas, mapas y octanos; en rayas, la de fábrica.
+- Corregido: «Lista de piezas» no respondía (identificador repetido con «Poner todas»).
+- `prueba_pagina_6g72.js` va en dos mitades: sin nada y con `pantallas`.
+- Falta: sonido por encima de 2900 vueltas sin contrastar; tirantes de la caja (sin caja no tienen dónde ir); probar en una tablet y una laptop de verdad.

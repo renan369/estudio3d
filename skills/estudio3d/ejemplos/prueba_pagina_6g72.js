@@ -1,17 +1,23 @@
-// Abre la página en un teléfono simulado y comprueba los tres modos. Uso: node prueba_pagina_6g72.js carpeta_de_la_pagina
+// Abre la página en un teléfono simulado y comprueba los tres modos. Uso: node prueba_pagina_6g72.js carpeta_de_la_pagina [pantallas]; con «pantallas», los tamaños de laptop y tablet y la curva de Combustión
 const {chromium,devices}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
 const D=path.resolve(process.argv[2]),TIPO={'.html':'text/html','.js':'text/javascript','.wav':'audio/wav','.json':'application/json'};
 const s=http.createServer((q,r)=>{const f=path.join(D,q.url==='/'?'index.html':path.basename(q.url));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':TIPO[path.extname(f)]});fs.createReadStream(f).pipe(r)}).listen(0,async()=>{
  const b=await chromium.launch();try{
   const p=await(await b.newContext({...devices['iPhone 13'],reducedMotion:'reduce'})).newPage(),fallos=[];p.on('pageerror',e=>fallos.push(e.message));p.on('console',m=>m.type()==='error'&&fallos.push(m.text().slice(0,300)));
   const total=JSON.parse(fs.readFileSync(D+'/motor.json')).piezas.length;await p.goto('http://localhost:'+s.address().port);await p.waitForFunction(n=>window.motor&&motor.todas.length===n,total,{timeout:60000});await p.waitForTimeout(500);
+  if(process.argv[3]==='pantallas'){
+  // la curva de Combustión sigue a las piezas puestas y vuelve con las de fábrica
+  const pico=k=>p.evaluate(async k=>{const $=i=>document.getElementById(i);document.querySelector('[data-m=tune]').click();$('c_potencia').click();$(k).click();await new Promise(s=>setTimeout(s,900));document.querySelector('[data-m=ciclo]').click();motor.ve(270);motor.avanza(.02);const t=$('que').textContent;motor.ve(375);motor.avanza(.02);const b=parseFloat($('bar').textContent.replace(/[^\d.]/g,''));document.querySelector('[data-m=motor]').click();return[b,!!$('linea0').getAttribute('d'),/once/.test(t)]},k),con=await pico('todas_'),sin=await pico('ninguna');assert(con[0]>sin[0]*1.03&&con[1]&&con[2]&&!sin[1]&&!sin[2],[con,sin]);
+  // en laptop y tablet acostada el panel va al lado, y en tablet de pie, debajo; nada se sale
+  for(const[w,h,lado]of[[1366,768,true],[1180,820,true],[820,1180,false]]){await p.setViewportSize({width:w,height:h});for(const m of['motor','ecu','tune','ciclo','piezas']){await p.evaluate(m=>document.querySelector(`[data-m=${m}]`).click(),m);const q=await p.evaluate(()=>{const v=document.getElementById('vista').getBoundingClientRect(),m=document.getElementById('mandos').getBoundingClientRect();return[m.left>=v.right-1,document.documentElement.scrollWidth<=innerWidth,v.width*v.height/innerWidth/innerHeight,m.bottom<=innerHeight+1]});assert(q[0]===lado&&q[1]&&q[2]>.3&&q[3],[w,h,m,q])}}
+  assert.deepStrictEqual(fallos,[]);console.log('bien pantallas',JSON.stringify([con,sin]));return}
   const r=await p.evaluate(async()=>{const $=i=>document.getElementById(i),r={};
    motor.cambia('ciclo');r.tiempos=[90,270,400,630].map(x=>{motor.ve(x);motor.avanza(.02);return $('que').textContent.slice(0,13)});
    r.bar=[90,350,375,630].map(x=>{motor.ve(x);motor.avanza(.02);return parseFloat($('bar').textContent.replace(/[^\d.]/g,''))});
    motor.cambia('piezas');r.lista=$('lista').querySelectorAll('button').length;
    $('busca').value='ciguenal';$('busca').dispatchEvent(new Event('input'));r.busca=$('lista').querySelectorAll('button').length;
    r.vistas=['piston','valvula'].map(n=>{$('busca').value='';$('busca').dispatchEvent(new Event('input'));const t=n==='piston'?'Pistón':'Válvula de admisión';[...$('lista').querySelectorAll('button')].find(b=>b.textContent.startsWith(t)).click();
-    const v=motor.todas.filter(([o])=>o.quiere);let copias=0;const m=v[0][0].instanceMatrix;for(let i=0;i<m.count;i++)copias+=Math.hypot(...m.array.slice(i*16,i*16+3))>0;return[v.length,copias]});
+    const v=motor.todas.filter(([o])=>o.quiere);let copias=0;const m=v[0][0].instanceMatrix;for(let i=0;i<m.count;i++)copias+=Math.hypot(...m.array.slice(i*16,i*16+3))>0;$('listado').click();if($('lista').hidden||$('ficha').offsetHeight)throw new Error('no vuelve a la lista de piezas');return[v.length,copias]});
    // los seis cilindros con su gas, y dos o más tiempos distintos a la vez, solo en las vistas que lo enseñan
    motor.cambia('motor');r.gases=['clara','nada','todo'].map(v=>{$('ver').value=v;$('ver').dispatchEvent(new Event('change'));motor.pon(40);motor.avanza(.02);return motor.gases()});
    r.letreros=[...$('cil').children].map(li=>li.lastChild.textContent[0]).join('');
@@ -44,8 +50,6 @@ const s=http.createServer((q,r)=>{const f=path.join(D,q.url==='/'?'index.html':p
   assert.deepStrictEqual([r.hp.filter((_,i)=>i!==4&&i!==6),r.sinpieza],[[8,0,222,1,8,0,222],[]]);assert(r.hp[4]>228&&r.hp[4]<240&&r.hp[6]>260&&r.hp[6]<285,r.hp);
   assert.deepStrictEqual([r.tune,r.sinver,r.medidas,r.ancho],[[7,0,7,7,6,0],[],14,true]);
   assert.deepStrictEqual(r.cambio,[]);assert(Math.abs(r.alza[0]-8.94)<.1&&r.alza[1]>r.alza[0]+.7,r.alza);
-  // en laptop y tablet acostada el panel va al lado, y en tablet de pie, debajo; nada se sale
-  for(const[w,h,lado]of[[1366,768,true],[1180,820,true],[820,1180,false]]){await p.setViewportSize({width:w,height:h});for(const m of['motor','ecu','tune','ciclo','piezas']){await p.evaluate(m=>document.querySelector(`[data-m=${m}]`).click(),m);const q=await p.evaluate(()=>{const v=document.getElementById('vista').getBoundingClientRect(),m=document.getElementById('mandos').getBoundingClientRect();return[m.left>=v.right-1,document.documentElement.scrollWidth<=innerWidth,v.width*v.height/innerWidth/innerHeight,m.bottom<=innerHeight+1]});assert(q[0]===lado&&q[1]&&q[2]>.3&&q[3],[w,h,m,q])}}
   assert.deepStrictEqual([r.sueltas,r.cables],[[],24]);assert.deepStrictEqual([r.onda,r.salto],[[true,false,false,true],[true,false,true,false]]);
   assert.deepStrictEqual(r.ecu,['15°',true,'13°',5000,'15°',7200,'7200',0]);  assert(r.vuelve>=total-1);assert.deepStrictEqual(r.encogidas,[]);assert.deepStrictEqual(fallos,[]);console.log('bien',JSON.stringify(r));
  }catch(e){console.error(e.message);process.exitCode=1}finally{await b.close();s.close()}});

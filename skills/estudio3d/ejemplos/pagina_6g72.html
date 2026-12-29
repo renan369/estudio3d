@@ -63,7 +63,7 @@ body[data-gas] :is(h1 small,#relojes),body:not([data-modo=motor]) :is(h1 small,#
 <section id="mandos" aria-label="Mandos">
 <nav id="modos" aria-label="Qué quieres ver"><button data-m="motor" aria-pressed="true">Motor</button><button data-m="ecu" aria-pressed="false">ECU</button><button data-m="tune" aria-pressed="false">Tune-up</button><button data-m="ciclo" aria-pressed="false">Combustión</button><button data-m="piezas" aria-pressed="false">Piezas</button></nav>
 <div id="ciclo"><p id="que"></p>
-<div><div id="curva"><svg viewBox="0 0 720 100" preserveAspectRatio="none" aria-hidden="true"><path id="linea" fill="none" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke"/><path id="aguja" stroke="var(--red)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><span id="bar"></span><input id="grado" type="range" min="0" max="719" value="0" aria-label="Momento del ciclo, en grados de cigüeñal"></div><div id="pasos"></div></div>
+<div><div id="curva"><svg viewBox="0 0 720 100" preserveAspectRatio="none" aria-hidden="true"><path id="linea0" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/><path id="linea" fill="none" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke"/><path id="aguja" stroke="var(--red)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><span id="bar"></span><input id="grado" type="range" min="0" max="719" value="0" aria-label="Momento del ciclo, en grados de cigüeñal"></div><div id="pasos"></div></div>
 <div class="par"><button id="sigue">Pausa</button><label>Velocidad<input id="ritmo" type="range" min="15" max="240" value="60"></label></div></div>
 <div id="ecu"><p id="lectura" role="status"></p>
 <div class="tres" id="hojas"><button id="m_chispa" aria-pressed="true">Chispa</button><button id="m_mezcla" aria-pressed="false">Mezcla</button><button id="m_cables" aria-pressed="false">Cables</button></div>
@@ -78,7 +78,7 @@ body[data-gas] :is(h1 small,#relojes),body:not([data-modo=motor]) :is(h1 small,#
 <div id="fuerza"><svg id="potencia" viewBox="0 0 360 150" role="img" aria-label="Potencia según las vueltas"></svg><p id="resumen"></p>
 <button id="fabrica">Volver a los mapas de fábrica</button></div></div>
 <div id="catalogo"><input id="busca" type="search" placeholder="Busca una pieza" aria-label="Busca una pieza"><div id="lista"></div>
-<div id="ficha" hidden><p><b id="nombre"></b><span id="medidas"></span></p><div class="par"><button id="antes_">Anterior</button><button id="despues">Siguiente</button><button id="dentro" aria-pressed="false">Ver en su sitio</button><button id="todas_">Lista de piezas</button></div></div></div>
+<div id="ficha" hidden><p><b id="nombre"></b><span id="medidas"></span></p><div class="par"><button id="antes_">Anterior</button><button id="despues">Siguiente</button><button id="dentro" aria-pressed="false">Ver en su sitio</button><button id="listado">Lista de piezas</button></div></div></div>
 <dl id="relojes"><div><dt>Vueltas/min</dt><dd id="r_rpm">0</dd></div><div><dt>Par, N·m</dt><dd id="r_par">0</dd></div><div><dt>Agua, °C</dt><dd id="r_agua">25</dd></div><div><dt>Aceite, kPa</dt><dd id="r_ac">0</dd></div></dl>
 <ol id="cil" aria-label="Tiempo de cada cilindro"></ol>
 <div id="lado"><p><span id="grados">0°</span> <span id="vueltas">del cigüeñal</span></p>
@@ -295,7 +295,7 @@ const EJ=Fisica.EJE,MAPAS={chispa:{paso:1,ve:(c,n)=>Math.round(Fisica.pide(n,c))
 function dibujaMapa(){const M=MAPAS[cual];$('mapa').innerHTML='<tr><th scope="col">Carga</th>'+EJ.rpm.map(n=>`<th scope="col">${n}</th>`).join('')+'</tr>'+EJ.carga.map((c,j)=>[c,j]).reverse().map(([c,j])=>`<tr><th scope="row">${c*100} %</th>`+EJ.rpm.map((n,i)=>`<td><button data-j="${j}" data-i="${i}" aria-pressed="${!elegida||elegida[0]===j&&elegida[1]===i}" class="${!elegida||elegida[0]===j&&elegida[1]===i?'toca':''} ${Math.abs(ec[cual][j][i])>1e-6?'otro':''}">${M.ve(c,n)}</button></td>`).join('')+'</tr>').join('');
  $('casilla').textContent=(elegida?`Casilla: ${EJ.rpm[elegida[1]]} vueltas, ${EJ.carga[elegida[0]]*100} % de carga. `:'Todo el mapa. ')+M.dice}
 function aplica(){ec=structuredClone(Fisica.ajusta(ec));if(viva&&viva.nodo)viva.nodo.port.postMessage({ecu:ec});dibujaMapa();refresca();if(!$('taller').hidden)dibujaTaller();clearTimeout(espera);espera=setTimeout(compara,250)}
-function compara(){const m=new Fisica.Motor();if(!serie){const yo=ec;Fisica.ajusta(Fisica.FABRICA());serie=m.curva();Fisica.ajusta(yo)}mia=fis.curva();
+function compara(){const m=new Fisica.Motor();if(!serie){const yo=ec;Fisica.ajusta(Fisica.FABRICA());serie=m.curva();Fisica.ajusta(yo)}mia=fis.curva();curva();
  const X=n=>30+(n-1000)/6000*320,Y=k=>128-k/230*116,L=c=>'M'+c.map(q=>X(q.rpm).toFixed(1)+' '+Y(q.kw).toFixed(1)).join('L'),alto=c=>c.reduce((a,b)=>b.kw>a.kw?b:a),cv=k=>Math.round(k*1.341),a=alto(serie),b=alto(mia),pa=c=>Math.round(Math.max(...c.map(q=>q.par)));
  $('potencia').innerHTML=[50,100,150,200,250,300].map(k=>[k,Y(k/1.341)]).map(([k,y])=>`<path d="M30 ${y}H350" stroke="var(--line)"/><text x="26" y="${y+4}" text-anchor="end">${k}</text>`).join('')+[2000,4000,6000].map(n=>`<text x="${X(n)}" y="145" text-anchor="middle">${n}</text>`).join('')+`<path d="${L(serie)}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/><path d="${L(mia)}" fill="none" stroke="var(--red)" stroke-width="3"/><text x="34" y="14">Caballos a pedal a fondo</text>`;
  $('resumen').textContent=`Motor nuevo de fábrica (rayas): ${cv(a.kw)} hp y ${pa(serie)} N·m. El tuyo ahora (rojo): ${cv(b.kw)} hp a ${b.rpm} y ${pa(mia)} N·m; en las ruedas, unos ${Math.round(cv(b.kw)*.85)} hp (15 % menos, est.).`;if(!$('taller').hidden)cuentaPotencia()}
@@ -492,12 +492,15 @@ function cambia(m){const cual_=m,taller=m==='tune',tune=m==='ecu'||taller;if(tun
 $('modos').addEventListener('click',e=>{if(D&&e.target.dataset.m)cambia(e.target.dataset.m)});
 
 // ---------- combustión: el cilindro 1 en corte ----------
-const PASOS=[['Admisión','#3f8fe0','El pistón baja y chupa. Se abren las válvulas de admisión y entra aire con gasolina.'],['Compresión','#e0a800','Todo cerrado. El pistón sube y aprieta la mezcla diez veces: se calienta y sube la presión.'],
- ['Explosión','#ff5a1f',`La chispa ya saltó ${Math.round(Fisica.FONDO.avance)}° antes de llegar arriba; la llama cruza la cámara y el gas empuja el pistón. Es el único tiempo que da fuerza.`],['Escape','#8a8f96','Se abren las válvulas de escape y el pistón, al subir, barre el gas quemado.']];
+const PASOS=[['Admisión','#3f8fe0','El pistón baja y chupa. Se abren las válvulas de admisión y entra aire con gasolina.'],['Compresión','#e0a800','Todo cerrado. El pistón sube y aprieta la mezcla <i></i> veces: se calienta y sube la presión.'],
+ ['Explosión','#ff5a1f',`La chispa ya saltó <i></i>° antes de llegar arriba; la llama cruza la cámara y el gas empuja el pistón. Es el único tiempo que da fuerza.`],['Escape','#8a8f96','Se abren las válvulas de escape y el pistón, al subir, barre el gas quemado.']];
 let andando=true,hasta=null,paso_=-1;
 $('pasos').innerHTML=PASOS.map(([n,c])=>`<button style="--c:${c}">${n}</button>`).join('');
-const BAR=x=>Fisica.PRESION[Math.floor(mod(x+360,720))]/1e5,AV=Fisica.FONDO.avance,TOPE=Math.max(...Array.from({length:720},(_,i)=>BAR(i))); // x: grados desde que empieza la admisión; ciclo a 4500 vueltas y pedal a fondo; AV: grados que se adelanta la chispa
-$('linea').setAttribute('d','M'+Array.from({length:720},(_,i)=>i+' '+(98-92*BAR(i)/TOPE).toFixed(1)).join('L'));
+let suyo=Fisica.FONDO,AV=suyo.avance; // el ciclo a 4500 vueltas y pedal a fondo, con las piezas y los mapas puestos; AV: grados que se adelanta la chispa
+const BAR=x=>suyo.p[Math.floor(mod(x+360,720))]/1e5; // x: grados desde que empieza la admisión
+function curva(){suyo=Fisica.ciclo(4500,Fisica.ATM,true);AV=suyo.avance;const F=Fisica.PRESION,tope=Math.max(...suyo.p,...F),L=p=>'M'+Array.from({length:720},(_,i)=>i+' '+(98-92*p[(i+360)%720]/tope).toFixed(1)).join('L');
+ $('linea').setAttribute('d',L(suyo.p));$('linea0').setAttribute('d',suyo.p.some((x,i)=>Math.abs(x-F[i])>2e4)?L(F):'');paso_=-1;ultimo=null}
+curva();
 const gasGrupo=new T.Group(),RG=45.2,CARA=211.7,CORONA=31,DOMO=14;gasGrupo.visible=false;esc.add(gasGrupo);
 const nubeGas=(color,extra='')=>new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:{value:new T.Color(color)},a:{value:.2},bajo:{value:0},t:{value:0}},
  vertexShader:'varying vec3 n,v,l;uniform float t;void main(){l=(modelMatrix*vec4(position,1.)).xyz;vec3 q=position;'+extra+'vec4 m=modelViewMatrix*vec4(q,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}',
@@ -545,7 +548,7 @@ function gasDe({n:cual,l,grupo,cuerpo,llamas,motas,chispa,numero}){const a=mod(g
   const quema=e>-AV&&Math.hypot(PG.x,PG.y,PG.z-CARA-8)<radio;tinta.copy(CG[i%6?0:1]);if(e>-AV)if(quema||e>30)tinta.copy(CG[2]).lerp(CG[3],rampa(e,60,150));C.setXYZ(i,tinta.r,tinta.g,tinta.b)}
  P.needsUpdate=C.needsUpdate=true;
  if(modo!=='ciclo')return;
- const n=Math.floor(a/180);if(n!==paso_){paso_=n;$('que').innerHTML=`<b>${n+1}. ${PASOS[n][0]}</b>${PASOS[n][2]}`;[...$('pasos').children].forEach((b,i)=>i===n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'))}
+ const n=Math.floor(a/180);if(n!==paso_){paso_=n;$('que').innerHTML=`<b>${n+1}. ${PASOS[n][0]}</b>${PASOS[n][2].replace('<i></i>',n===1?(ec.partes.pistones?'once':'diez'):Math.round(AV))}`;[...$('pasos').children].forEach((b,i)=>i===n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'))}
  $('aguja').setAttribute('d',`M${a} 0V100`);$('bar').textContent='Presión: '+BAR(Math.floor(a)).toFixed(BAR(a)<10?1:0)+' bar';if(document.activeElement!==$('grado')||andando)$('grado').value=a}
 function marca(dt){if(andando){const v=+$('ritmo').value*dt;if(hasta!==null&&hasta-g<=v){g=hasta-.01;hasta=null;andando=false}else g+=v}$('sigue').textContent=andando?'Pausa':'Seguir';if(andando)sucio=true}
 $('pasos').addEventListener('click',e=>{const i=[...$('pasos').children].indexOf(e.target);if(i<0)return;g=360+180*i;hasta=g+180;andando=true});
@@ -566,7 +569,7 @@ function aisla(x){x.sitio=false;if(modo!=='piezas'){const y=x;cambia('piezas');x
 function salta_(d){const n=orden.length,i=orden.findIndex(x=>x.o===sola.o);aisla(orden[(i+d+n)%n])}
 const enteras=()=>mira(new T.Vector3(20,0,110),520,new T.Vector3(-1330,1080,880));
 $('busca').addEventListener('input',catalogo);$('lista').addEventListener('click',e=>{const b=e.target.closest('button');if(b)aisla(orden[b.dataset.i])});
-$('antes_').addEventListener('click',()=>salta_(-1));$('despues').addEventListener('click',()=>salta_(1));$('todas_').addEventListener('click',()=>{ficha(null);viste();enteras()});
+$('antes_').addEventListener('click',()=>salta_(-1));$('despues').addEventListener('click',()=>salta_(1));$('listado').addEventListener('click',()=>{ficha(null);viste();enteras()});
 $('dentro').addEventListener('click',()=>{sola.sitio=!sola.sitio;$('dentro').setAttribute('aria-pressed',sola.sitio);viste();const b=esfera(sola);mira(b.center,sola.sitio?Math.max(330,b.radius*1.5):b.radius*1.02,cam.position.clone().sub(orb.target))});
 // tocar una pieza en el dibujo
 function marca_(x){if(x&&MITAD(x.p.n)){const m=todas.find(([,p])=>p.n===MITAD(x.p.n));x={...x,o:m[0],p:m[1]}}if(marcada)marcada.material.emissive.set(0);marcada=x&&x.o;$('toque').hidden=!x;if(x){x.o.material.emissive.set('#c8102e').multiplyScalar(.35);$('tocada').textContent=x.t;$('sola').onclick=()=>aisla(x)}sucio=true}

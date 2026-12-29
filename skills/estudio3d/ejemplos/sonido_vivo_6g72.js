@@ -1,5 +1,6 @@
 // Sonido en vivo del 6G72: corre en el hilo de audio (AudioWorklet) y sale del mismo ciclo que mueve el modelo, no de una grabación.
 // Cada cilindro suelta por el escape los kg/s que calcula fisica_6g72.js, en el orden 1-2-3-4-5-6 cada 120°; esos golpes viajan por los tubos y rebotan en la unión, el silenciador y la boca.
+// Graves, agudos, diferencia entre bancadas y cuánto cambia cada explosión: ajustados a la grabación de un Stealth R/T sin turbo de serie (suthnr.com, `apoyo_6g72/compara_sonido.py`).
 // Estimado: largos y anchos de los tubos después de los múltiples, el silenciador, y cuánto suena cada parte. Se comprueba con `node prueba_sonido_6g72.js`.
 (function () {
 'use strict';
@@ -23,15 +24,15 @@ class Voz {
     this.con = { p: new Float32Array(720), sale: new Float32Array(720), entra: new Float32Array(720) }; this.sin = { p: new Float32Array(720), sale: new Float32Array(720), entra: new Float32Array(720) }; this.visto = [-1e9, 0];
     // metros y m/s (el gas se enfría hacia la cola): tubo de cada bancada, tubo común, silenciador y cola
     this.ramal = [new Tubo(.75, 600, fs, .985), new Tubo(1.15, 600, fs, .985)]; this.comun = new Tubo(2.3, 520, fs, .97); this.lata = new Tubo(.55, 470, fs, .9); this.cola = new Tubo(.9, 450, fs, .985);
-    this.S = { ramal: 2.0, comun: 2.6, lata: 14, cola: 2.0 };
-    this.b = { fin: 0, tapa: [0, 0], lata: 0, sale: 0, dc: 0, caja: 0, aire: 0, ruido: 0, silba: 0, r1: 0, x1: 0, x2: 0, oido: .01 };
+    this.S = { ramal: 2.0, comun: 2.6, lata: 13, cola: 2.0, brillo: 1.1, chorro: 20 };
+    this.b = { fin: 0, tapa: [0, 0], lata: 0, sale: 0, dc: 0, caja: 0, aire: 0, ruido: 0, silba: 0, r1: 0, x1: 0, x2: 0, x3: 0, oido: .01 };
     this.pleno = new Eco(135, 2.2, fs); this.bloque = [new Eco(820, 5, fs), new Eco(1650, 6, fs), new Eco(2700, 7, fs)]; this.tapas = [new Eco(3300, 9, fs), new Eco(4700, 10, fs)];
     this.fino = Array.from({ length: 6 }, () => ({ e: 999, q: 999 })); this.antes = new Float32Array(6).fill(-1); this.pant = new Float32Array(6); this.arr = 0; this.fd = 0;
   }
   // estado que manda la página en cada cuadro: vueltas, grado del cigüeñal, presión del colector…
   oye(m) {
     if ('vol' in m) this.quiere = m.vol;
-    if (m.ecu) { F.ajusta(m.ecu); this.visto = [-1e9, 0]; this.S.lata = m.ecu.partes && m.ecu.partes.escape ? 8 : 14 }      // un silenciador libre frena menos el golpe (est.)
+    if (m.ecu) { F.ajusta(m.ecu); this.visto = [-1e9, 0]; Object.assign(this.S, m.ecu.partes && m.ecu.partes.escape ? { lata: 8, brillo: 3.2, chorro: 100 } : { lata: 13, brillo: 1.1, chorro: 20 }) }      // un silenciador libre frena menos el golpe y deja pasar más agudos
     if (!('rpm' in m)) return;
     this.meta = m.rpm; this.fallo = m.fallo || 0; this.colector = m.colector; this.chispa = m.chispa; this.arranque = m.arranque;
     if (m.lento !== this.lento) { this.lento = m.lento; this.g = this.destino = m.g; this.antes.fill(-1) }
@@ -47,7 +48,7 @@ class Voz {
   ruido() { this.azar = (this.azar * 16807) % 2147483647; return this.azar / 1073741823.5 - 1 }
   bloque_(L, R) {
     this.mezcla();
-    const { fs, b, S, con, sin } = this, dg = 6 / fs, a1 = paso(2600, fs), a2 = paso(900, fs), a3 = paso(2600, fs), a4 = paso(9, fs), a5 = paso(30, fs), a6 = paso(2600, fs), a7 = paso(60, fs), a8 = paso(330, fs), a9 = paso(.7, fs), seg = 1 / (6 * Math.max(this.lento ? 1000 : this.rpm, 60));
+    const { fs, b, S, con, sin } = this, dg = 6 / fs, a1 = paso(2600, fs), a2 = paso(900, fs), a3 = paso(2600, fs), a4 = paso(9, fs), a5 = paso(30, fs), a6 = paso(2600, fs), a7 = paso(33, fs), a8 = paso(330, fs), a9 = paso(.7, fs), a10 = paso(1000, fs), seg = 1 / (6 * Math.max(this.lento ? 1000 : this.rpm, 60));
     const cj = (S.comun - S.lata) / (S.comun + S.lata), ck = (S.lata - S.cola) / (S.lata + S.cola), abre = Math.min(1, this.colector / ATM), gira = this.lento ? 1 : Math.min(1, this.rpm / 100), fuerte = .17 + .24 * Math.min(1, this.rpm * (.3 + .7 * abre) / 5000);
     for (let i = 0; i < L.length; i++) {
       this.rpm += (this.meta - this.rpm) * .0006; this.vol += (this.quiere - this.vol) * .0008;
@@ -69,7 +70,7 @@ class Voz {
         if (!this.lento) {
           const u = this.antes[n];
           if (u >= 0) for (const c of [375, 595]) if (u < c && q >= c && q - u < 60) tic += (.6 + .4 * this.ruido()) * Math.min(1.6, .25 + this.rpm / 3000);
-          if (u > 700 && q < 20) { const d = .02 + .06 * (1 - abre); this.k[n] = 1 + d * (this.ruido() + this.ruido() + this.ruido()); if (this.fallo && (this.ruido() + 1) / 2 < this.fallo) this.k[n] = 0 }      // la explosión que no prende deja un hueco
+          if (u > 700 && q < 20) { const d = .02 + .13 * (1 - abre); this.k[n] = 1 + d * (this.ruido() + this.ruido() + this.ruido()); if (this.fallo && (this.ruido() + 1) / 2 < this.fallo) this.k[n] = 0 }      // la explosión que no prende deja un hueco
           this.antes[n] = q;
         }
       }
@@ -77,7 +78,7 @@ class Voz {
       const [r0, r1] = this.ramal, J = 2 * (S.ramal * (r0.llega + r1.llega) + S.comun * this.comun.vuelve) / (2 * S.ramal + S.comun), ruido = this.ruido();
       b.r1 += a6 * (ruido - b.r1); b.ruido += a2 * (b.r1 - b.ruido);
       const v0 = r0.llega, v1 = r1.llega, vc = this.comun.vuelve;
-      for (let l = 0; l < 2; l++) { const t = this.ramal[l]; b.tapa[l] += a2 * (t.vuelve * .82 - b.tapa[l]); const s = suelta[l]; t.pon(s * (1 + .5 * b.ruido) + b.tapa[l], J - (l ? v1 : v0)) }
+      for (let l = 0; l < 2; l++) { const t = this.ramal[l]; b.tapa[l] += a2 * (t.vuelve * .82 - b.tapa[l]); const s = suelta[l] * (l ? .85 : 1.15); t.pon(s * (1 + .5 * b.ruido) + b.tapa[l], J - (l ? v1 : v0)) }
       const c0 = this.comun.llega, l0 = this.lata.vuelve, x0 = this.lata.llega, y0 = this.cola.vuelve;
       b.lata += a1 * ((1 + cj) * c0 - cj * l0 - b.lata);                                                     // la lana del silenciador se come los agudos
       this.comun.pon(J - vc, cj * c0 + (1 - cj) * l0);
@@ -94,9 +95,9 @@ class Voz {
       if (this.arranque) {                                   // piñón contra la corona de 110 dientes, y el motor eléctrico, que se frena en cada compresión
         this.arr = (this.arr + this.rpm / 60 * 110 / fs) % 1; const w = this.arr; motor = ((w < .5 ? 4 * w - 1 : 3 - 4 * w) + .5 * Math.sin(TAU * 3 * w) + .35 * Math.sin(TAU * w * 5 + 1) + .25 * ruido) * .11 * (.75 + .25 * Math.sin((this.g % 120) / 120 * TAU));
       }
-            let y = ((boca - b.dc) * 3 + escape * 60) + (chupa - b.aire) * 5 * abre * abre + hierro * (this.lento ? 1.6 : 3) + valv * .3 + silbo + motor;
-      // un altavoz de teléfono apenas da por debajo de 250 Hz: se realza lo de encima y se quita el retumbe; al final se redondean los picos
-      b.x1 += a7 * (y - b.x1); y -= b.x1; b.x2 += a8 * (y - b.x2); y = y * .55 + (y - b.x2) * 2.6; b.oido += (y * y > b.oido ? a9 : a9 * 3) * (y * y - b.oido);
+            let y = ((boca - b.dc) * 3 + escape * S.chorro * (.3 + .7 * Math.min(1.5, this.rpm / 2000) ** 2)) + (chupa - b.aire) * 1.9 * abre * abre + hierro * (this.lento ? 1.6 : 1) + valv * .3 + silbo + motor;
+      // un altavoz de teléfono apenas da por debajo de 250 Hz: se realza un poco lo de encima y se quita el retumbe; al final se redondean los picos
+      b.x1 += a7 * (y - b.x1); y -= b.x1; b.x2 += a8 * (y - b.x2); y = y * 1.4 + (y - b.x2) * S.brillo; b.x3 += a10 * (y - b.x3); y = b.x3 + (y - b.x3) * .8; b.oido += (y * y > b.oido ? a9 : a9 * 3) * (y * y - b.oido);
       // de cerca, un motor a fondo suena cientos de veces más fuerte que al ralentí: se comprime como lo haría un micrófono
       y = Math.tanh(this.lento ? y * 1.2 : y * fuerte / Math.sqrt(b.oido + 1e-4)) * .85 * this.vol;
       L[i] = y; if (R) R[i] = y;
