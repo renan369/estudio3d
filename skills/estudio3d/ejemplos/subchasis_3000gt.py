@@ -89,6 +89,17 @@ def abraza(nombre, x, y, r=35, hasta=48):
     PIEZAS[nombre] = V, F, g
 
 
+def remata(nombre, x, y, punta, r=34.8, largo=42):
+    """La punta recta de la chapa (en |y| = `punta`) copia la curva del collar en (x, y), sin hueco en las esquinas."""
+    V, F, g = PIEZAS[nombre]
+    V, s = V.copy(), np.sign(y)
+    curva = abs(y) - np.sqrt(np.maximum(r ** 2 - (V[:, 0] - x) ** 2, 0)) - punta
+    V[:, 1] += s * curva * np.clip((V[:, 1] * s - punta + largo) / largo, 0, 1)
+    d = V[:, :2] - (x, y)
+    V[:, :2] += d * np.maximum(r / np.linalg.norm(d, axis=1) - 1, 0)[:, None]      # nada pasa de la cara del collar
+    PIEZAS[nombre] = V, F, g
+
+
 def malla_de(nombre, V, F, grupo):
     PIEZAS[nombre] = np.asarray(V, float), np.asarray(F), grupo
 
@@ -233,9 +244,9 @@ def travesano_1():
                agujeros=[(-838, y, 101, 6.5)])
         tubo(f"Cordón de la oreja {i + 1}", [(-863, y - 21, 62), (-863, y - 21, 90)], 2.2, "soldadura", .22)
     for s in (1, -1):
-        abraza("Travesaño n.º 1", DEL_1[0], s * DEL_1[1])
+        remata("Travesaño n.º 1", DEL_1[0], s * DEL_1[1], 512)
         casquillo(f"delantero {lado(s)}", DEL_1[0], s * DEL_1[1], DEL_1[2], 18, alto=40)
-        aro_soldado(f"Cordón del collar delantero {lado(s)}", -900, s * 537.5, 77, 36.5, *((15, 165) if s < 0 else (195, 345)))
+        aro_soldado(f"Cordón del collar delantero {lado(s)}", -900, s * 537.5, 78, 36.5, *((24, 156) if s < 0 else (204, 336)))
         # refuerzo del tornillo de los largueros: caja con dos cartelas
         gira(f"Buje del travesaño n.º 1 {lado(s)}", (-908, s * 310, 0), anillo(6.8, 13, 31, 75), "chapa")
         for i, d in enumerate((-19, 19)):
