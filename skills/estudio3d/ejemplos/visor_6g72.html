@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Visor del motor 6G72</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:light;--ink:#19191b;--soft:#55555a;--line:#c9c8c4;--red:#c8102e;--panel:#fffffff0}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{overflow:hidden;background:#dcdcda;color:var(--ink);font:500 16px/1.35 system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#mandos,#ficha{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px}
+#mandos{left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:min(340px,calc(100% - 24px))}
+#ficha{right:12px;top:12px;width:min(300px,calc(100% - 24px))}
+#ficha[hidden]{display:none}
+#ficha b{overflow-wrap:anywhere;font-size:18px}
+#ficha small,#aviso{color:var(--soft);font-size:14px}
+#aviso{margin:0}#aviso:empty{display:none}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button,select,.boton{font:inherit;color:var(--ink);background:#f4f4f2;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%;display:grid;place-items:center;text-align:center;cursor:pointer}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+#archivo{position:absolute;opacity:0;width:1px;height:1px}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--red)}
+label.fila{display:grid;grid-template-columns:1fr auto;font-size:15px}label.fila input{grid-column:1/-1}
+:focus-visible,#archivo:focus-visible+.boton{outline:3px solid var(--red);outline-offset:2px}
+</style></head><body>
+<canvas id="lienzo" aria-label="Motor en 3D. Arrastra para girarlo, toca una pieza para ver su nombre"></canvas>
+<section id="ficha" hidden aria-live="polite"><div><b id="nombre"></b><br><small id="datos"></small></div>
+<select id="acabado" aria-label="Acabado de la pieza"></select></section>
+<section id="mandos" aria-label="Mandos">
+<p id="aviso" role="status"></p>
+<label class="fila" for="despiece">Despiece <output id="cuanto">0 %</output><input id="despiece" type="range" min="0" max="100" value="0"></label>
+<div class="par"><select id="eje" aria-label="Dirección del despiece"><option value="radial">Radial</option><option value="x">A lo largo</option><option value="y">Vertical</option><option value="z">A lo ancho</option></select>
+<button id="rayos" aria-pressed="false">Rayos X</button></div>
+<div><input id="archivo" type="file" accept=".glb,.gltf,.bin,image/*" multiple><label class="boton" for="archivo">Abrir .glb o .gltf</label></div>
+</section>
+<script>addEventListener('error',e=>{document.getElementById('aviso').textContent='No se pudo iniciar el visor. Hace falta internet para traer Three.js. '+(e.message||'')},true)</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {mergeVertices,toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+const $=id=>document.getElementById(id),movil=matchMedia('(pointer:coarse)').matches;
+const TAM=10;                                   // el motor se lleva siempre a 10 unidades de largo
+let piezas=[],elegida=null,sucio=true;
+
+// ---------- escena de estudio ----------
+const ren=new THREE.WebGLRenderer({canvas:$('lienzo'),antialias:true});
+ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.95;
+ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+const esc=new THREE.Scene();esc.background=new THREE.Color('#dcdcda');
+esc.environment=new THREE.PMREMGenerator(ren).fromScene(new RoomEnvironment(),.03).texture;esc.environmentIntensity=.5;
+const sol=new THREE.DirectionalLight('#fff4e6',2.1);sol.position.set(-7,13,8);sol.castShadow=true;
+sol.shadow.mapSize.setScalar(movil?1024:2048);sol.shadow.radius=6;sol.shadow.bias=-.0004;sol.shadow.normalBias=.02;esc.add(sol);
+const contra=new THREE.DirectionalLight('#dfe9ff',1.1);contra.position.set(9,6,-9);esc.add(contra);
+const suelo=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.ShadowMaterial({opacity:.28}));suelo.rotation.x=-Math.PI/2;suelo.receiveShadow=true;esc.add(suelo);
+const cam=new THREE.PerspectiveCamera(32,1,.1,400);
+const orb=new OrbitControls(cam,ren.domElement);orb.enableDamping=true;orb.addEventListener('change',()=>sucio=true);
+
+const lienzo=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,samples:4});
+const comp=new EffectComposer(ren,lienzo),ao=new GTAOPass(esc,cam,1,1);
+ao.updateGtaoMaterial({radius:.45,distanceExponent:1.4,thickness:1,scale:1.1,samples:movil?8:16});
+comp.addPass(new RenderPass(esc,cam));comp.addPass(ao);comp.addPass(new OutputPass());
+
+// ---------- texturas hechas por código ----------
+function azar(n){return()=>(n=Math.imul(n^n>>>15,n|1),n^=n+Math.imul(n^n>>>7,n|61),((n^n>>>14)>>>0)/2**32)}
+// ruido que se repite sin costura: suma de rejillas de `capas` celdas por lado
+function ruido(lado,capas,semilla){const r=azar(semilla),z=new Float32Array(lado*lado);
+ for(const[n,peso]of capas){const c=Float32Array.from({length:n*n},r);
+  for(let j=0;j<lado;j++)for(let i=0;i<lado;i++){const u=i*n/lado,v=j*n/lado,a=u|0,b=v|0,s=t=>t*t*(3-2*t),f=s(u-a),g=s(v-b),k=(x,y)=>c[y%n*n+x%n];
+   z[j*lado+i]+=peso*((k(a,b)*(1-f)+k(a+1,b)*f)*(1-g)+(k(a,b+1)*(1-f)+k(a+1,b+1)*f)*g)}}
+ return z}
+function textura(z,lado,min,max){const total=z.reduce((a,b)=>Math.max(a,b)),px=new Uint8Array(lado*lado*4);
+ z.forEach((v,i)=>px.fill(255*(min+(max-min)*v/total),i*4,i*4+3));
+ const t=new THREE.DataTexture(px,lado,lado);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;return t}
+const grano=ruido(256,[[32,.2],[96,.4],[128,.7]],7),manchas=ruido(256,[[4,.6],[12,.3],[96,.35]],21);
+const fino=ruido(256,[[8,.3],[128,.25]],33);
+const arena=textura(grano,256,0,1),rugoso=textura(manchas,256,.72,1),pulido=textura(fino,256,.6,1);
+
+// ---------- acabados ----------
+const M=(color,roughness,metalness,extra)=>new THREE.MeshStandardMaterial({color,roughness,metalness,side:THREE.DoubleSide,...extra});
+const ACABADOS={
+ fundido:['Aluminio fundido',M('#a3a4a2',.7,.85,{bumpMap:arena,bumpScale:.7,roughnessMap:rugoso})],
+ acero:['Acero pulido',M('#b4b7ba',.26,1,{roughnessMap:pulido})],
+ hierro:['Hierro fundido',M('#7a6a60',.85,.6,{bumpMap:arena,bumpScale:.8,roughnessMap:rugoso})],
+ pintura:['Metal pintado',new THREE.MeshPhysicalMaterial({color:'#2b2d31',roughness:.5,metalness:.35,clearcoat:.45,clearcoatRoughness:.35,bumpMap:arena,bumpScale:.25,side:THREE.DoubleSide})],
+ goma:['Goma o plástico',M('#202124',.82,0)],
+ laton:['Latón',M('#c39a4e',.32,1,{roughnessMap:pulido})],
+ liquido:['Líquido',new THREE.MeshPhysicalMaterial({color:'#d9971c',roughness:.08,metalness:0,clearcoat:1,side:THREE.DoubleSide})],
+ original:['Color del archivo',null]};
+for(const[k,[t]]of Object.entries(ACABADOS))$('acabado').add(new Option(t,k));
+// el nombre manda; el orden importa: "tornillos de culata" es tornillería y no culata
+const REGLAS=[
+ ['original',/letras|aislante|r[oó]tulo|rombos|emblema/],
+ ['fundido',/^tapa del ret[eé]n|^soporte de |^soporte del (sensor|rodillo)/],
+ ['acero',/parte fundida|gu[ií]as del plato|plato de presi|^seis |tornill|perno|esp[aá]rrag|tuerca|bolt|screw|\bnut|stud|arandela|pasador/],
+ ['liquido',/^aceite|anticongelante|refrigerante|^oil$|coolant/],
+ ['goma',/correa|belt|manguera|hose|junta|gasket|ret[eé]n|\bseal|goma|cable|capuch|mazo|conector|bater[ií]a|enchufe|fuelle|bobina|computadora|filtro de aire|caja del filtro|orings?|aros? de|sensor de posici|sellos/],
+ ['laton',/lat[oó]n|brass|casquillos? gu[ií]a|gu[ií]as y|sensor|sonda|tapones/],
+ ['hierro',/^(?!.*(v[aá]lvula|[aá]rbol|leva|polea)).*escape\b|exhaust man|volante en bruto|hierro/],
+ ['pintura',/tapas? de v[aá]lvulas|tapa de (la )?(culata derecha|culata izquierda)|valve cover|c[aá]rter|oil pan|pleno|plenum/],
+ ['acero',/pist[oó]n|biela|cig[uü]e|crank|conrod|\brod\b|polea|pulley|v[aá]lvula|valve|muelle|spring|balanc|rocker|leva|cam|rodillo|segment|cojinete|casquillo|bearing|volante|flywheel|corona|engran|gear|tensor|embrague|clutch|taqu|riel|varilla/],
+ ['fundido',/bloque|block|culata|head|m[uú]ltiple|manifold|admisi|intake|bancada|bomba|pump|caja|carcasa|housing|soporte|bracket|termostato/]];
+const quita=s=>s.toLowerCase().replace(/[_\-.]+/g,' ');
+// sin un nombre que ayude ("Mesh_12"), las piezas grandes son fundición y las demás acero
+const clase=(n,grande)=>REGLAS.find(([,r])=>r.test(quita(n)))?.[0]||(grande?'fundido':'acero');
+
+// ---------- preparar las mallas ----------
+// coordenadas de textura por la cara que más mira cada triángulo: 3D Builder no las trae
+function proyecta(g){const p=g.attributes.position,uv=new Float32Array(p.count*2),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+ for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1).sub(a);c.fromBufferAttribute(p,i+2).sub(a);b.cross(c);
+  const x=Math.abs(b.x),y=Math.abs(b.y),z=Math.abs(b.z),e=x>y&&x>z?[1,2]:y>z?[0,2]:[0,1];
+  for(let j=i;j<i+3;j++){uv[j*2]=p.getComponent(j,e[0])/.8;uv[j*2+1]=p.getComponent(j,e[1])/.8}}
+ g.setAttribute('uv',new THREE.BufferAttribute(uv,2))}
+// si el archivo trae todo en una malla, se separan los trozos que no se tocan
+function trozos(g){const ix=g.index.array,p=g.attributes.position,pad=Int32Array.from({length:p.count},(_,i)=>i),raiz=i=>{while(pad[i]!==i)i=pad[i]=pad[pad[i]];return i};
+ for(let i=0;i<ix.length;i+=3){const r=raiz(ix[i]);pad[raiz(ix[i+1])]=r;pad[raiz(ix[i+2])]=r}
+ const grupos=new Map();for(let i=0;i<ix.length;i+=3){const r=raiz(ix[i]);if(!grupos.has(r))grupos.set(r,[]);grupos.get(r).push(ix[i],ix[i+1],ix[i+2])}
+ if(grupos.size>600)return[g];                 // una malla abierta o rota daría miles de astillas
+ return[...grupos.values()].map(l=>{const q=new THREE.BufferGeometry(),v=new Float32Array(l.length*3);l.forEach((k,i)=>{v[i*3]=p.getX(k);v[i*3+1]=p.getY(k);v[i*3+2]=p.getZ(k)});q.setAttribute('position',new THREE.BufferAttribute(v,3));return mergeVertices(q,1e-6)})}
+
+const motor=new THREE.Group();esc.add(motor);
+function monta(raiz){
+ raiz.updateMatrixWorld(true);
+ let sueltas=[];
+ raiz.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position)return;
+  const src=o.geometry,p=src.attributes.position,g=new THREE.BufferGeometry(),v=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++){v[i*3]=p.getX(i);v[i*3+1]=p.getY(i);v[i*3+2]=p.getZ(i)}         // también vale para posiciones comprimidas
+  g.setAttribute('position',new THREE.BufferAttribute(v,3));if(src.index)g.setIndex(src.index.clone());
+  g.applyMatrix4(o.matrixWorld);
+  const grupo=o.parent&&o.parent.isGroup&&o.parent.children.length>1&&o.parent!==raiz?o.parent.userData.name:'';
+  sueltas.push({g,n:o.userData.name||grupo||o.name||'',color:o.material?.color?.clone()||new THREE.Color('#aaa')})});
+ if(!sueltas.length)throw new Error('el archivo no trae ninguna malla');
+ const caja=new THREE.Box3();for(const s of sueltas){s.g.computeBoundingBox();caja.union(s.g.boundingBox)}
+ const mide=caja.getSize(new THREE.Vector3()),medio=caja.getCenter(new THREE.Vector3()),k=TAM/Math.max(mide.x,mide.y,mide.z);
+ if(!isFinite(k))throw new Error('el modelo no tiene tamaño');
+ for(const s of sueltas){s.g.translate(-medio.x,-caja.min.y,-medio.z).scale(k,k,k);s.g=mergeVertices(s.g,1e-5)}
+ if(sueltas.length===1){const t=trozos(sueltas[0].g);if(t.length>1)sueltas=t.map((g,i)=>({...sueltas[0],g,n:`${sueltas[0].n||'Malla'} · trozo ${i+1}`}))}
+ for(const q of piezas){q.malla.geometry.dispose();q.propio.dispose();motor.remove(q.malla)}
+ piezas=[];elige(null);
+ const alto=mide.y*k,centro=new THREE.Vector3(0,alto/2,0),t=new THREE.Vector3();
+ sueltas.forEach((s,i)=>{
+  const g=toCreasedNormals(s.g,.6);proyecta(g);g.computeBoundingBox();g.computeBoundingSphere();
+  const tam=g.boundingBox.getSize(t).length(),n=s.n||`Pieza ${i+1}`,c=clase(n,tam>TAM*.45),propio=M(s.color,.5,.4);
+  const malla=new THREE.Mesh(g,propio);malla.castShadow=malla.receiveShadow=true;motor.add(malla);
+  const q={malla,n,clase:c,propio,tam,lejos:g.boundingBox.getCenter(new THREE.Vector3()).sub(centro)};
+  // las fundiciones que rodean el centro (el bloque) se apartan hacia atrás; si no, taparían siempre el cigüeñal
+  if(c==='fundido'&&tam>TAM*.35&&q.lejos.length()<TAM*.14)q.lejos.set(0,0,-TAM*.42);
+  malla.userData.pieza=q;piezas.push(q);viste(q)});
+ orb.target.set(0,alto/2,0);cam.position.set(-13,alto/2+8,17).multiplyScalar(innerWidth<innerHeight?1.55:1);orb.minDistance=2;orb.maxDistance=90;orb.update();
+ $('despiece').value=0;despieza();
+ $('aviso').textContent=piezas.length>1?`${piezas.length} piezas`:'El archivo trae una sola pieza unida: no se puede despiezar.'}
+
+const rayos=()=>$('rayos').getAttribute('aria-pressed')==='true';
+const tapa=q=>q.clase==='fundido'||q.clase==='pintura';     // lo que esconde el interior
+function viste(q){const base=ACABADOS[q.clase][1]||q.propio,claro=rayos()&&tapa(q);
+ if(q.suyo){q.suyo.dispose();q.suyo=null}
+ if(claro||q===elegida){q.suyo=base.clone();
+  if(claro)Object.assign(q.suyo,{transparent:true,opacity:.09,depthWrite:false,metalness:.2});
+  if(q===elegida){q.suyo.emissive.set('#ff5a1f');q.suyo.emissiveIntensity=.55;if(claro)q.suyo.opacity=.35}}
+ q.malla.material=q.suyo||base;q.malla.castShadow=!claro;q.malla.renderOrder=claro?1:0;sucio=true}
+function elige(q){const antes=elegida;elegida=q;if(antes)viste(antes);if(q){viste(q);$('nombre').textContent=q.n;$('datos').textContent=`${Math.round(q.malla.geometry.attributes.position.count/3).toLocaleString('es')} triángulos`;$('acabado').value=q.clase}$('ficha').hidden=!q}
+function despieza(){const f=$('despiece').value/100,e=$('eje').value;$('cuanto').textContent=$('despiece').value+' %';
+ for(const q of piezas){const p=q.malla.position.set(0,0,0);if(e==='radial')p.copy(q.lejos).multiplyScalar(f*1.7);else p[e]=q.lejos[e]*f*2.6}
+ let bajo=0;for(const q of piezas)bajo=Math.min(bajo,q.malla.geometry.boundingBox.min.y+q.malla.position.y);suelo.position.y=bajo-.01;sucio=true}
+
+// ---------- mandos ----------
+$('despiece').addEventListener('input',despieza);$('eje').addEventListener('change',despieza);
+$('rayos').addEventListener('click',()=>{$('rayos').setAttribute('aria-pressed',!rayos());piezas.forEach(viste)});
+$('acabado').addEventListener('change',()=>{if(elegida){elegida.clase=$('acabado').value;viste(elegida)}});
+const rayo=new THREE.Raycaster();let baja=null;
+ren.domElement.addEventListener('pointerdown',e=>baja=e.isPrimary?[e.clientX,e.clientY]:null);
+ren.domElement.addEventListener('pointerup',e=>{if(!baja||Math.hypot(e.clientX-baja[0],e.clientY-baja[1])>6)return; // si se movió, estaba girando
+ rayo.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
+ const dan=rayo.intersectObjects(motor.children,false).map(h=>h.object.userData.pieza);
+ elige((rayos()&&dan.find(q=>!tapa(q)))||dan[0]||null)});
+addEventListener('keydown',e=>{if(e.key==='Escape')elige(null)});
+
+async function abre(url,gestor){$('aviso').textContent='Cargando el modelo…';await new Promise(r=>setTimeout(r,30));monta((await new GLTFLoader(gestor).loadAsync(url)).scene)}
+const fallo=e=>{console.error(e);$('aviso').textContent=`No se pudo abrir: ${e.message||e}. Si es un .gltf, elige también su archivo .bin.`};
+$('archivo').addEventListener('change',async()=>{const lista=[...$('archivo').files],principal=lista.find(f=>/\.(glb|gltf)$/i.test(f.name));$('archivo').value='';
+ if(!lista.length)return;if(!principal)return fallo(new Error('elige un archivo .glb o .gltf'));
+ // un .gltf busca su .bin y sus imágenes por nombre: se le dan los que se eligieron con él
+ const urls=new Map(lista.map(f=>[f.name,URL.createObjectURL(f)])),gestor=new THREE.LoadingManager();
+ gestor.setURLModifier(u=>urls.get(decodeURIComponent(u).split('/').pop())||u);
+ try{await abre(urls.get(principal.name),gestor)}catch(e){fallo(e)}finally{for(const u of urls.values())URL.revokeObjectURL(u)}});
+
+// ---------- dibujo ----------
+function mide(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(Math.min(devicePixelRatio,movil?1.5:2));ren.setSize(w,h,false);comp.setPixelRatio(ren.getPixelRatio());comp.setSize(w,h);// en el teléfono el motor sube para que no lo tape el panel
+ cam.aspect=w/h;if(w<700)cam.setViewOffset(w,h,0,h*.14,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();sucio=true}
+addEventListener('resize',mide);mide();cam.position.set(-13,10,17);orb.update();
+ren.setAnimationLoop(()=>{orb.update();if(!sucio)return;sucio=false;
+ ao.enabled=!rayos();                            // la oclusión no sabe de piezas transparentes: las pintaría opacas
+ comp.render()});
+{const s=sol.shadow.camera;s.left=s.bottom=-16;s.right=s.top=16;s.near=1;s.far=60}
+// con un motor.glb al lado (en una web, no abriendo el archivo a mano) se carga solo
+$('aviso').textContent='Abre tu archivo para empezar';
+if(location.protocol!=='file:'){$('aviso').textContent='Cargando el modelo…';fetch('motor.glb').then(async r=>r.ok?abre(URL.createObjectURL(await r.blob())):$('aviso').textContent='Abre tu archivo para empezar').catch(fallo)}
+window.visor={THREE,cam,orb,get piezas(){return piezas},elige,despieza};
+</script></body></html>
