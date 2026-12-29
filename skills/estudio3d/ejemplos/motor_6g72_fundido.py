@@ -49,6 +49,7 @@ PLACA_AGUA = [(20, 30), (-9, -31)]         # tornillos de cada boca: hacia fuera
 RESALTES = [(27, 98, 13), (-58, 90, 10)]    # y, z, radio: machones con rosca junto a la tira
 PATA = [(-122, 90), (-150, 80), (-151, 122), (-133, 136)]
 PATA_M10 = [(-150, 80), (-122, 90)]        # soporte del rodillo guía; el segundo, estimado
+TIRANTE_FILTRO = [(148.5, 147.5), (123, 104)]  # tirante del soporte del filtro (11E-102); sitio, donde el bloque tiene grueso para la rosca
 CAMPANA = [(-173, 9), (-141, 125), (-45, 203), (45, 203), (141, 125), (173, 9)]
 ARCO = [(-32, 172), (-16, 158), (16, 158), (32, 172)]
 RETEN = [(8, 70), (-50, 42), (50, 42), (-68, 18), (68, 18)]  # tornillos de la tapa del retén trasero
@@ -477,7 +478,7 @@ def cortes_centro():
                 c.append(cil(16, 16).rotate((-90 * l, 0, 0)).translate((x, l * (hasta - 14), z0)))
     c += [hacia_x(cil(5.2, 40), 1).translate((-F - 5, y, z)) for y, z in PATA[2:3]]
     c += [hacia_x(rosca(10, 1.25, 18), -1).translate((-F, *RESALTES[0][:2]))]                    # eje del brazo del tensor (42 Nm: M10)
-    c += [hacia_x(rosca(10, 1.25, 20), -1).translate((-F, y, z)) for y, z in PATA_M10]
+    c += [hacia_x(rosca(10, 1.25, 20), -1).translate((-F, y, z)) for y, z in PATA_M10] + [hacia_x(rosca(8, 1.25, 11), -1).translate((-F, y, z)) for y, z in TIRANTE_FILTRO]
     return dict(planos=planos, seco=c, aceite=aceite, retorno=retorno)
 
 

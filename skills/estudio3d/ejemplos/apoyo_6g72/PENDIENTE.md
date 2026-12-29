@@ -323,3 +323,11 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Corregido: ralentí en frío (13A, dato 22), ventilador por temperatura (13A, patas 6 y 53: lento a 95 °C, rápido a más de 105, apagado bajo 90), calor al agua a pocas vueltas, admisión variable con efecto en fuerza y sonido (cuánto, estimado).
 - Piezas: émbolo y resorte de la válvula de alivio (11E-102, 16 y 17), módulo puente junto a los relés, cables del embrague del compresor y del interruptor de presión de aceite, que ya estaba (`sonda_aceite`). Medidas, estimadas. `abrazaderas_mariposa` va dentro de `abrazaderas_aire`, por el tope de 512 archivos.
 - Falta: tirante del soporte del filtro (7 de 11E-102), tirantes de la caja de cambios (sin caja no tienen dónde ir), protector de calor en codo (solo sale en una foto, sin medidas) y comparar el sonido con una grabación real.
+
+## Vigésima novena tanda: retén delantero y tirante del filtro
+
+- Retén delantero: 37 x 50 x 6, no 45 x 62 x 8. Lo dicen la ficha de size.name y un listado de PartsGeek (37 x 50,2 x 6), y el corte 11E-6 medido a 600 ppp da 36,5 y 51. Va directo sobre un tramo redondo de 37 del cigüeñal; `casquillo_ciguenal` no existe en el corte y se quitó. El 44 x 60 x 7 de las tiendas (MD343563) es de cuatro cilindros.
+- Pieza nueva `tirante_filtro` (7 de 11E-102, solo DOHC): forma del dibujo; dos M8 al bloque y un M6 al soporte. Medidas y sitio, estimados: los agujeros van donde el bloque tiene grueso para la rosca (14 y 20 mm).
+- Protector de calor en codo: descartado. La lista del motor sin turbo (15-26 y 15-27) solo trae los dos protectores que ya están; los demás (D, E y F) son del turbo (15-23).
+- Pruebas: física, sonido, audio, página, ciclo de válvulas, choques en marcha, roces y las del módulo, bien.
+- Falta: tirantes de la caja de cambios (sin caja no tienen dónde ir) y comparar el sonido con una grabación real.

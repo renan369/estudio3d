@@ -140,8 +140,8 @@ def ciguenal(paso):
     crudo = m.malla().simplify(0.04).as_original()
     s = crudo - une(corte)
     # punta: tramo con dos planos para la bomba de aceite, y espiga con chaveta y rosca del tornillo de la polea
-    punta = barra(29.9, BANCADAS[0] - 13, BANCADAS[0] - 9) + barra(21, -F - 26, BANCADAS[0] - 9) + barra(16, -F - 66.3, -F) + hacia_x(cil(14.8, 1.2, 16), 1).translate((-F - 67.5, 0, 0))
-    punta -= une([mf.Manifold.cube((22, 60, 10), True).translate((-F - 15.1, 0, k * 22.5)) for k in (-1, 1)]).rotate((cu.GIRO, 0, 0))
+    punta = barra(29.9, BANCADAS[0] - 13, BANCADAS[0] - 9) + barra(21, -F - 15.6, BANCADAS[0] - 9) + barra(18.5, -F - 26, -F) + barra(16, -F - 66.3, -F) + hacia_x(cil(14.8, 1.2, 16), 1).translate((-F - 67.5, 0, 0))
+    punta -= une([mf.Manifold.cube((l, 60, 10), True).translate((c, 0, k * 22.5)) for k in (-1, 1) for c, l in ((-F - 9.85, 11.5), (-F - 25.3, 1.8))]).rotate((cu.GIRO, 0, 0))
     punta -= en_chaveta(cil(10.6, 5).translate((0, 0, -2.5)).rotate((90, 0, 0))) + hacia_x(rosca(14, 1.5, 34), -1).translate((-F - 67.5, 0, 0))
     # cola: brida del volante con 8 tornillos, su pasador y el resalte de centrado
     cola = barra(29.9, BANCADAS[3] + 9, F - 7) + barra(45.5, F - 7.4, F + 19) + barra(23, F + 18, F + 21) - barra(18, F + 9, F + 30)

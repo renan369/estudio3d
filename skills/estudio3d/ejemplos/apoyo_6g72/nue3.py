@@ -73,3 +73,25 @@ elif modo=='mari':
     P=x.agua()[0]; sale('caja_termostato',P['caja_termostato'][0],45000)
     P={**el.mangueras_mariposa()[0],**el.ventilacion()[0]}; [sale(n,P[n],16000) for n in('mangueras_mariposa','abrazaderas_mariposa','resonador','abrazaderas_respiradero','manguera_respiradero')]
     P=el.aire()[0]; [sale(n,P[n],16000) for n in P]; P=el.servicios()[0]; sale('mazo',P['mazo'],16000)
+elif modo=='r27':
+    T=__import__('concurrent.futures').futures
+    P=x.pleno()[0]; [sale(n_,P[n_][0],30000 if n_=='pleno' else 20000) for n_ in('pleno','tapa_pleno','motor_admision')]
+elif modo=='r27b':
+    P=el.piezas('aire','ventilacion'); sale('abrazaderas_aire',P['abrazaderas_aire'],16000); sale('mazo',el.servicios()[0]['mazo'],24000)
+elif modo=='r27c':
+    sale('disco_sensor',f.piezas()['disco_sensor'][0],14000)
+elif modo=='r27d':
+    sale('aspa_leva',el.sensores()[0]['aspa_leva'],14000); print('toca',el.sensores()[0]['aspa_leva']^el.sensores()[0]['sensor_leva'],(el.sensores()[0]['aspa_leva']^el.sensores()[0]['sensor_leva']).volume())
+
+if modo=='r28':
+    P=f.piezas(); [sale(n_,P[n_][0],t_) for n_,t_ in(('tapon_alivio',9000),('valvula_alivio',6000))]; import ecu_6g72 as ec6; sale('caja_reles',ec6.reles()[0],9000)
+elif modo=='r28b':
+    P=el.piezas('aire','ventilacion','mangueras_mariposa'); sale('abrazaderas_aire',P['abrazaderas_aire'],16000); sale('mazo',el.servicios()[0]['mazo'],24000)
+if modo=='r29':      # tirante del filtro, retén de 37x50x6, y los mismos cortes en las mallas ya hechas de bloque y cigüeñal
+    from tren_6g72 import barra; import culata_6g72 as cu
+    def lee(p): g=trimesh.load(p); g.merge_vertices(); return mf.Manifold(mf.Mesh(g.vertices.astype(np.float32),g.faces.astype(np.uint32)))
+    g=lee(W+'/stl3/bloque.stl'); r=g-x.une([b.hacia_x(b.rosca(8,1.25,11),-1).translate((-b.F,*p)) for p in b.TIRANTE_FILTRO]); print('bloque',round(g.volume()-r.volume()),len(r.decompose())); sale('bloque',r,210000)
+    fino=barra(18.5,-212.4,-203.6)
+    for n in('ciguenal','ciguenal_bruto'):
+        g=lee(f'{W}/stl4/{n}.stl'); r=g-(barra(23,-214.1,-203.6)-barra(18.5,-215,-203)); r=r+fino if n=='ciguenal' else r-fino; print(n,round(g.volume()),round(r.volume()),len(g.decompose()),len(r.decompose())); sale(n,r,70000)
+    P,T=f.bomba_aceite(); Q,T2=f.filtro(); P={**P,**Q}; P['tornillos_frente']=(f.piezas()['tornillos_frente'][0],0); [sale(n,P[n][0],24000) for n in('caja_bomba_aceite','reten_delantero','disco_sensor','tirante_filtro','soporte_filtro','tornillos_frente')]

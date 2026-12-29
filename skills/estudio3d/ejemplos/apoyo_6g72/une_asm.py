@@ -5,7 +5,7 @@ import poleas_6g72 as q, frente_6g72 as f
 M=Path(sys.argv[1]); W=Path(__file__).parent; D=json.load(open(W/'anima.json'))
 s=(M/'main.asm.txt').read_text()
 FUERA='arboles_bruto arboles_de_levas balancines_y_taques valvulas muelles_2 arboles_bruto_2 arboles_de_levas_2 balancines_y_taques_2 valvulas_2 poleas_leva tornillos_polea bielas cojinetes_biela tornillos_biela pistones segmentos bulones'.split()
-GIRAN='ciguenal_bruto volante volante_pulido corona guias_volante tornillos_volante polea_ciguenal chaveta rotor_interior casquillo_ciguenal disco_sensor polea_exterior goma_polea tornillo_ciguenal disco_embrague forros_embrague muelles_embrague prensa_embrague diafragma tapa_embrague tornillos_embrague'.split()
+GIRAN='ciguenal_bruto volante volante_pulido corona guias_volante tornillos_volante polea_ciguenal chaveta rotor_interior disco_sensor polea_exterior goma_polea tornillo_ciguenal disco_embrague forros_embrague muelles_embrague prensa_embrague diafragma tapa_embrague tornillos_embrague'.split()
 for n in FUERA:
     s=re.sub(rf'  use {n} = .*\n','',s); s=re.sub(rf'  joint une_{n} = .*\n','',s)
 for n in GIRAN:
