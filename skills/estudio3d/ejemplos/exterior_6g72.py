@@ -824,9 +824,16 @@ def encendido():
     """Bujías, capuchones, cables por el canal de cada tapa y las tres bobinas en fila tras la culata derecha."""
     metal, loza, goma, cables = [], [], [], []
     TORRES = [(232, -42 + 56 * j + 28 * i) for i in range(2) for j in range(3)]      # x, y en la culata derecha; dos por bobina
-    k = 0
+    # torres desde la pared: 1, 4, 2, 5, 3, 6, porque cada bobina da chispa a dos cilindros a la vez (1-4, 2-5, 3-6)
+    # https://supercar-engineering.com/rubberducky/3S/Maint/All/Plugs/index.html (1995 sin turbo)
+    ORDEN = (1, 4, 2, 5, 3, 6)
+    CARRIL = {1: -17, 5: 0, 3: 17, 4: -17, 2: 17, 6: 0}                    # por dónde pasa el cable en el canal de la tapa, a un lado de los otros capuchones
     for l in (1, -1):
-        for i, c in enumerate(sorted(CILINDROS, reverse=l > 0)):
+        for c in CILINDROS:
+            n = 2 * sorted(CILINDROS, reverse=en_motor(l, 1, 0, 0)[0] < en_motor(l, 0, 0, 0)[0]).index(c) + (1 if l > 0 else 2)
+            k = ORDEN.index(n)
+            k = k % 2 * 3 + k // 2
+            i = (4, 6, 2).index(n) if l < 0 else (1, 5, 3).index(n)
             b1 = cil(6.0, 21, n=48).translate((0, 0, 15.2))
             b1 += torneado([(0, 36.05), (10.4, 36.05), (10.4, 38), (9, 39), (9, 40), (0, 40)]) + mf.Manifold.extrude(mf.CrossSection.circle(16 / math.sqrt(3), 6), 10).translate((0, 0, 40)) + torneado([(0, 50), (8, 50), (6.5, 55), (0, 55)])
             b1 += cil(1.3, 3).translate((0, 0, 12.3)) + mf.Manifold.cube((1.6, 7, 1.6), True).translate((0, 2.5, 9.9)) + mf.Manifold.cube((1.6, 1.6, 6), True).translate((0, 5.4, 12.6))
@@ -836,7 +843,7 @@ def encendido():
                 cil(7, 24, n=40).rotate((0, 90 * l, 0)).translate((0, 0, 168))
             goma.append(cu.montar(capucha.translate((c, 0, 0)), l))
             # el cable sale del capuchón hacia atrás por el canal de la tapa y sube a la bobina
-            y = (-9, 0, 9)[i]
+            y = CARRIL[n]
             q = [(c + l * 23, 0, 168), (c + l * 34, y * 0.6, 168 + 2)]
             q += [(c + l * 50, y, 170)] + [(x * l, y, 170) for x in range(int(l * c + 80), 190, 45)] + [(l * 196, y, 172)]
             v = [tuple(en_motor(l, *a)) for a in q]
@@ -844,9 +851,8 @@ def encendido():
             if l > 0:
                 v += [tuple(en_motor(1, *a)) for a in ((206, y * 0.7 + yt * 0.3, 190), (216, yt - 4, 214 + 3 * i), (xt, yt, 206), (xt, yt, 190))]
             else:
-                v += [(240 + 4 * i, -174, 324 - 5 * i), (246 + 7 * i, -125, 316), (252 + 7 * i, -60, 336), (258 + 5 * i, 20, 385)] + [tuple(en_motor(1, *a)) for a in ((xt + 14, yt - 26, 214), (xt + 2, yt - 6, 218), (xt, yt, 206), (xt, yt, 190))]
+                v += [(240 + 8 * i, -174, 326 - 8 * i), (246 + 8 * i, -125, 316), (252 + 8 * i, -60, 336), (256 + 8 * i, 20, 377)] + [tuple(en_motor(1, *a)) for a in ((xt + 14 + 5 * i, yt - 26, 214 + 4 * i), (xt + 2, yt - 6, 218), (xt, yt, 206), (xt, yt, 190))]
             cables.append(manguera(v, 3.5, 16, 4))
-            k += 1
     # cada bobina asoma por su ventana del soporte y lleva dos torres; debajo, el enchufe
     tres = [-28 + 56 * j for j in range(3)]
     en = lambda m: cu.montar(m, 1)
@@ -905,7 +911,7 @@ MATERIAL = {"multiple_inferior": ("acero", "#b4b2ad", 0.4), "multiple_inferior*"
             "motor_ralenti": NEGRO, "junta_ralenti": NEGRO, "cable_acelerador": NEGRO, "aguja_ralenti": ("acero", "#a9a69f", 0.3), "alma_acelerador": ("acero", "#a9a69f", 0.3), "tornillos_mariposa": ("acero", "#b9a878", 0.35), "soporte_acelerador": ("acero", "#6f6c66", 0.45),
             "junta_mariposa": NEGRO, "inyectores": ("acero", "#a9a69f", 0.3), "enchufes_inyector": ("mate", "#3a4046", 0.5), "gomas_inyector": ("goma", "#151413", 0.7), "rieles": ("acero", "#b9b7b1", 0.35), "regulador": ("acero", "#b09a5c", 0.35),
             "tubos_gasolina": ("acero", "#8d8a83", 0.35), "sensores_agua": ("laton", "#a5946a", 0.4), "enchufes_agua": ("mate", "#3a4046", 0.5), "tubo_agua": ("acero", "#a5a39d", 0.35), "juntas_tubo": ("goma", "#1a1a1c", 0.6),
-            "termostato": ("laton", "#a5946a", 0.4), "tapon_agua": ("acero", "#9b9993", 0.3), "bujias": ("acero", "#b9b7b1", 0.3), "loza_bujias": ("mate", "#eceae4", 0.25), "capuchones": ("goma", "#151413", 0.65), "cables_bujia": ("goma", "#1f2226", 0.5),
+            "termostato": ("laton", "#a5946a", 0.4), "tapon_agua": ("acero", "#9b9993", 0.3), "bujias": ("acero", "#b9b7b1", 0.3), "loza_bujias": ("mate", "#eceae4", 0.25), "capuchones": ("goma", "#151413", 0.65), "cables_bujia": ("goma", "#34373a", 0.5),
             "bobina": NEGRO, "soporte_bobina": NEGRO, "guia_varilla": ("acero", "#6f6b62", 0.5), "varilla": ("mate", "#e4dcc8", 0.4), "tornillos_exterior": ("acero", "#8d8a83", 0.35)}
 for _n in ("caja_termostato", "tapa_termostato", "cuello_agua"):
     MATERIAL.update({_n: ("acero", "#b4b2ad", 0.4), _n + "*": ("mate", "#a3a29e", 0.5)})

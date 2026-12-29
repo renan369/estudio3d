@@ -301,3 +301,5 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Juego de cables de bujía: MD193980 (vendedores; sin catálogo oficial a la vista). Largo, grueso y color, sin fuente.
 - Enchufes: leva/cigüeñal de 4 vías en fila, azul; mariposa de 4 vías, gris; transistor de 6 vías, negro; agua de 2 vías, ovalado (dueño de un 93 en el foro de HP Academy).
 - Sin encontrar: número del mazo del motor. eBay, Nengun y PartsGeek no dejan leer sus páginas.
+- Cables de bujía corregidos: torres desde la pared 1, 4, 2, 5, 3, 6 (bobinas 1-4, 2-5, 3-6), según las fotos de un 1995 sin turbo: https://supercar-engineering.com/rubberducky/3S/Maint/All/Plugs/index.html. Ya no atraviesan los capuchones ni se cruzan. Color gris oscuro, del cable original que sale en esas fotos; diámetro de 7, estimado. Bujía MS851336 (NGK) y junta del pleno MD143791, de la misma guía.
+- Las tiendas de recambio oficial (parts.mitsubishicars.com, mitsubishipartswarehouse.com) no dejan leer sus páginas; en el buscador, MD193980 sale para 1993-1997.
