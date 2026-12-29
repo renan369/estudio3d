@@ -76,7 +76,7 @@ def der(p):
 
 # ---------- arneses ----------
 TONO = {"Delantero": "#ff7a1a", "Control del motor": "#19b7ff", "Batería": "#ff2b2b", "Bujías": "#c86bff", "Carrocería izquierdo": "#35d05a", "Carrocería derecho": "#ffd21f",
-        "Tablero": "#ff4fa3", "Consola": "#a7e34b", "Bolsas de aire": "#fff27a", "Puertas": "#2fe0c8", "Techo": "#c9b6ff", "Portón": "#ff9d8a", "Audio": "#7c8cff", "Asiento": "#e8a0d8", "Volante": "#f4f4f0", "Capó": "#ff7a1a", "Tanque y matrícula": "#d9b38c"}
+        "Tablero": "#ff4fa3", "Consola": "#a7e34b", "Bolsas de aire": "#fff27a", "Puertas": "#2fe0c8", "Techo": "#c9b6ff", "Portón": "#ff9d8a", "Audio": "#7c8cff", "Portón, antena": "#7c8cff", "Asiento": "#e8a0d8", "Volante": "#f4f4f0", "Capó": "#ff7a1a", "Tanque y matrícula": "#d9b38c"}
 COLOR = {"B": ("negro", "#1c1c1e"), "BR": ("marron", "#7a4a28"), "G": ("verde", "#2f8f45"), "GR": ("gris", "#8d8f94"), "L": ("azul", "#2d5fb5"), "LG": ("verde claro", "#8fd45a"), "O": ("naranja", "#e0701c"),
          "P": ("rosa", "#e58ab0"), "R": ("rojo", "#c22a22"), "SB": ("celeste", "#6fc3e8"), "V": ("violeta", "#7d4fa8"), "W": ("blanco", "#e9e6dc"), "Y": ("amarillo", "#e8c21f")}
 FORRO = {.3: 1.8, .5: 2, .75: 2.1, .85: 2.2, 1.25: 2.5, 2: 2.9, 3: 3.5, 5: 4.4}   # mm² -> diámetro con aislante, en mm (cable de coche corriente)
@@ -564,7 +564,7 @@ def porton():
     rama(A, 4, z(2790, -60), z(2780, 0, 45), z(2760, 30, 55), c="F-03", n="Motor del limpialuneta", pat=3)
     rama(A, 3, z(2800, -250), z(2830, -200, 26), z(2850, -170, 20), c="11", n="Masa 11", clase="masa")
     rama(A, 3.5, z(2790, -60), z(2850, 40), z(2880, 200), z(2890, 260, 24), c="F-04", n="Tercera luz de freno", pat=2)
-    D = "Audio"       # de la antena impresa en la luneta al amplificador del radio: el manual da las dos puntas; el camino por la bisagra derecha es estimado
+    D = "Portón, antena"       # aparte del audio, para que se oculte con el portón. De la antena impresa en la luneta al amplificador del radio: el manual da las dos puntas; el camino por la bisagra derecha es estimado
     rama(D, 2.2, z(1960, 440, 22), z(1900, 475, 30), z(1760, 455), (1700, 370, 1070), (1640, 360, 1072), (1625, 425, 1055), (1660, 500, 1030), (1730, 560, 965), (1800, 590, 880), (1845, 596, 812), (1880, 560, 745), (1930, 470, 700),
          (1850, 428, 566), (1700, 435, 428), (1580, 540, 370), (1480, 628, 352), *[(x, y - 20, h + 6) for x, y, h in reversed(estribo(1)) if x > 860], sobre(850, 600, 10), sobre(846, 540, 10), sobre(852, 505, 20), c="ANT", n="Cable de la antena de la luneta al amplificador", clase="antena")
     rama(A, 3.5, z(2790, -60), z(2790, 150), z(2760, 400), z(2700, 500), z(2600, 545), z(2500, 530, 22), c="F-05", n="Luneta térmica (−)", pat=1)
@@ -965,7 +965,7 @@ def leyenda(ruta, trazos):
         d.rounded_rectangle((u * 3, y + u * .15, u * 5.4, y + u * 1.05), u * .4, fill=tono)
         d.text((u * 6.4, y + u * .6), nombre.get(a, a), "#f1f2f4", g, "lm")
         if t:
-            d.text((u * 25.5, y + u * .6), f"{l:.1f} m · {c} conectores".replace(".", ","), "#9aa2ad", h, "lm")
+            d.text((u * 25.5, y + u * .6), f"{l:.1f} m".replace(".", ",") + (f" · {c} conectores" if c else ""), "#9aa2ad", h, "lm")
         y += u * 1.95
     im.save(ruta.with_name(ruta.stem + "_leyenda.png"))
 
