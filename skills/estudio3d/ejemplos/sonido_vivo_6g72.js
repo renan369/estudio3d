@@ -13,12 +13,13 @@ class Tubo {
 }
 const paso = (fc, fs) => 1 - Math.exp(-TAU * fc / fs);      // filtro de un polo
 class Eco {                                                  // resonador de dos polos
-  constructor(f, q, fs) { const r = Math.exp(-Math.PI * f / q / fs); this.a = 2 * r * Math.cos(TAU * f / fs); this.b = -r * r; this.g = 1 - r; this.y = this.z = 0 }
+  constructor(f, q, fs) { this.y = this.z = 0; this.pon(f, q, fs) }
+  pon(f, q, fs) { const r = Math.exp(-Math.PI * f / q / fs); this.a = 2 * r * Math.cos(TAU * f / fs); this.b = -r * r; this.g = 1 - r }
   da(x) { const y = this.g * x + this.a * this.y + this.b * this.z; this.z = this.y; return this.y = y }
 }
 class Voz {
   constructor(fs) {
-    Object.assign(this, { fs, g: 0, rpm: 0, meta: 0, colector: ATM, chispa: false, arranque: false, lento: false, vol: 0, quiere: 0, k: new Float32Array(6).fill(1), roba: 0, azar: 1, mudo: 0, cuadro: 0 });
+    Object.assign(this, { fs, g: 0, rpm: 0, meta: 0, colector: ATM, chispa: false, arranque: false, lento: false, vol: 0, quiere: 0, fallo: 0, vic: false, k: new Float32Array(6).fill(1), roba: 0, azar: 1, mudo: 0, cuadro: 0 });
     this.con = { p: new Float32Array(720), sale: new Float32Array(720), entra: new Float32Array(720) }; this.sin = { p: new Float32Array(720), sale: new Float32Array(720), entra: new Float32Array(720) }; this.visto = [-1e9, 0];
     // metros y m/s (el gas se enfría hacia la cola): tubo de cada bancada, tubo común, silenciador y cola
     this.ramal = [new Tubo(.75, 600, fs, .985), new Tubo(1.15, 600, fs, .985)]; this.comun = new Tubo(2.3, 520, fs, .97); this.lata = new Tubo(.55, 470, fs, .9); this.cola = new Tubo(.9, 450, fs, .985);
@@ -32,13 +33,14 @@ class Voz {
     if ('vol' in m) this.quiere = m.vol;
     if (m.ecu) { F.ajusta(m.ecu); this.visto = [-1e9, 0] }
     if (!('rpm' in m)) return;
-    this.meta = m.rpm; this.colector = m.colector; this.chispa = m.chispa; this.arranque = m.arranque;
+    this.meta = m.rpm; this.fallo = m.fallo || 0; this.colector = m.colector; this.chispa = m.chispa; this.arranque = m.arranque;
     if (m.lento !== this.lento) { this.lento = m.lento; this.g = this.destino = m.g; this.antes.fill(-1) }
     if (this.lento) { if (Math.abs(m.g - this.destino) > 200) { this.g = m.g; this.antes.fill(-1) } this.destino = m.g }
     else { const d = ((m.g - this.g) % 720 + 1080) % 720 - 360; if (Math.abs(d) > 90 || this.rpm < 60) this.g = m.g; else this.arrima = d / (this.fs * .08) }      // corrige el desfase poco a poco, sin salto
   }
   mezcla() {
     const r = this.lento ? 1000 : this.rpm, c = this.lento ? .8 * ATM : this.colector;
+    const vic = !this.lento && F.vicAbierta(this.rpm); if (vic !== this.vic) { this.vic = vic; this.pleno.pon(vic ? 185 : 135, 2.2, this.fs) }      // al abrir la válvula, el tramo que resuena es más corto y suena más agudo (est.)
     if (Math.abs(r - this.visto[0]) < 20 && Math.abs(c - this.visto[1]) < 1500) return;
     this.visto = [r, c]; F.mezcla(this.con, r, c, true); F.mezcla(this.sin, r, c, false);
   }
@@ -67,7 +69,7 @@ class Voz {
         if (!this.lento) {
           const u = this.antes[n];
           if (u >= 0) for (const c of [375, 595]) if (u < c && q >= c && q - u < 60) tic += (.6 + .4 * this.ruido()) * Math.min(1.6, .25 + this.rpm / 3000);
-          if (u > 700 && q < 20) { const d = .02 + .06 * (1 - abre); this.k[n] = 1 + d * (this.ruido() + this.ruido() + this.ruido()) }
+          if (u > 700 && q < 20) { const d = .02 + .06 * (1 - abre); this.k[n] = 1 + d * (this.ruido() + this.ruido() + this.ruido()); if (this.fallo && (this.ruido() + 1) / 2 < this.fallo) this.k[n] = 0 }      // la explosión que no prende deja un hueco
           this.antes[n] = q;
         }
       }

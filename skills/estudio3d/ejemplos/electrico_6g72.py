@@ -470,9 +470,13 @@ def servicios():
         ramal((10, 330, -280), (-50, 322, -298), (-92, 330, -200), (-104, 334, 0), (-124, 332, 100), (-134, *ENCHUFE_ALT), (-144, *ENCHUFE_ALT)),      # alternador: luz de carga y sensado
         ramal((0, 250, -304), (2, 290, -302), (2, 318, -292), (0, 345, -291), (0, 396, -291), (0, 405, -276), (0, 405, -220), (8, 404, -130), (40, 402, -72), (50, 411, -62)),      # motor del ventilador
         ramal((290, -322, -298), (360, -326, -299), (520, -326, -299), (533, -326, -280), (533, -326, -190), (533, -332, -152), (533, -350, -146), (533, -420, -146), (534, -446, -150), (535, -448, -160)),      # bomba de gasolina
+        ramal((-162, -516, TABLA + 11), (-162, -495, TABLA + 10), (-160, -470, TABLA + 10), (-160, -420, TABLA + 10), (-158, -388, TABLA + 14), (-150, -375, -300)),      # módulo puente de la admisión variable
+        ramal((-241, 295, -5), (-240, 303, -4), (-222, 316, 2), (-170, 328, 14), (-124, 335, 30), (-111, 334, 44)),      # embrague del compresor
+        ramal((-231, 128, 84), (-231, 128, 98), (-244, 122, 122), (-256, 110, 156), (-264, 82, 186), (-264, 60, 196)),      # interruptor de presión de aceite
         ramal((-105, -370, ze), (-170, -376, -300), (-230, -390, -302), (-245, -415, -302), (-245, -430, -302))])                    # llave
-    otros = une([m for n, (m, _) in mariposa()[0].items() if n in ("sensor_mariposa", "motor_ralenti")] + [m for a in (sensores()[0], tubos_escape()[0], aire()[0]) for n, m in a.items() if n in ("sensor_ciguenal", "sensor_leva", "sensor_golpeteo", "transistor", "sondas_lambda", "medidor_aire")])
+    otros = alternador()[0]["compresor_aire"] + frente.filtro()[0]["sonda_aceite"][0] + une([m for n, (m, _) in mariposa()[0].items() if n in ("sensor_mariposa", "motor_ralenti")] + [m for a in (sensores()[0], tubos_escape()[0], aire()[0]) for n, m in a.items() if n in ("sensor_ciguenal", "sensor_leva", "sensor_golpeteo", "transistor", "sondas_lambda", "medidor_aire")])
     p["mazo"] -= pleno()[0]["motor_admision"][0] + arranque()[0]["arranque"] + arranque()[0]["bornes_arranque"] + radiador()[0]["marco_ventilador"] + une([p[n] for n in ("tablero", "bomba_gasolina")]) + otros + une([p[n] for n in ("conector_computadora", "conector_ecu_24", "caja_reles", "toma_vacio", "bateria", "cable_positivo")])
+    p["mazo"] = max(p["mazo"].decompose(), key=lambda m: m.volume())        # sin las virutas de los recortes
     return p, []
 
 
@@ -696,6 +700,8 @@ def piezas(*solo):
         t += b
     if "abrazaderas_aire" in p and "abrazaderas_respiradero" in p:            # una sola pieza: 3D Builds admite 512 archivos
         p["abrazaderas_aire"] += p.pop("abrazaderas_respiradero")
+    if "abrazaderas_aire" in p and "abrazaderas_mariposa" in p:
+        p["abrazaderas_aire"] += p.pop("abrazaderas_mariposa")
     if t:
         p["tornillos_banco"] = une(t)
     for n, m in p.items():

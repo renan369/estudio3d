@@ -61,7 +61,7 @@ def enchufe(vias):
 
 
 def reles():
-    """Relé principal, de la bomba y del ventilador, y seis fusibles de cuchilla."""
+    """Relé principal, de la bomba y del ventilador, seis fusibles de cuchilla y, al lado, el módulo puente que da vuelta al motor de admisión variable (medidas, estimadas)."""
     x, y, z = -125.0, -568.0, TABLA
     m = caja(x, x + 132, y, y + 50, z, z + 14, 4) + caja(x - 12, x + 144, y + 14, y + 36, z, z + 4, 4)
     m -= une([cil(2.8, 20, n=32).translate((a, y + 25, z - 5)) for a in (x - 6, x + 138)])
@@ -69,6 +69,8 @@ def reles():
     sitio = [(x + 97 + 17 * (i % 2), y + 6 + 14 * (i // 2)) for i in range(6)]
     m += une([caja(a - 1, a + 15, b - 1.5, b + 8, z + 13.9, z + 18, 1) for a, b in sitio])
     f = une([caja(a, a + 14, b + .8, b + 5.7, z + 18.05, z + 27, .8) - caja(a + 4, a + 10, b, b + 1.3, z + 21, z + 24, .2) for a, b in sitio])
+    m += caja(-206, -150, y + 4, y + 46, z, z + 22, 3) + une([caja(-202 + 7 * i, -199 + 7 * i, y + 6, y + 44, z + 21, z + 28, .8) for i in range(8)]) + caja(-212, -144, y + 18, y + 32, z, z + 4, 3) - une([cil(2.6, 20, n=32).translate((a, y + 25, z - 5)) for a in (-209, -147)])
+    m += caja(-173, -151, y + 45, y + 54, z + 4, z + 18, 2)                 # su enchufe
     return m, f
 
 

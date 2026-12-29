@@ -314,3 +314,12 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Sin fuente: resistencia de las bobinas, momento exacto de inyección (Stealth316 tampoco lo sabe), carga de 3 ms, pata del sensor de golpeteo en la ECU de fábrica.
 - Falta: el módulo puente de la admisión variable (a la EMU no le quedan salidas de dos sentidos), el embrague del compresor de aire y el presostato de aceite.
 - La señal de 5000 vueltas para abrir la admisión es la de la prueba del manual (13A-133); la física del motor no cambia al abrirla.
+
+## Vigésima octava tanda: tune-up y comparación con el manual
+
+- Pestaña Tune-up: siete piezas de mantenimiento con sus kilómetros (`ecu.uso`, `TOCA` en `fisica_6g72.js`), cambio una a una o completo, siete pruebas de taller contra el rango del manual y curva de fuerza frente al motor nuevo. El desgaste cambia chispa, aire, mezcla, roce, calor y sonido. Kilómetros del manual (00-43), salvo filtro de gasolina y anticongelante, estimados. Cuánta fuerza quita cada pieza, estimado.
+- La chispa base de 1993 en adelante no se ajusta (11-9): solo se comprueba, 5° ± 3.
+- Contra el manual, en `prueba_fisica_6g72.js`: compresión, ralentí a -20, 0, 20, 40 y 80 °C, vacío, chispa e inyector al ralentí, ventilador.
+- Corregido: ralentí en frío (13A, dato 22), ventilador por temperatura (13A, patas 6 y 53: lento a 95 °C, rápido a más de 105, apagado bajo 90), calor al agua a pocas vueltas, admisión variable con efecto en fuerza y sonido (cuánto, estimado).
+- Piezas: émbolo y resorte de la válvula de alivio (11E-102, 16 y 17), módulo puente junto a los relés, cables del embrague del compresor y del interruptor de presión de aceite, que ya estaba (`sonda_aceite`). Medidas, estimadas. `abrazaderas_mariposa` va dentro de `abrazaderas_aire`, por el tope de 512 archivos.
+- Falta: tirante del soporte del filtro (7 de 11E-102), tirantes de la caja de cambios (sin caja no tienen dónde ir), protector de calor en codo (solo sale en una foto, sin medidas) y comparar el sonido con una grabación real.

@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import motor_6g72_fundido as b
 import culata_6g72 as cu
 import poleas_6g72 as q
-from culata_6g72 import perno
+from culata_6g72 import muelle, perno
 from motor_6g72_fundido import (BOMBA_ACEITE, BOMBA_AGUA, F, FALDON, GALERIA, PATA_M10, PLACA, PLACA_AGUA, boca_agua, cil, dcaja,
                                 dpoligono, dprisma, dtrazo, hacia_x, rosca, suave)
 from poleas_6g72 import BOMBA, EJE_TENSOR, GUIA, HUNDIDO, LARGO, LOMO, PASO, PLANO, TENSOR, extruye
@@ -364,7 +364,9 @@ def bomba_aceite():
     tornillos = [tornillo(8, *p, -200.4, 12) for p in USA_CAJA] + [barra(2.5, X - 14, X - 2.9, *p, 24) + barra(4.5, X - 2.95, X - 0.3, *p, 32) - mf.Manifold.extrude(mf.CrossSection.square((5, 1), True) + mf.CrossSection.square((1, 5), True), 2).rotate((0, 90, 0)).translate((X - 1.8, *p)) for p in orejas]
     return {"caja_bomba_aceite": caja, "tapa_bomba_aceite": (tapa, set()), "rotor_interior": (ri, set()), "rotor_exterior": (re, set()),
             "reten_delantero": (reten, set()), "casquillo_ciguenal": (casquillo, set()), "disco_sensor": (disco, set()),
-            "tapon_alivio": (cil(13, 2.4, n=64).translate((-207, 58, -36.5)) + mf.Manifold.extrude(mf.CrossSection.circle(22 / math.sqrt(3), 6), 11).translate((-207, 58, -47.4)) + perno(18, 1.5, 24, 0.05, -18).rotate((180, 0, 0)).translate((-207, 58, -34.05)), set())}, tornillos
+            "tapon_alivio": (cil(13, 2.4, n=64).translate((-207, 58, -36.5)) + mf.Manifold.extrude(mf.CrossSection.circle(22 / math.sqrt(3), 6), 11).translate((-207, 58, -47.4)) + perno(18, 1.5, 24, 0.05, -9).rotate((180, 0, 0)).translate((-207, 58, -34.05)) - cil(5.7, 20, n=48).translate((-207, 58, -40)) , set()),
+            # émbolo y resorte de la válvula de alivio, dentro del tapón (16 y 17 de 11E-102); medidas, estimadas
+            "valvula_alivio": ((cil(7.2, 11.5, n=64) - cil(5.7, 8.5, n=48).translate((0, 0, -1)) + (muelle(4.5, .7, 14.6, 6)).translate((0, 0, -15.8))).translate((-207, 58, -23.6)), set())}, tornillos
 
 
 BASE = -30.0                               # z del plato donde enrosca el filtro
@@ -455,7 +457,7 @@ ALUMINIO, FUNDIDO = ("acero", "#b4b2ad", 0.4), ("mate", "#a3a29e", 0.5)
 MATERIAL = {"sellos_rodillo": ("goma", "#a8321f", 0.5), "sonda_aceite": ("acero", "#a5946a", 0.4), "correa": ("goma", "#1b1a19", 0.7), "rueda_tensor": ("acero", "#9b9993", 0.3), "excentrica": ("acero", "#6d6a65", 0.35), "rueda_guia": ("acero", "#9b9993", 0.3), "vastago_tensor": ("acero", "#d0cfca", 0.2),
             "rodete_bomba": ("acero", "#8b8983", 0.35), "junta_bomba_agua": ("mate", "#3f4a45", 0.7), "tapa_bomba_agua": ALUMINIO, "tapa_bomba_aceite": ALUMINIO, "rotor_interior": ("acero", "#7a7670", 0.35),
             "rotor_exterior": ("acero", "#6a6761", 0.35), "reten_delantero": ("goma", "#2a1d17", 0.6), "casquillo_ciguenal": ("acero", "#c4c2bc", 0.25), "disco_sensor": ("acero", "#a9a69f", 0.35),
-            "filtro_aceite": ("mate", "#25282d", 0.35), "polea_exterior": ("acero", "#3a3835", 0.45), "tapon_alivio": ("acero", "#a08a52", 0.4), "goma_polea": ("goma", "#151413", 0.75), "tornillo_ciguenal": ("acero", "#77746e", 0.35), "tornillos_frente": ("acero", "#8d8a83", 0.35)}
+            "filtro_aceite": ("mate", "#25282d", 0.35), "polea_exterior": ("acero", "#3a3835", 0.45), "tapon_alivio": ("acero", "#a08a52", 0.4), "valvula_alivio": ("acero", "#b9b7b0", 0.25), "goma_polea": ("goma", "#151413", 0.75), "tornillo_ciguenal": ("acero", "#77746e", 0.35), "tornillos_frente": ("acero", "#8d8a83", 0.35)}
 for _n in ("brazo_tensor", "tensor_hidraulico", "soporte_guia", "bomba_agua", "caja_bomba_aceite", "soporte_filtro"):
     MATERIAL.update({_n: ALUMINIO, _n + "*": FUNDIDO})
 
