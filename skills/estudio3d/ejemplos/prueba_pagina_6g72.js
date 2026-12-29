@@ -12,9 +12,12 @@ const s=http.createServer((q,r)=>{const f=path.join(D,q.url==='/'?'index.html':p
    $('busca').value='ciguenal';$('busca').dispatchEvent(new Event('input'));r.busca=$('lista').querySelectorAll('button').length;
    r.vistas=['piston','valvula'].map(n=>{$('busca').value='';$('busca').dispatchEvent(new Event('input'));const t=n==='piston'?'Pistón':'Válvula de admisión';[...$('lista').querySelectorAll('button')].find(b=>b.textContent.startsWith(t)).click();
     const v=motor.todas.filter(([o])=>o.quiere);let copias=0;const m=v[0][0].instanceMatrix;for(let i=0;i<m.count;i++)copias+=Math.hypot(...m.array.slice(i*16,i*16+3))>0;return[v.length,copias]});
+   // los seis cilindros con su gas, y dos o más tiempos distintos a la vez, solo en las vistas que lo enseñan
+   motor.cambia('motor');r.gases=['clara','nada','todo'].map(v=>{$('ver').value=v;$('ver').dispatchEvent(new Event('change'));motor.pon(40);motor.avanza(.02);return motor.gases()});
+   r.letreros=[...$('cil').children].map(li=>li.lastChild.textContent[0]).join('');
    motor.cambia('motor');r.vuelve=motor.todas.filter(([o])=>o.quiere).length;
    // al volver, ninguna copia se quedó encogida ni escondida
    r.encogidas=motor.todas.filter(([o,p])=>{const m=o.instanceMatrix.array,k=o.geometry.attributes.position.array instanceof Float32Array?1:p.paso[0];for(let i=0;i<o.count;i++)if(Math.abs(Math.hypot(...m.slice(i*16,i*16+3))/k-1)>.02)return true}).map(([,p])=>p.n||p.tipo);return r});
   assert.deepStrictEqual(r.tiempos.map(t=>t[0]),['1','2','3','4']);assert(r.bar[0]<1&&r.bar[1]>10&&r.bar[2]>50&&r.bar[3]<2,r.bar);
-  assert(r.lista>200&&r.busca>3&&r.busca<20,[r.lista,r.busca]);assert.deepStrictEqual(r.vistas,[[1,1],[1,1]]);assert(r.vuelve>=total-1);assert.deepStrictEqual(r.encogidas,[]);assert.deepStrictEqual(fallos,[]);console.log('bien',JSON.stringify(r));
+  assert(r.lista>200&&r.busca>3&&r.busca<20,[r.lista,r.busca]);assert.deepStrictEqual(r.vistas,[[1,1],[1,1]]);assert.deepStrictEqual(r.gases,[6,6,0]);assert.strictEqual(r.letreros,'ECAAEE');assert(r.vuelve>=total-1);assert.deepStrictEqual(r.encogidas,[]);assert.deepStrictEqual(fallos,[]);console.log('bien',JSON.stringify(r));
  }catch(e){console.error(e.message);process.exitCode=1}finally{await b.close();s.close()}});

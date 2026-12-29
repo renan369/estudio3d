@@ -251,3 +251,4 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Combustión: cilindro 1 cortado por el eje de sus válvulas. La presión sale de `fisica_6g72.js` a pedal a fondo; el movimiento del pistón y las válvulas es el del modelo. El gas, la llama y las motas son ilustrativos.
 - Comprobación: `node prueba_pagina_6g72.js carpeta`.
 - Sin probar en un teléfono de verdad. El visor aparte no cambia.
+- «Transparente» y «Solo lo móvil»: los cuatro tiempos en los seis cilindros a la vez, con su número y color. Sólido solo el tren de pistones, levas, válvulas y bujías; ahí el motor se ve 60 veces más lento (25 en las otras vistas). El gas también se dibuja con el motor apagado, para aprender girando el volante.
