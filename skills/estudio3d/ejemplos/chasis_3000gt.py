@@ -319,6 +319,7 @@ BOLSILLOS_DER = BOLSILLOS[:2] + ((1046, 139, 36, 34), (1088, 165, 36, 20), (1141
 COSTILLAS = 330, 420, 510, 600   # nervios de los costados del refuerzo del túnel
 # Medido con seis fotos de los bajos de un coche de tracción delantera, orientadas entre sí (unos 10-15 mm de error); alturas estimadas.
 # Solo se ve la mitad derecha, porque el escape tapa la otra: la izquierda es espejo
+HUECO = [850, 875, 972, 1018], [0, 21, 21, 0]
 COSTURA = [(142, 0), (142, 88), (165, 125), (193, 160), (196, 178), (182, 212), (190, 262), (207, 310), (212, 430), (310, 590), (310, 711)]   # donde el piso monta sobre el faldón del salpicadero
 HOYOS = (189, 32), (210, 52), (289, 50), (382, 65), (499, 49), (568, 82), (706, 88), (905, 28), (1268, 33)
 HOYOS_CENTRO = 382, 569, 670, 708, 992
@@ -348,6 +349,8 @@ def tunel(x, y):
 def fondo(x, y):
     """Piso delantero sin embutir: canal para los tubos junto al túnel y subida hacia el estribo (láminas 1-19 y 4-94)."""
     canal = I(np.abs(y), [305, 320, 385, 405, 645, 665], [0, 21, 21, 0, 18, 33])
+    # solo a la izquierda, hueco de la goma del escape entre el túnel y el canal: sitio y altura medidos en las fotos de los bajos
+    canal = np.maximum(canal, I(x, *HUECO) * I(y, [-320, -190, -140], [1, 1, 0]) * (np.asarray(y) > -320))
     return z_piso(x) + tunel(x, y) + canal * I(x, [84, 170, 1330, 1385], [0, 1, 1, 0])
 
 
@@ -356,10 +359,10 @@ def piso():
     xs = np.linspace(215, 1383, 22)
     orilla = lambda e: [[(x, s * float(S(x, TUNEL_X, e))) for x in xs] for s in (1, -1)]
     mezcla = lambda k: [a * k + b * (1 - k) for a, b in zip(TUNEL_BASE, TUNEL_CIMA)]
-    lin = sum([orilla(mezcla(k)) for k in (1, .75, .5, .25, 0)], []) + [[(max(215, a), s * y), (1383, s * y)] for y, a in ((305, 0), (320, 0), (385, 0), (405, 0), (645, 316), (665, 316)) for s in (1, -1)]
+    lin = sum([orilla(mezcla(k)) for k in (1, .75, .5, .25, 0)], []) + [[(max(215, a), s * y), (1383, s * y)] for y, a in ((305, 0), (320, 0), (385, 0), (405, 0), (645, 316), (665, 316)) for s in (1, -1)] + [[(x, -320), (x, -140)] for x in HUECO[0]] + [[(850, -y), (1018, -y)] for y in (140, 190)]
     # tapones delanteros y hueco del freno de mano: planta de la lámina 4-94; los traseros, de las fotos de los bajos; los relieves llanos, del despiece 1-19 (sitio estimado)
     panel("Piso delantero", sim(COSTURA + [(1385, 711), (1385, 0)]), f,
-          agujeros=ambos([circ(554, 545, 20), circ(1250, 455, 18), circ(1250, 252, 18)]) + [rr(1133, 0, 88, 114, 12)],
+          agujeros=ambos([circ(554, 545, 20), circ(1250, 455, 18), circ(1250, 252, 18)]) + [rr(1133, 0, 88, 114, 12), circ(933, -236, 5)],
           nervios=[(s, 3.5, 5) for s in ambos([circ(x, y, 13) for x, y in HOYOS]) + [circ(x, 0, 13) for x in HOYOS_CENTRO]] + [(banda(e, 36), -5, 7) for e in CRUCES]
           + [(s, 6) for s in ambos([circ(355, 590, 20), rr(1000, 545, 150, 24), rr(1060, 610, 150, 24)])] + [(s, -3, 5) for s in ambos([circ(1250, 455, 30), circ(1250, 252, 30)])]
           + [(rr(x, s * y, a + 4, b + 4, 6), -5) for s, q in ((-1, BOLSILLOS), (1, BOLSILLOS_DER)) for x, y, a, b in q],   # se ven desde abajo en la foto de un coche real
@@ -376,7 +379,7 @@ def piso():
           nervios=[(rr(x, 0, 28, 200), 7, 7) for x in (530, 685)] + [(circ(x, y, 13), -3.5, 5) for x in (170, 255, 340, 425, 608, 750) for y in (-62, 62)]
           + [(circ(1290, y, 13), -3.5, 5) for y in (-52, 52)] + [(rr(395, 0, 70, 54, 12), 5)]
           + [(s, 5) for s in ambos([rr(x, 212, 22, 34) for x in COSTILLAS])] + [(rr(x, s * y, a, b, 5), -3) for s, q in ((-1, BOLSILLOS), (1, BOLSILLOS_DER)) for x, y, a, b in q],
-          lineas=[l for k in (1, .75, .5, .25, 0) for l in [[(x, s * float(S(x, TUNEL_X, mezcla(k)))) for x in np.linspace(130, 1335, 20)] for s in (1, -1)]])
+          lineas=[l for k in (1, .75, .5, .25, 0) for l in [[(x, s * float(S(x, TUNEL_X, mezcla(k)))) for x in np.linspace(130, 1335, 20)] for s in (1, -1)]] + [[(x, -190), (x, -140)] for x in HUECO[0]])
     # soporte del freno de mano, sobre el refuerzo (tamaño estimado)
     zc = float(tapa(np.array([1085.]), np.array([0.]))[0, 2]) + 1.4
     perfil("Soporte del freno de mano", [[(x, y, zc + z) for y, z in ((-66, 0), (-46, 0), (-38, 38), (38, 38), (46, 0), (66, 0))] for x in (1045, 1125)], r=5, grupo="refuerzo", paso=30,
@@ -451,6 +454,18 @@ def piso_trasero():
     frente = lambda y, z: np.c_[np.full(len(y), 1387.), y, z]
     b = [(-726, 42)] + [(y, float(fondo(1385, y)) + 1.6) for y in np.linspace(-212, 212, 41)] + [(726, 42), (726, 243), (-726, 243)]
     panel("Travesaño del piso trasero", b, frente, agujeros=[circ(280, 150, 14), circ(-640, 150, 16), circ(640, 150, 16)])
+    # fondo del travesaño: monta bajo el piso, sigue al túnel y sube por detrás hasta el piso del asiento. Contorno medido en dos fotos de los bajos
+    # (unos 10-15 mm de error); la pared de atrás no se ve y es estimada
+    def seccion(y):
+        a, b = I(abs(y), [110, 138, 190], [1379, 1371, 1349]), I(abs(y), [60, 139, 190], [1486, 1463, 1452])
+        llano = float(fondo(1385, y))
+        z = llano + float(I(abs(y), [110, 190], [-12, 13]))
+        # la pestaña va bajo el piso y, en el centro, bajo el refuerzo del cinturón; a los lados pasa por debajo del larguero trasero
+        alto = lambda x: float(f(np.array([x]), np.array([y]))[0, 2]) - (9.5 if abs(y) < 118 else 5) if abs(y) < 540 else 94
+        return [(a, y, float(fondo(a, y)) - 3), (1390, y, llano - 3), (b, y, z), (b + 3, y, alto(b + 3)), (b + 18, y, alto(b + 18))]
+    ys = [0, 30, 60, 85, 110, 124, 138, 151, 164, 177, 190, 215, 250, 305, 320, 385, 405, 425, 485, 533, 547, 645, 665, 698]
+    perfil("Fondo del travesaño del piso trasero", [seccion(y) for y in [-y for y in ys[:0:-1]] + ys], suave=False, r=6, grupo="estructura", paso=60,
+           agujeros=[(x, s * y, seccion(y)[1][2] + (x - 1390) / (seccion(y)[2][0] - 1390) * (seccion(y)[2][2] - seccion(y)[1][2]), q) for x, y, q in ((1415, 282, 5.5), (1407, 109, 11), (1436, 611, 7)) for s in (1, -1)])
     # la pared delantera del piso del asiento monta sobre el travesaño. Nervaduras: lámina 1-20 y foto de un coche sin alfombra (unos 20 mm de error;
     # el relieve, hacia la cabina y de 8 mm, es estimado); el agujero solo está a la derecha
     yb = np.linspace(-212, 212, 41)
