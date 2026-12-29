@@ -35,16 +35,16 @@ HUB = A([-322., 826, 180])          # centro de la rueda delantera en la cara de
 TORRE = A([-300., 583.5, 676])      # punto 4 del chasis
 PERNO = [A([-326.5, 667, 333]), A([-328.5, 676, 262])]   # mangueta con montante: 159 y 150 mm hacia dentro (corte 26-9)
 ROTULA = A([-338., 721, 72])        # centro de la bola; 105 mm hacia dentro
-PIV1, PIV2 = A([-330., 398, 92]), A([-10., 436, 66])     # bujes del brazo inferior
-TORRETA = (-318, 508)              # soporte del perno medio del larguero en `chasis_3000gt.py`
+PIV1, PIV2 = A([-371., 430, 67]), A([-180., 482, 50])     # bujes del brazo inferior: entre las orejas del travesaño y en su brida
+XB = -379.8                          # eje de la estabilizadora delantera, delante del travesaño
 DIR = A([-205., 703, 166])          # bola de la dirección
 HUBT = A([2148., 836, 180])
 TORRET = A([2135., 520, 639])       # punto 9
 OJO = A([2120., 638, 200])          # perno inferior del coilover trasero
 TIRADO = A([1590., 587, 50])        # buje del brazo tirado, bajo el punto 6
-SUP_IN, SUP_EX = A([2140., 325, 258]), A([2150., 724, 262])
-INF_IN, INF_EX = A([2212., 235, 116]), A([2208., 705, 110])
-ASI_IN, ASI_EX = A([2070., 300, 126]), A([2084., 690, 104])
+SUP_IN, SUP_EX = A([2224., 352, 180]), A([2150., 724, 262])
+INF_IN, INF_EX = A([2208., 278, 58]), A([2208., 705, 110])
+ASI_IN, ASI_EX = A([2130., 278, 58]), A([2084., 690, 104])
 
 # Muelles: k = G d⁴ / (8 D³ n). Carga por rueda supuesta: 1460 kg, 62 % delante, menos la masa no suspendida
 G_ACERO = 79000.
@@ -725,13 +725,13 @@ def delante():
         atornilla(c, "M12", q - (0, 10, 0), (0, 1, 0), 34)
 
     # brazo inferior: caja estampada con pestaña soldada, dos bujes y la rótula
-    nudo = A([-318., 560, 84])
-    linea = [ROTULA, (-332, 640, 78), nudo, (-328, 460, 90), PIV1]
-    trasera = [nudo + (10, 10, 0), (-232, 540, 80), (-150, 484, 72), (-88, 448, 67), PIV2 - (44, 0, 0)]
+    nudo = A([-338., 562, 80])
+    linea = [ROTULA, (-338, 640, 78), nudo, (-370, 488, 72), PIV1]
+    trasera = [nudo + (10, 6, 0), (-290, 548, 74), (-252, 508, 60), PIV2 - (44, 0, 0)]
     def brazo(p):
         plano = lambda pts, r: cadena((p[0], p[1], 0 * p[2]), [(*a[:2], 0) for a in pts], r)
-        d2 = U(plano(linea, (24, 30, 38, 29, 25)), plano(trasera, (36, 32, 26, 20, 16)), k=70)
-        zc = np.interp(p[1], [425, 720], [86, 78]) + np.clip((p[0] + 300) / 220, 0, 1) * -14
+        d2 = U(plano(linea, (24, 30, 36, 22, 21)), plano(trasera, (34, 29, 21, 16)), k=40)
+        zc = np.interp(p[1], [430, 562, 720], [67, 80, 78]) - 22 * np.clip((p[0] + 330) / 90, 0, 1) * np.clip((572 - p[1]) / 90, 0, 1)
         z = p[2] - zc
         q, w = d2 + 5, np.abs(z) - 17 + 5
         cuerpo = np.hypot(np.maximum(q, 0), np.maximum(w, 0)) + np.minimum(np.maximum(q, w), 0) - 5
@@ -739,99 +739,54 @@ def delante():
         hund = np.maximum(d2 + 15, 13.5 - z)
         d = menos(U(cuerpo, pest, k=4), hund, k=6)
         d = menos(d, np.maximum(d2 + 13, z + 11), k=4)     # por debajo, embutido
-        agujeros = [cil(p, q + (0, 0, -60), q + (0, 0, 60), r, .1) for q, r in ((nudo + (8, 0, 0), 11), (A([-196., 512, 78]), 8), (A([-330., 640, 78]), 6))]
+        agujeros = [cil(p, q + (0, 0, -60), q + (0, 0, 60), r, .1) for q, r in ((nudo + (8, 0, 0), 11), (A([-276., 535, 66]), 7), (A([-338., 640, 78]), 6))]
         d = menos(d, *agujeros)
         d = U(d, cil(p, ROTULA - (0, 0, 17), ROTULA + (0, 0, 10), 27, 3), k=5)
         d = U(d, cil(p, PIV1 - (25, 0, 0), PIV1 + (25, 0, 0), 27, 1), cap(p, trasera[-2], PIV2 - (52, 0, 0), 15, 13), k=7)
-        d = U(d, caja(p, (-274, 574, 88), (-236, 618, 112), 4), k=8)     # peana de la bieleta
-        return menos(d, cil(p, PIV1 - (60, 0, 0), PIV1 + (60, 0, 0), 24.5, .1), cil(p, (-300, 602, 101), (-200, 602, 101), 5.2, .1))
-    pon("Brazo inferior", fundido(brazo, (-376, 366, 34), (-52, 756, 122), 1.3), "negro", c)
+        d = U(d, caja(p, (-385.5, 530, 78), (-365.5, 566, 127), 4), k=8)     # peana de la bieleta
+        return menos(d, cil(p, PIV1 - (60, 0, 0), PIV1 + (60, 0, 0), 24.5, .1), cil(p, (-420, 548, 114), (-340, 548, 114), 5.3, .1))
+    pon("Brazo inferior", fundido(brazo, (-404, 398, 26), (-196, 756, 124), 1.3), "negro", c)
     pon("Tapas de rótula", girada([(0, -19.5), (14, -19), (21, -17.5), (23, -16), (0, -16)]), "zinc", c, ROTULA)
     rotula(c, ROTULA, A([0, 0, 1.]), 21, 8, 16, "M14", 68, 49.5)
-    buje("", c, PIV1, (1, 0, 0), 24.4, 6.6, 50)
-    atornilla(c, "M12", PIV1 - (35.5, 0, 0), (1, 0, 0), 92, 71)
+    buje("", c, PIV1, (1, 0, 0), 24.4, 6.6, 53.4)
+    atornilla(c, "M12", PIV1 - (38.4, 0, 0), (1, 0, 0), 96, 76.8)
     # buje trasero con su abrazadera (piezas 9, 11 y 15 de la 33A-10)
     pon("Brazo inferior: espiga trasera", unir(girada([(0, -46), (12, -46), (12, -28), (20, -27), (20, -24.5), (9.2, -24), (9.2, 32), (0, 32)]), rosca(14, 1.5, 31, 50)), "acero", c, PIV2, (1, 0, 0))
     pon("Bujes de goma", girada([(12.4, -24), (24, -24), (25, -22), (25.5, 0), (25, 22), (24, 24), (12.4, 24)]), "goma", c, PIV2, (1, 0, 0))
     pon("Casquillos de los bujes", aro(9.4, 12.3, -24.5, 32), "zinc", c, PIV2, (1, 0, 0))
     pon("Tornillería de " + c, unir(aro(7.2, 20, 32, 35), mover(tuerca("M14", False, True), (0, 0, 35))), "zinc", c, PIV2, (1, 0, 0))
-    per = [PIV2 + (d * 0, d, 0) for d in (44, -44)]
+    # la brida cuelga de los dos pernos del travesaño y rodea la tuerca de su casquillo trasero (piezas 14 a 16 de la 32-8)
+    per = [A([-142., 440, 75]), A([-46., 412, 65])]
+    centro = A([-90., 454.5, 0])
+    techo = lambda x: np.interp(x, [-142, -46], [75, 65])
     def abraz(p):
         d = cil(p, PIV2 - (20, 0, 0), PIV2 + (20, 0, 0), 29.5, 1.5)
-        ala = np.maximum(U(*[cap((p[0], p[1], 0 * p[2]), (PIV2[0], PIV2[1], 0), (q[0], q[1], 0), 22, 15) for q in per], k=8), np.abs(p[2] - PIV2[2] - 27) - 3.5)
-        return menos(U(d, ala, k=6), cil(p, PIV2 - (60, 0, 0), PIV2 + (60, 0, 0), 25.6, .1), *[cil(p, q - (0, 0, 60), q + (0, 0, 60), 6.2, .1) for q in per])
-    pon("Abrazadera del buje trasero", fundido(abraz, (-42, 360, 32), (14, 490, 102), 1.2), "negro", c)
+        q = (p[0], p[1], 0 * p[2])
+        plano = lambda a, b, r, r2: cap(q, (a[0], a[1], 0), (b[0], b[1], 0), r, r2)
+        ala = np.maximum(U(plano(PIV2 + (16, -2, 0), centro + (0, 6, 0), 16, 28), plano(centro, per[1], 28, 15), plano(per[0], centro, 15, 28), k=6), np.abs(p[2] - techo(p[0]) + 6.4) - 3.5)
+        d = U(d, ala, k=4)
+        return menos(d, cil(p, PIV2 - (60, 0, 0), PIV2 + (60, 0, 0), 25.6, .1), cil(p, centro, centro + (0, 0, 120), 19, .1), *[cil(p, k - (0, 0, 60), k + (0, 0, 60), 5.6, .1) for k in per])
+    pon("Abrazadera del buje trasero", fundido(abraz, (-206, 390, 18), (-26, 512, 84), 1.2), "negro", c)
     for q in per:
-        atornilla(c, "M12", q + (0, 0, 23.5), (0, 0, 1), 34)
+        pon("Tornillería de " + c, mover(tuerca("M10", True, True), q - (0, 0, 9 + q[2] - techo(q[0])), (0, 0, -1)), "zinc", c)
 
-    bastidor_delantero(c)
     estabilizadora_delantera(c)
     direccion(c)
 
 
-def bastidor_delantero(c):
-    """Travesaño n.º 2 (láminas 32-8 y 33A-10): cubierta estampada, abierta por debajo, con torretas y orejas traseras."""
-    ys = [0, 150, 260, 370, 440, 508, 640]
-    def plano(p):
-        x, y = p[0], np.abs(p[1])
-        q = (x, y, 0 * p[2])
-        viga = cap(q, (-248, 0, 0), (-250, 380, 0), 62, 58)
-        punta = cap(q, (-256, 380, 0), (*TORRETA, 0), 54, 40)
-        panza = np.maximum(np.maximum(-190 - x, x + 26), y - 262) 
-        oreja = cap(q, (-74, 320, 0), (-12, 440, 0), 44, 38)
-        interior = cap(q, (-110, 200, 0), (-25, 235, 0), 46, 25)
-        return U(viga, punta, panza, oreja, interior, k=42)
-    def f(p):
-        x, y = p[0], np.abs(p[1])
-        d2 = plano(p)
-        t = np.clip((x + 200) / 150, 0, 1)
-        t = t * t * (3 - 2 * t)
-        alto = np.interp(y, ys, [188, 192, 196, 200, 210, 226, 226]) * (1 - t) + np.interp(y, [0, 235, 320, 400, 450], [166, 163, 132, 110, 110]) * t
-        bajo = np.interp(y, ys, [122, 122, 122, 140, 158, 190, 190]) * (1 - t) + np.interp(y, [0, 235, 320, 400, 450], [146, 143, 114, 98, 98]) * t
-        for a, b in (((-272, 45, 0), (-272, 90, 0)), ((-272, 140, 0), (-272, 262, 0)), ((-226, 150, 0), (-226, 250, 0))):
-            alto = alto + 4.5 * np.clip((13 - cap((x, y, 0 * p[2]), a, b, 0)) / 6, 0, 1)
-        def lleno(k):
-            a, b = d2 + 10 + k, p[2] - alto + 10 + k
-            return np.hypot(np.maximum(a, 0), np.maximum(b, 0)) + np.minimum(np.maximum(a, b), 0) - 10
-        arriba = np.maximum(lleno(0), bajo - p[2])
-        d = np.maximum(arriba, -np.maximum(lleno(3), bajo - 30 - p[2]))
-        labio = np.maximum(np.maximum(d2 - 9, -d2 - 1.5), np.abs(p[2] - bajo - 1.6) - 1.6)
-        d = U(d, labio, k=3)
-        q = (x, y, p[2])
-        d = U(d, cil(q, (*TORRETA, 188), (*TORRETA, 243), 37, 2), k=9)
-        # orejas de los pivotes del brazo
-        for dx in (-31.4, 31.4):
-            chapa_ = U(cap((0 * x, y, p[2]), (0, 398, 92), (0, 398, 150), 24, 34), cap((0 * x, y, p[2]), (0, 398, 150), (0, 360, 158), 34, 26), k=12)
-            d = U(d, np.maximum(chapa_, np.abs(x - PIV1[0] - dx) - 2.2), k=4)
-        d = U(d, np.maximum(caja(q, (-364, 350, 150), (-296, 440, 190), 5), -caja(q, (-358.5, 340, 100), (-240, 450, 186), 4)), k=4)
-        cortes = [caja(q, (-184, 268, 0), (-112, 560, 400), 12), caja(q, (-184, 206, 0), (-112, 320, 156), 8), cil(p, (-112, -160, 100), (-110, -156, 260), 21, .1), cil(q, (*TORRETA, 100), (*TORRETA, 300), 33, .1), cil(q, (-25, 235, 0), (-25, 235, 300), 8, .1), cil(q, (-420, 398, 92), (-240, 398, 92), 6.6, .1),
-                  cil(q, (-250, 110, 0), (-250, 110, 300), 15, .1), cil(q, (-255, 300, 0), (-255, 300, 300), 11, .1), cil(q, (-120, 95, 0), (-120, 95, 300), 18, .1),
-                  *[cil(q, (PIV2[0], PIV2[1] + k, 0), (PIV2[0], PIV2[1] + k, 200), 6.4, .1) for k in (44, -44)]]
-        return menos(d, *cortes)
-    pon("Travesaño delantero", fundido(f, (-376, -616, 60), (44, 616, 268), 1.6), "negro", c, lados=(1,))
-    # bujes de las torretas y tornillería a la carrocería
-    o = A([*TORRETA, 212.])
-    pon("Bujes de goma", unir(girada([(14, -34), (30, -34), (32.6, -30), (32.6, 30), (38, 32), (38, 40), (34, 41), (14, 41)])), "goma", c, o)
-    pon("Casquillos de los bujes", aro(8, 13.8, -36, 41), "zinc", c, o)
-    pon("Tornillería de " + c, unir(aro(8, 32, -40, -36.5, .8), mover(tuerca("M12", True, True), (0, 0, 40), (0, 0, -1)), mover(tuerca("M12", False), (0, 0, 40.2), (0, 0, -1))), "zinc", c, o)
-    for q, z in (((-25, 235), 157),):
-        pon("Tornillería de " + c, unir(aro(6.6, 15, -2.5, 0), mover(tuerca("M12", True, True), (0, 0, -2.5), (0, 0, -1)), rosca(12, 1.75, -19, 14)), "zinc", c, (*q, z))
-
-
 def estabilizadora_delantera(c):
-    fin = A([-255., 636, 168])
-    L = [(-72, 0, 181), (-72, 310, 181), (-76, 372, 184), (-94, 430, 192), (-140, 508, 202), (-192, 580, 204), (-226, 616, 190), fin + (14, -12, 4)]
+    """Por delante del travesaño, con las bridas atornilladas a su cara, entre el soporte del brazo y el collar (lámina 2A-32)."""
+    fin, yb, zb = A([-371., 548, 176]), 434, 148
+    L = [(XB, 0, zb), (XB, 470, zb), (-380, 505, 150), (-380, 532, 163), fin + (-3, -10, -3)]
     L = [(a, -b, z) for a, b, z in L[:0:-1]] + L
     pon("Barra estabilizadora delantera", barrido(L, 11.5, 20), "negro", c, lados=(1,))
     def paleta(p):      # punta aplastada con agujero
-        d = U(cap(p, fin + (30, -24, 0), fin + (6, -4, 0), 11.4, 9), cil(p, fin - (5, 0, 0), fin + (5, 0, 0), 15, 2), k=8)
+        d = U(cap(p, fin + (-7, -26, -9), fin + (-2, -6, -1), 11.4, 8), cil(p, fin - (5, 0, 0), fin + (5, 0, 0), 15, 2), k=8)
         return menos(d, cil(p, fin - (40, 0, 0), fin + (40, 0, 0), 5.3, .1))
-    pon("Barra estabilizadora delantera: puntas", fundido(paleta, fin - (22, 46, 20), fin + (48, 20, 20), .9), "negro", c)
-    # bieleta con dos rótulas
-    abajo = A([-255., 602, 101])
-    sup, inf = fin - (24, 0, 0), abajo - (42, 0, 0)
-    bieleta("Bieletas delanteras", c, sup, inf, (1, 0, 0), 5.5 + 18.5, 28)
-    abrazadera_barra(c, A([-72., 262, 181]), 11.5, A([0, 0, -1.]), 13)
+    pon("Barra estabilizadora delantera: puntas", fundido(paleta, fin - (28, 46, 24), fin + (20, 20, 20), .9), "negro", c)
+    # bieleta con dos rótulas: las espigas miran hacia delante
+    bieleta("Bieletas delanteras", c, fin + (24, 0, 0), A([-347., 548, 114]), (-1, 0, 0), 29.2, 39.2)
+    abrazadera_barra(c, A([XB, yb, zb]), 11.5, A([1., 0, 0]), 13)
 
 
 def bieleta(nom, c, a, b, hacia, apoyo_a, apoyo_b, m="M10"):
@@ -844,8 +799,9 @@ def bieleta(nom, c, a, b, hacia, apoyo_a, apoyo_b, m="M10"):
         pon("Tornillería de " + c, unir(rosca(10, 1.25, 16, ap + 13), eje(5, 6, 17, .2), aro(5, 9.5, 15.6, 18), mover(tuerca(m, True, True), (0, 0, ap))), "zinc", c, q, h)
 
 
-def abrazadera_barra(c, o, r, arriba, alto):
-    """Goma partida y brida en U de la estabilizadora, a lo largo de Y; `arriba` apunta a donde se atornilla, a `alto` + r."""
+def abrazadera_barra(c, o, r, arriba, alto, escalon=0):
+    """Goma partida y brida en U de la estabilizadora, a lo largo de Y; `arriba` apunta a donde se atornilla, a `alto` + r.
+    Con `escalon`, una pata apoya esa distancia más allá, y es la única con tornillo."""
     fr = np.cross(A([0, 1., 0]), arriba)
     M = np.array([fr, [0, 1., 0], arriba])      # local x, y (eje de la barra), z
     loc = lambda p: [sum((p[i] - o[i]) * M[k][i] for i in range(3)) for k in range(3)]
@@ -856,27 +812,29 @@ def abrazadera_barra(c, o, r, arriba, alto):
     def brida(q):
         d = U(cil(q, (0, -10, 0), (0, 10, 0), r + 11, .8), caja(q, (-r - 11, -10, 0), (r + 11, 10, h), .8))
         d = menos(d, U(cil(q, (0, -40, 0), (0, 40, 0), r + 8.1, .1), caja(q, (-r - 8.1, -40, 0), (r + 8.1, 40, h + 40), .1)))
-        d = U(d, caja(q, (-r - 34, -11, h - 3.2), (-r - 8, 11, h), 1), caja(q, (r + 8, -11, h - 3.2), (r + 34, 11, h), 1), k=4)
+        if escalon:
+            d = U(d, caja(q, (-r - 11, -10, h - 6), (-r - 8.1, 10, h + escalon), .8))
+        d = U(d, caja(q, (-r - 34, -11, h + escalon - 3.2), (-r - 8, 11, h + escalon), 1), caja(q, (r + 8, -11, h - 3.2), (r + 34, 11, h), 1), k=4)
         return menos(d, *[cil(q, (s * (r + 22), 0, 0), (s * (r + 22), 0, 99), 5.2, .1) for s in (1, -1)])
-    caja_ = lambda k: (A([-k, -20, -k]), A([k, 20, k + 14]))
+    caja_ = lambda k: (A([-k, -20, -k]), A([k, 20, k + 14 + escalon]))
     for nom, f, mat in (("Gomas de la estabilizadora", goma, "goma"), ("Bridas de la estabilizadora", brida, "zinc")):
         lo, hi = caja_(r + 38)
         pon(nom, fundido(f, lo, hi, .9), mat, c, o, arriba, fr)
-    for s in (1, -1):
-        atornilla(c, "M10", o + fr * s * (r + 22) + arriba * (h - 3.2), arriba, 24)
+    for s in (-1,) if escalon else (1, -1):
+        atornilla(c, "M10", o + fr * s * (r + 22) + arriba * (h + escalon - 3.2), arriba, 24)
 
 
 def direccion(c):
-    """Cremallera con sus fuelles, bieletas de dirección y terminales (37A-18). Bajo el travesaño, con dos abrazaderas."""
-    o = A([-146., 0, 118])
+    """Cremallera con sus fuelles, bieletas de dirección y terminales (37A-18). Dentro del travesaño, atornillada desde abajo a sus silletas."""
+    from subchasis_3000gt import CREMALLERA
+    o = A([CREMALLERA[0], 0, CREMALLERA[1]], float)
     pon("Cremallera de dirección", mover(girada([(0, -318), (20, -318), (22, -316), (22, -250), (24, -248), (24, -120), (21, -118), (21, 120), (23, 122), (23, 300), (22, 316), (20, 318), (0, 318)]), o, (0, 1, 0)), "aluminio", c, lados=(1,))
     def pinon(p):      # caja del piñón, del lado del conductor (izquierda)
-        d = U(cil(p, o + (0, -210, 0), o + (0, -128, 0), 28, 4), cil(p, o + (30, -168, -30), o + (34, -160, 34), 23, 3), cap(p, o + (28, -168, -8), o + (0, -168, 0), 26), k=12)
-        return d
-    pon("Caja del piñón", fundido(pinon, o + (-40, -220, -44), o + (70, -120, 44), 1.4), "aluminio", c, lados=(1,))
-    pon("Eje del piñón", mover(unir(eje(9.5, 0, 34, 1), eje(14, 0, 8, 1), eje(10.4, 14, 30, .5)), o + (34, -160, 34), (.06, .1, 1)), "acero", c, lados=(1,))
-    for y0, y1, x, z in ((-196, -150, -26, 14), (-196, 60, -27, -14)):    # tuberías de la asistencia
-        pon("Tuberías de la dirección", barrido([o + (14, y0, 18), o + (x + 8, y0 + 14, z + 14), o + (x, y0 + 40, z), o + (x, y1 + 90, z), o + (x + 10, y1 + 122, z + 4), o + (0, y1 + 130, 14)], 3.6, 12), "zinc", c, lados=(1,))
+        return U(cil(p, o + (0, -247, 0), o + (0, -165, 0), 28, 4), cil(p, o + (28, -205, -32), o + (28, -205, 72), 21, 3), cap(p, o + (26, -205, -8), o + (0, -205, 0), 26), k=12)
+    pon("Caja del piñón", fundido(pinon, o + (-34, -254, -42), o + (58, -158, 78), 1.4), "aluminio", c, lados=(1,))
+    pon("Eje del piñón", mover(unir(eje(9.5, -4, 62, 1), eje(14, -4, 5, 1), eje(10.4, 34, 58, .5)), o + (28, -205, 72)), "acero", c, lados=(1,))
+    for y1, z in ((120, -14), (70, -25)):    # tuberías de la asistencia
+        pon("Tuberías de la dirección", barrido([o + (-16, -186, -12), o + (-36, -172, z), o + (-42, -155, z), o + (-42, y1, z), o + (-34, y1 + 26, z + 6), o + (-14, y1 + 34, -8)], 3.6, 12), "zinc", c, lados=(1,))
     a, b = o + (0, 318, 0), DIR - (4, 34, 0)
     n = (b - a) / np.linalg.norm(b - a)
     L = float(np.linalg.norm(b - a))
@@ -892,20 +850,20 @@ def direccion(c):
         return menos(d, cil(p, a, a + n * (L - 8), 6.6, .1))
     pon("Terminales de dirección", fundido(terminal, DIR - (28, 74, 24), DIR + (28, 28, 20), 1.), "negro", c)
     rotula(c, DIR, A([0, 0, 1.]), 15.5, 7, 20, "M12", 72, 50.5, almenas=True)
-    for y in (-240, 190):
+    for y in (-120, 190):
         q = o + (0, y, 0)
         def goma(p):
             return menos(cil(p, q - (0, 17, 0), q + (0, 17, 0), 30.5, 2), cil(p, q - (0, 40, 0), q + (0, 40, 0), 23.6, .1))
         def brida(p):
             r = np.hypot(p[0] - q[0], p[2] - q[2])
             u_ = U(np.maximum(np.abs(r - 32.6) - 1.9, p[2] - q[2]), np.maximum(np.abs(np.abs(p[0] - q[0]) - 32.6) - 1.9, np.abs(p[2] - q[2] - 13) - 13.5))
-            alas = np.maximum(np.abs(np.abs(p[0] - q[0]) - 47) - 16, np.abs(p[2] - q[2] - 25) - 1.9)
-            d = np.maximum(U(u_, alas, k=5), np.abs(p[1] - q[1]) - 14)
+            alas = np.maximum(np.abs(np.abs(p[0] - q[0]) - 46) - 14, np.abs(p[2] - q[2] - 25) - 1.9)
+            d = np.maximum(np.maximum(U(u_, alas, k=5), p[2] - q[2] - 26.9), np.abs(p[1] - q[1]) - 14)
             return menos(d, *[cil(p, q + (s * 49, 0, 0), q + (s * 49, 0, 90), 5.4, .1) for s in (1, -1)])
         pon("Gomas de la cremallera", fundido(goma, q - (34, 22, 34), q + (34, 22, 34), 1.), "goma", c, lados=(1,))
         pon("Abrazaderas de la cremallera", fundido(brida, q - (68, 20, 38), q + (68, 20, 32), 1.), "zinc", c, lados=(1,))
         for s in (1, -1):
-            pon("Tornillería de " + c, mover(perno("M10", 34), q + (s * 49, 0, 23), (0, 0, -1)), "zinc", c, lados=(1,))
+            pon("Tornillería de " + c, mover(perno("M10", 24), q + (s * 49, 0, 23), (0, 0, -1)), "zinc", c, lados=(1,))
 
 
 # ---------- eje trasero ----------
@@ -951,20 +909,20 @@ def detras():
         a = anillo + (0, 0, 2)
         r = np.hypot(p[0] - a[0], p[1] - a[1])
         ani = np.maximum(np.abs(r - 58) - 11, np.abs(p[2] - a[2]) - 13)
-        brazo_ = cadena(p, [SUP_IN, (2140, 400, 262), (2136, 480, 268), (2130, a[1] - 62, 268)], (15, 15, 17, 21), h=(3, 0, 4))
-        alma = cadena(p, [SUP_IN + (0, 22, 0), (2140, 400, 262), (2136, 480, 268), (2130, a[1] - 74, 268)], (8, 8, 9, 10))
-        fondo = np.maximum(alma, 6 - np.abs(p[2] - 265))
+        brazo_ = cadena(p, [SUP_IN, (2222, 412, 182), (2206, 472, 212), (2150, a[1] - 60, 266)], (15, 15, 17, 21), h=(3, 0, 4))
+        alma = cadena(p, [SUP_IN + (0, 24, 3), (2222, 412, 182), (2206, 472, 212), (2154, a[1] - 72, 260)], (8, 8, 9, 10))
+        fondo = np.maximum(alma, 6 - np.abs(p[2] - np.interp(p[1], [352, 412, 472, a[1] - 60], [180, 182, 212, 266])))
         punta = cap(p, (a[0] + 8, a[1] + 58, 268), SUP_EX + (0, 0, 2), 17, 20)
         d = menos(U(ani, brazo_, punta, k=16), fondo, k=4)
-        d = U(d, cil(p, SUP_EX - (0, 0, 9), SUP_EX + (0, 0, 17), 22.5, 3), cil(p, SUP_IN - X * 24, SUP_IN + X * 24, 24, 1.5), k=6)
+        d = U(d, cil(p, SUP_EX - (0, 0, 9), SUP_EX + (0, 0, 17), 22.5, 3), cil(p, SUP_IN - X * 21, SUP_IN + X * 21, 24, 1.5), k=6)
         return menos(d, cil(p, SUP_IN - X * 60, SUP_IN + X * 60, 21, .1), r - 46.5)
-    pon("Brazo superior", fundido(superior, (2050, 296, 228), (2212, 754, 292), 1.2), "negro", c)
+    pon("Brazo superior", fundido(superior, (2050, 322, 150), (2254, 754, 292), 1.2), "negro", c)
     pon("Tapas de rótula", girada([(0, 21), (12, 20.5), (18, 19), (19, 17), (0, 17)]), "zinc", c, SUP_EX)
     rotula(c, SUP_EX, A([0, 0, -1.]), 18, 7.4, 14, "M12", 66, 50.5)
-    buje("", c, SUP_IN, X, 20.9, 6.6, 48)
-    atornilla(c, "M12", SUP_IN - X * 34, X, 88, 68)
+    buje("", c, SUP_IN, X, 20.9, 6.6, 44)
+    atornilla(c, "M12", SUP_IN - X * 33.2, X, 84, 66.4)
 
-    # brazo inferior y bieleta auxiliar: vigas en U estampadas, con excéntricas en el travesaño (34-5)
+    # brazo inferior y bieleta auxiliar: vigas en U estampadas; sus tornillos con excéntrica van en el subchasis (34-5)
     for nom, a, b, s, w in (("Brazo inferior trasero", INF_IN, INF_EX, -1, 17), ("Bieleta auxiliar", ASI_IN, ASI_EX, 1, 13)):
         def viga(p):
             d = cap(p, a, b, 5, h=(w - 5, 0, 15))
@@ -973,23 +931,18 @@ def detras():
             z = p[2] - a[2] - (b[2] - a[2]) * np.clip(t / np.linalg.norm(b - a), 0, 1)
             hueco = np.maximum(np.maximum(np.maximum(np.abs(p[0] - (a[0] + (b[0] - a[0]) * t / np.linalg.norm(b - a))) - w + 4, z - 14), 28 - t), t - np.linalg.norm(b - a) + 28)
             d = menos(d, hueco, k=3)
-            d = U(d, cil(p, a - X * 21, a + X * 21, 22, 1.5), cil(p, b - X * 11, b + X * 12, 22, 2.5), k=5)
+            d = U(d, cil(p, a - X * 15.5, a + X * 15.5, 22, 1.5), cil(p, b - X * 11, b + X * 12, 22, 2.5), k=5)
             d = menos(d, cil(p, a - X * 60, a + X * 60, 19, .1), *[cil(p, a + (b - a) * q - (0, 0, 60), a + (b - a) * q + (0, 0, 60), 7, .1) for q in (.3, .5, .7)])
             return d
         lo, hi = np.minimum(a, b) - (28, 28, 28), np.maximum(a, b) + (28, 28, 28)
         pon(nom, fundido(viga, lo, hi, 1.3), "negro", c)
-        buje("", c, a, X, 18.9, 6.6, 42)
+        buje("", c, a, X, 18.9, 6.6, 31.4)
         rotula(c, b, X * s, 16.5, 7.2, 14, "M12", 64, 48.5)
         pon("Tapas de rótula", girada([(0, -13.5), (12, -13), (17, -11.5), (18, -10), (0, -10)]), "zinc", c, b, X * s)
-        atornilla(c, "M12", a - X * s * -31.5, -X * s, 84, 63)
-        ex = girada([(0, 0), (16.5, 0), (17, .5), (17, 3), (16.5, 3.5), (0, 3.5)])
-        for k in (31, -34.5):       # arandelas excéntricas de reglaje
-            pon("Tornillería de " + c, ex, "zinc", c, a + X * k + (0, 3, 0), X)
 
-    travesano_trasero(c)
     # barra estabilizadora: por delante del travesaño, con bieleta vertical sobre gomas (34-16)
-    y0 = 262
-    L = [(2016, 0, 176), (2016, y0 + 40, 176), (2010, 360, 178), (1990, 420, 190), (1980, 500, 214), (1994, 578, 232), (2020, 626, 238), link + (-6, -8, 42)]
+    x0, y0, z0 = 2006.2, 297, 181      # la torreta tiene escalón y un solo agujero, arriba
+    L = [(x0, 0, z0), (x0, y0 + 34, z0), (2004, 366, 182), (1990, 420, 190), (1980, 500, 214), (1994, 578, 232), (2020, 626, 238), link + (-6, -8, 42)]
     L = [(a, -b, z) for a, b, z in L[:0:-1]] + L
     pon("Barra estabilizadora trasera", barrido(L, 9, 20), "negro", c, lados=(1,))
     fin = link + (0, 0, 42)
@@ -997,7 +950,7 @@ def detras():
     pon("Bieletas traseras", unir(girada([(0, 21), (8, 21), (12.5, 24), (13.5, 28), (12.5, 33), (8, 36), (5, 37), (0, 37)]), eje(5, 36, 48, .3), rosca(10, 1.5, 46.5, 62), eje(5, -30, 22, .3), rosca(10, 1.5, -48, -28)), "zinc", c, link)
     pon("Tornillería de " + c, unir(mover(tuerca("M10", True, True), (0, 0, 47.2)), mover(tuerca("M10", True, True), (0, 0, -34.5), (0, 0, -1)), aro(5.2, 16, 12.6, 14.6), aro(5.2, 16, -34.5, -32.5)), "zinc", c, link)
     pon("Bujes de goma", unir(girada([(5.3, -9.4), (15, -9.4), (16.5, -6), (16.5, 8), (13, 12.6), (5.3, 12.6)]), girada([(5.3, -32.5), (13, -32.5), (16.5, -28), (16.5, -17), (15, -14.6), (5.3, -14.6)])), "goma", c, link)
-    abrazadera_barra(c, A([2016., y0, 176]), 9, X, 12)
+    abrazadera_barra(c, A([x0, y0, z0]), 9, X, 12, 8)
 
     cubo("trasero", c, H, True, -34)
     pon("Cuerpo del rodamiento trasero", girada([(22.5, 765), (42, 765), (44, 768), (44, 806), (40, 810), (22.5, 810)]), "acero", c, (H[0], 0, H[2]), (0, 1, 0))
@@ -1026,48 +979,13 @@ def detras():
         atornilla(c, "M12", q - (0, 11, 0), (0, 1, 0), 36)
 
 
-def travesano_trasero(c):
-    """Travesaño soldado (34-16): cajón con brazos en C que abrazan el brazo superior y orejas colgantes."""
-    PB = [A([2054., 402, 0]), A([2226., 402, 0])]
-    def f(p):
-        x, y, z = p[0], np.abs(p[1]), p[2]
-        q = (x, y, z)
-        centro = np.interp(y, [0, 70, 130, 330], [206, 206, 214, 222])
-        media = np.interp(y, [0, 70, 130, 230, 330], [38, 38, 48, 44, 26])
-        a, b, w = np.abs(x - 2140) - 48 + 9, np.abs(z - centro) - media + 9, y - 318
-        cajon = np.maximum(np.hypot(np.maximum(a, 0), np.maximum(b, 0)) + np.minimum(np.maximum(a, b), 0) - 9, w)
-        costura = np.maximum(np.maximum(np.abs(x - 2140) - 54, np.abs(z - centro) - 1.6), w)
-        cara = [cap((x, y, z), (2140 + s * 53, 60 + i, 206), (2140 + s * 53, 90 + i, 210), 13) for s in (1, -1) for i in (0, 110)]
-        d = menos(U(cajon, costura, k=3), *cara, k=4)
-        for o in PB:
-            s = np.sign(o[0] - 2140)
-            d = U(d, cadena(q, [(2140 + s * 40, 270, 240), (2140 + s * 74, 340, 250), (o[0], 402, 254)], (20, 20, 22)), cil(q, (o[0], 402, 226), (o[0], 402, 284), 33, 2), k=12)
-        for t, w_, k in ((SUP_IN, 30.6, 250), (INF_IN, 27.6, 180), (ASI_IN, 27.6, 180)):
-            for s in (1, -1):
-                pl = U(cap((0 * x, y, z), (0, t[1], t[2]), (0, t[1], t[2]), 25), cap((0 * x, y, z), (0, t[1], t[2]), (0, t[1] - 20, k), 25, 34), k=8)
-                d = U(d, np.maximum(pl, np.abs(x - t[0] - s * w_) - 2.4), k=5)
-        d = U(d, *[caja(q, (min(t[0], 2140) - 25 * (t[0] < 2140), t[1] - 46, 172), (max(t[0], 2140) + 25 * (t[0] > 2140), t[1] + 14, 186), 3) for t in (INF_IN, ASI_IN)], k=6)
-        d = U(d, menos(caja(q, (2100, -1, 124), (2180, 44, 180), 3), caja(q, (2104, -40, 100), (2176, 40, 172), 2)), k=4)
-        d = U(d, caja(q, (2038, y0_ - 34, 150), (2096, y0_ + 34, 202), 3), k=4)      # peana de la estabilizadora
-        paso = [caja(q, (t[0] - w_ + 2.4, t[1] - 24, t[2] - 40), (t[0] + w_ - 2.4, t[1] + 60, t[2] + 26), 2) for t, w_ in ((SUP_IN, 30.6), (INF_IN, 27.6), (ASI_IN, 27.6))]
-        return menos(d, *paso, *[cil(q, (o[0], 402, 150), (o[0], 402, 350), 29, .1) for o in PB], *[cil(q, t - (60, 0, 0) if t is not SUP_IN else t - (45, 0, 0), t + (45, 0, 0), 6.6, .1) for t in (SUP_IN, INF_IN, ASI_IN)],
-                     cil(q, (2140, 60, 0), (2140, 60, 400), 9, .1), cil(q, (2140, 190, 0), (2140, 190, 400), 7, .1))
-    y0_ = 262
-    pon("Travesaño trasero", fundido(f, (2028, -444, 84), (2272, 444, 300), 1.6), "negro", c, lados=(1,))
-    for o in PB:
-        q = o + (0, 0, 256)
-        pon("Bujes de goma", girada([(12, -32), (27, -32), (28.8, -28), (28.8, 28), (35, 30), (35, 41), (32, 43), (12, 43)]), "goma", c, q)
-        pon("Casquillos de los bujes", aro(6.6, 11.8, -36, 48), "zinc", c, q)
-        pon("Tornillería de " + c, unir(aro(6.6, 30, -40, -36.5, .8), mover(tuerca("M12", True, True), (0, 0, -40), (0, 0, -1)), rosca(12, 1.25, -58, -20)), "zinc", c, q)
-
-
 # ---------- comprobación ----------
 # lo que gira o se mueve cerca y no puede tocarse
 LIBRES = {
     "Disco delantero": ("Pinza delantero", "Soporte de la pinza delantero", "Chapa protectora delantera", "Mangueta", "Coronas del ABS", "Pastillas delantero: chapa"),
     "Disco trasero": ("Pinza trasero", "Soporte de la pinza trasero", "Chapa protectora trasera", "Brazo tirado", "Zapatas del freno de mano", "Forros del freno de mano", "Pastillas trasero: chapa"),
     "Pinza delantero": ("Mangueta", "Pastillas delantero: chapa"), "Pinza trasero": ("Brazo tirado", "Pastillas trasero: chapa"),
-    "Travesaño delantero": ("Coilover delantero: base con orejas", "Cremallera de dirección", "Fuelles de la cremallera", "Eje del piñón", "Barra estabilizadora delantera", "Brazo inferior", "Mangueta"),
+    "Travesaño n.º 2": ("Coilover delantero: base con orejas", "Cremallera de dirección", "Fuelles de la cremallera", "Eje del piñón", "Barra estabilizadora delantera", "Brazo inferior", "Mangueta"),
     "Barra estabilizadora delantera": ("Eje del piñón", "Barras de dirección", "Fuelles de la cremallera", "Mangueta", "Brazo inferior", "Terminales de dirección", "Coilover delantero: base con orejas"),
     "Barras de dirección": ("Brazo inferior", "Mangueta"), "Terminales de dirección": ("Mangueta", "Brazo inferior"),
     "Brazo superior": ("Coilover trasero: base con ojo", "Coilover trasero: cuerpo roscado", "Coilover trasero: contratuerca de la base", "Travesaño trasero", "Brazo tirado", "Barra estabilizadora trasera"),
@@ -1110,6 +1028,15 @@ def comprobar():
             n = [q if q in PIEZAS else q + " der." for q in (a, b)]
             if malla_de(n[0]).overlap(malla_de(n[1])):
                 mal.append(f"{a} choca con {b}")
+    # nada de la suspensión atraviesa el subchasis; un tornillo sí entra en su tuerca, y una tuerca en su perno
+    cajas = {n: caja_de(n) for n in SUBPIEZAS}
+    for n in (n for n in PIEZAS if n not in SUBPIEZAS):
+        for m in PIEZAS[n][2]:
+            lo, hi = m[0].min(0), m[0].max(0)
+            cerca = [k for k, (a, b) in cajas.items() if (lo < b).all() and (hi > a).all() and not (n.startswith("Tornillería") and k.startswith(("Tuerca", "Perno", "Travesaño n.º 2")))]
+            if cerca:
+                arbol_ = BVHTree.FromPolygons(m[0].tolist(), [t for c in m[1] for t in c.tolist()])
+                mal += [f"{n} atraviesa {k}" for k in cerca if arbol_.overlap(malla_de(k))]
     return mal
 
 
@@ -1151,7 +1078,23 @@ def escena(solo=None):
 def todo():
     delante()
     detras()
+    subchasis()
     return PIEZAS
+
+
+SUBCHASIS = {"piso": "negro", "chapa": "negro", "soldadura": "negro", "acero": "zinc", "tornillo": "zinc", "goma": "goma"}
+SUBPIEZAS = []      # las que vienen de allí
+
+
+def subchasis():
+    """Los travesaños y largueros de `subchasis_3000gt.py`, que es donde se atornilla todo lo de aquí."""
+    import subchasis_3000gt as sub
+    sub.PIEZAS.clear()
+    sub.todo()
+    for n, (V, F, g) in sub.PIEZAS.items():
+        PIEZAS[n] = [SUBCHASIS[g], "travesaño delantero" if V[:, 0].mean() < 1000 else "travesaño trasero", [(V, [F])]]
+    SUBPIEZAS[:] = list(sub.PIEZAS)
+    sub.PIEZAS.clear()
 
 
 def vista(sal, muestras, nombre):
@@ -1159,6 +1102,9 @@ def vista(sal, muestras, nombre):
     objs = escena(solo)
     if nombre == "despiece":
         despiece(objs)
+    if nombre == "abajo":      # patas arriba: el suelo del estudio taparía la cámara
+        for o in objs.values():
+            o.matrix_world = Matrix.Rotation(math.pi, 4, "X")
     if nombre == "montada":
         import chasis_3000gt as ch
         ch.todo()
@@ -1202,6 +1148,8 @@ VISTAS = {
     "coilover_delantero": (EJE("delanter"), (-1, -.6, .22), 85, 1.02, (1500, 1900), COIL("delantero")),
     "coilover_trasero": (EJE("traser"), (-1, -.6, .2), 85, 1.02, (1500, 1900), COIL("trasero")),
     "despiece": (DESPIECE, (0, -1, .3), 85, .345, (3000, 900), None),
+    "abajo": (None, (-.75, -.5, 1), 60, .72, (2560, 1700), None),
+    "encaje": (EJE("delanter"), (-1, .8, .12), 80, .8, (2000, 1500), lambda n: n in ("Brazo inferior der.", "Soporte del brazo inferior der.", "Terminales de dirección der.")),
     "montada": (None, (-.8, -1, .4), 60, .66, (2560, 1400), None),
 }
 

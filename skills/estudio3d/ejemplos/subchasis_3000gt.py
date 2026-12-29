@@ -258,6 +258,9 @@ def arco(y):
     return S(y, [-560, -292, -235, -165, -70, 0, 62, 122, 560], [0, 0, 26, 68, 113, 120, 98, 0, 0])
 
 
+CREMALLERA = -229, 148      # eje de la cremallera de dirección, en x y z
+
+
 def travesano_2():
     """Travesaño n.º 2, el de la suspensión: contorno de la planta 01F0017 y formas de las figuras 01F0049 y 12F0082."""
     medio = [(0, -292), (120, -292), (170, -300), (235, -318), (300, -338), (370, -350), (430, -352), (470, -342), (488, -318), (490, -280), (488, -230), (496, -180), (503, -125), (503, -82), (490, -46), (455, -26), (410, -30), (355, -54), (300, -82), (252, -106), (205, -124), (120, -130), (0, -130)]
@@ -277,30 +280,41 @@ def travesano_2():
         ala = paso_suave((x + 190) / 55) * paso_suave((a - 335) / 45)
         z = 45 + arco(y) + 15 * paso_suave((x + 190) / 35) * (1 - ala) + (34 - 28 * paso_suave((x + 64) / 42)) * ala
         brazo = paso_suave((a - 442) / 32) * paso_suave((x + 352) / 26) * paso_suave((-128 - x) / 50)     # hueco por donde entra el brazo inferior
-        z = z + (190 - z) * brazo
+        z = np.maximum(z + (190 - z) * brazo, z + (104 - z) * muesca(x, y))
         return z + (212 - z) * junto(x, y)
+    # muesca de delante: el soporte del brazo inferior cuelga del canto de la chapa y el buje cabe dentro
+    muesca = lambda x, y: paso_suave((np.abs(y) - 366) / 26) * paso_suave((496 - np.abs(y)) / 22) * paso_suave((-286 - x) / 32)
     # asiento plano para la cabeza de los pernos de la brida
     llano = lambda x, y: sum(paso_suave((28 - np.hypot(x - a, np.abs(y) - b)) / 9) * (fondo(np.array([a]), np.array([b])) - fondo(x, y)) for a, b in bridas)
     zb = lambda x, y: fondo(x, y) + llano(x, y)
     # zapata: repisa plana delante de la chapa, donde se atornillan los largueros
     pie = lambda y: np.maximum(paso_suave((y - 118) / 22) * paso_suave((378 - y) / 16), paso_suave((-y - 246) / 22) * paso_suave((378 + y) / 16))
     junto = lambda x, y: paso_suave((62 - np.hypot(x - DEL_B[0], np.abs(y) - DEL_B[1])) / 18)    # la falda acaba en el collar central, sin labio
-    abre = lambda x, y: np.where(x < -250, 12 - 8 * pie(y), 5) * (1 - junto(x, y))
-    labio = lambda x, y: .5 + (13.5 + np.where(x < -285, np.clip(x + 366, 0, None) * pie(y), 0)) * (1 - junto(x, y))
+    abre = lambda x, y: np.where(x < -250, 12 - 8 * pie(y), 5) * (1 - junto(x, y)) * (1 - muesca(x, y))
+    labio = lambda x, y: .5 + (13.5 + np.where(x < -285, np.clip(x + 366, 0, None) * pie(y), 0)) * (1 - junto(x, y)) * (1 - muesca(x, y))
     tope = [(-238 + a, 26 + b) for a in (-26, 26) for b in (-58, 58)]
     bridas = (-46, 412), (-142, 440)
     bajos = [(-370, 270), (-345, 165), (-143, 150), (-371, 350), (-363, -292), (-258, -298), (-118, -314), (-265, 405), (-155, 330)]
-    embutida("Travesaño n.º 2", cont, zt, zb, abre=abre, labio=labio, r=12, g=2.6,
-             agujeros=[circ(x, y, 6) for x, y in tope] + [circ(-90, s * 454.5, 34) for s in (1, -1)] + [rr(-222, -205, 60, 104, 15)]
+    embutida("Travesaño n.º 2", cont, zt, zb, abre=abre, labio=labio, r=12, g=2.6, paso=13,
+             agujeros=[circ(x, y, 6) for x, y in tope] + [circ(-90, s * 454.5, 34) for s in (1, -1)] + [rr(-212, -205, 60, 104, 15)]
              + [circ(x, s * y, 6) for s in (1, -1) for x, y in ((-262, 292), (-262, 345))] + [circ(-190, 175, 11), circ(-190, -95, 11)],
-             nervios=[(rr(-238, 26, 74, 140, 12), 4), (rr(-222, -205, 84, 128, 24), 6, 5)] + [(ranura([(-252, s * 380), (-252, s * 452)], 20), 4) for s in (1, -1)],
-             huecos_labio=[(*bajos[i], 7) for i in (0, 1, 3, 4)],
-             huecos_abajo=[circ(x, s * y, 6.5) for s in (1, -1) for x, y in bridas] + [circ(-90, s * 454.5, 40) for s in (1, -1)] + [circ(*q, 7) for q in bajos] + [rr(-225, 215, 60, 80, 16), rr(-300, -330, 24, 24), rr(-205, -385, 40, 50, 12), rr(-205, 385, 34, 34)])
+             nervios=[(rr(-238, 26, 74, 140, 12), 4), (rr(-212, -205, 84, 128, 24), 6, 5)] + [(ranura([(-252, s * 380), (-252, s * 452)], 20), 4) for s in (1, -1)],
+             huecos_labio=[(*bajos[i], 8.5) for i in (0, 1, 3, 4)],
+             huecos_abajo=[circ(x, s * y, 6.5) for s in (1, -1) for x, y in bridas] + [circ(-90, s * 454.5, 40) for s in (1, -1)] + [circ(*q, 8.5) for q in bajos] + [rr(-223, 0, 146, 544, 18), rr(-205, -385, 40, 50, 12), rr(-205, 385, 34, 34)]
+             + [rr(-225, s * 455, 60, 60, 14) for s in (1, -1)])      # abierto por debajo: la cremallera va dentro (13R0077)
     for i, (x, y) in enumerate(tope):
         tuerca(f"Tuerca soldada del tope trasero {i + 1}", x, y, 246)
     for i, (x, y) in enumerate(bajos):
         z = float(zb(np.array([x]), np.array([y]))[0])
         gira(f"Tuerca soldada del travesaño n.º 2, {i + 1}", (x, y, z), anillo(6.3, 12, .5, 15), "acero", n=6)
+    # las dos silletas donde la cremallera se atornilla desde abajo, con el hueco de la goma
+    x0, z0 = CREMALLERA
+    for i, (y, a, b) in enumerate(((-120, -289, -133), (190, -304, -128))):
+        arco_ = [(x0 + 33.5 * np.cos(k), z0 + 33.5 * np.sin(k)) for k in np.radians(np.linspace(121, 59, 11))]
+        perfil(f"Silleta de la cremallera {i + 1}", [[(x, y + d, z) for x, z in [(a, z0 + 52), (a, z0 + 28.9), *arco_, (b, z0 + 28.9), (b, z0 + 52)]] for d in (-20, -7, 7, 20)],
+               r=4, suave=False, g=3.2, grupo="chapa", paso=12, agujeros=[(x0 + k, y, z0 + 28.9, 5.6) for k in (-49, 49)])
+        for k in (-49, 49):
+            tuerca(f"Tuerca soldada de la silleta {i + 1}, {'delantera' if k < 0 else 'trasera'}", x0 + k, y, z0 + 30.7, hacia=1, medida="M10")
     for s in (1, -1):
         L = lado(s)
         abraza("Travesaño n.º 2", DEL_B[0], s * DEL_B[1])
@@ -382,7 +396,7 @@ def trasero():
         bx=[2140, 2140, 2139, 2120, 2112, 2108, 2106, 2102, 2098, 2092, 2092, 2094], bz=[158, 158, 157, 147, 139, 134, 134, 134, 138, 152, 186, 214],
         fx=[2142, 2142, 2141, 2131, 2129, 2128, 2127, 2125, 2118, 2106, 2100, 2100], fz=[262, 262, 262, 265, 267, 267, 268, 268, 267, 265, 262, 260],
         tx=[2200, 2200, 2201, 2203, 2205, 2206, 2207, 2207, 2208, 2212, 2216, 2218], tz=[253, 253, 254, 260, 266, 270, 274, 275, 272, 266, 262, 260],
-        rx=[2210, 2210, 2211, 2213, 2215, 2216, 2217, 2217, 2218, 2221, 2222, 2222], rz=[162, 162, 161, 152, 143, 138, 138, 138, 142, 156, 188, 214])
+        rx=[2210, 2210, 2211, 2213, 2215, 2216, 2217, 2217, 2218, 2221, 2222, 2222], rz=[162, 162, 161, 152, 143, 138, 138, 138, 142, 157, 214, 222])      # el extremo posterior sube antes: debajo va el buje del brazo superior
     v = {k: np.r_[a[:0:-1], a].astype(float) for k, a in col.items()}
     y = np.r_[-ys[:0:-1], ys]
     fila = lambda i: {k: a[i] for k, a in v.items()}
@@ -444,7 +458,7 @@ def trasero():
             tuerca(f"Tuerca {nom} {L}", xs[1] + 2.4, s * 278, 58, "x", 1)
         # soporte del brazo superior, colgado detrás del casquillo posterior
         U = lambda b, h: [(2196, b, h + 14), (2196, b, 232), (2252, b, 232), (2252, b, h)]
-        perfil(f"Soporte del brazo superior {L}", [U(s * b, h) for b, h in ((322, 188), (334, 162), (350, 148), (366, 150), (378, 166))], r=8, suave=False, g=3.4, grupo="chapa", paso=14, agujeros=[(2196, s * 352, 180, 6.8), (2252, s * 352, 180, 6.8)])
+        perfil(f"Soporte del brazo superior {L}", [U(s * b, h) for b, h in ((322, 188), (334, 162), (350, 148), (366, 150), (378, 166))], r=8, suave=False, g=3.4, grupo="chapa", paso=14, agujeros=[(2196, s * 352, 180, 8.5), (2252, s * 352, 180, 8.5)])
         for x, d in ((2196, -3.4), (2252, 3.4)):
             gira(f"Arandela del brazo superior {'delantera' if d < 0 else 'posterior'} {L}", (x + d, s * 352, 180), anillo(6.8, 15, -1.6, 1.6), "chapa", "x")
     # caja abierta de debajo, en el centro
