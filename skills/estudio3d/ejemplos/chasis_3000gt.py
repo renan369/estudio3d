@@ -314,6 +314,8 @@ TUNEL_X, TUNEL_BASE, TUNEL_CIMA = [60, 200, 400, 810, 950, 1400], [250, 215, 235
 
 # bolsillos de los costados traseros del túnel (x, y, largo, ancho), medidos en la foto de un coche sin alfombra (unos 20 mm); hondura estimada
 BOLSILLOS = (916, 142, 36, 30), (984, 137, 36, 30), (1053, 139, 36, 34), (1093, 156, 26, 26), (1139, 164, 40, 26), (872, 198, 28, 22), (1204, 158, 14, 24), (1252, 140, 18, 56)
+# lado derecho, medido en otra foto del mismo coche: los cuatro de delante son espejo y los de atrás no
+BOLSILLOS_DER = BOLSILLOS[:2] + ((1046, 139, 36, 34), (1088, 165, 36, 20), (1141, 135, 28, 17), (1174, 160, 42, 18), (872, 198, 28, 22), (1223, 156, 22, 14), (1257, 137, 28, 52))
 COSTILLAS = 330, 420, 510, 600   # nervios de los costados del túnel, en el piso y en su refuerzo
 
 
@@ -343,7 +345,7 @@ def piso():
           nervios=[(circ(x, y, 14), -4, 5) for x in (215, 300, 385, 900, 985, 1260, 1340) for y in (-52, 52)]
           + [(circ(x, y, 14), -4, 5) for x, y in ((560, -60), (560, 0), (560, 60), (605, -30), (605, 30), (650, -60), (650, 0), (650, 60))]
           + [(s, 6) for s in ambos([circ(300, 590, 20), rr(1000, 545, 150, 24), rr(1060, 610, 150, 24)])]
-          + [(s, 4) for s in ambos([rr(x, 212, 20, 32) for x in COSTILLAS])] + [(s, -5) for s in ambos([rr(x, y, a + 4, b + 4, 6) for x, y, a, b in BOLSILLOS])],   # se ven desde abajo en la foto de un coche real
+          + [(s, 4) for s in ambos([rr(x, 212, 20, 32) for x in COSTILLAS])] + [(rr(x, s * y, a + 4, b + 4, 6), -5) for s, q in ((-1, BOLSILLOS), (1, BOLSILLOS_DER)) for x, y, a, b in q],   # se ven desde abajo en la foto de un coche real
           lineas=lin, paso=70)
     tapa = lambda x, y: np.c_[x, y, fondo(x, y) + 5 - 3.8 * np.clip((np.abs(y) - S(x, TUNEL_X, TUNEL_BASE) + 12) / 14, 0, 1)]
     ancho = lambda x: float(S(x, TUNEL_X, TUNEL_BASE)) + 18
@@ -352,7 +354,7 @@ def piso():
           agujeros=[circ(500, 0, 3.3), rr(955, 0, 26, 46, 10)],
           nervios=[(rr(x, 0, 28, 200), 7, 7) for x in (530, 685)] + [(circ(x, y, 13), -3.5, 5) for x in (170, 255, 340, 425, 608, 750) for y in (-62, 62)]
           + [(circ(1290, y, 13), -3.5, 5) for y in (-52, 52)] + [(rr(395, 0, 70, 54, 12), 5)]
-          + [(s, 5) for s in ambos([rr(x, 212, 22, 34) for x in COSTILLAS])] + [(s, -3) for s in ambos([rr(*q, 5) for q in BOLSILLOS])],
+          + [(s, 5) for s in ambos([rr(x, 212, 22, 34) for x in COSTILLAS])] + [(rr(x, s * y, a, b, 5), -3) for s, q in ((-1, BOLSILLOS), (1, BOLSILLOS_DER)) for x, y, a, b in q],
           lineas=[l for k in (1, .75, .5, .25, 0) for l in [[(x, s * float(S(x, TUNEL_X, mezcla(k)))) for x in np.linspace(130, 1335, 20)] for s in (1, -1)]])
     # soporte del freno de mano, sobre el refuerzo (tamaño estimado)
     zc = float(tapa(np.array([1085.]), np.array([0.]))[0, 2]) + 1.4
@@ -687,10 +689,11 @@ def largueros_delanteros():
         refuerzos_del_larguero(lado)
     for nom, y in (("exterior", 588), ("interior", 487)):
         s = 1 if nom == "exterior" else -1
-        panel("Placa del extremo " + nom, [(-1035, 62), (-1010, 48), (-950, 50), (-905, 100), (-868, 118), (-860, 290), (-905, 345), (-905, 378), (-1035, 378)],
-              lambda x, z, y=y, s=s: np.c_[x, y + 0 * x, z], agujeros=[rr(-1010, 74, 24, 24), rr(-972, 88, 34, 14, None, 50), rr(-925, 329, 20, 34), circ(-928, 175, 4), circ(-900, 162, 4)],
+        # contorno de la vista de lado de la lámina 1-13, a escala por el perno (x = -900) y el alto del larguero: el fondo es plano bajo el perno
+        panel("Placa del extremo " + nom, [(-1035, 56), (-1010, 48), (-978, 48), (-962, 57), (-946, 77), (-930, 95), (-912, 101.5), (-873, 101.5), (-853, 110), (-844, 130), (-844, 306), (-852, 315), (-917, 315), (-917, 378), (-1035, 378)],
+              lambda x, z, y=y, s=s: np.c_[x, y + 0 * x, z], agujeros=[rr(-1010, 74, 24, 24), rr(-972, 88, 34, 14, None, 50), rr(-931, 329, 20, 34), circ(-928, 175, 4), circ(-900, 162, 4)],
               nervios=[(rr(-925, 255, 18, 95), -5)] + ([(rr(-1004, z, 36, 62 - 8 * i, 12), 6) for i, z in enumerate((270, 178))] if s > 0 else []), espejo=True, grupo="frente", paso=55)
-    perfil("Placa del extremo, cierre", [[(x, y, z) for x, z in ((-948, 58), (-909, 104), (-873, 121), (-865, 284))] for y in (486, 500, 575, 590)], r=14, espejo=True, grupo="frente", paso=45)
+    perfil("Placa del extremo, cierre", [[(x, y, z) for x, z in ((-958, 68), (-930, 102), (-912, 108.5), (-862, 108.5), (-851, 128), (-851, 270))] for y in (490.5, 503, 572, 584.5)], r=8, agujeros=[(-900, 537.5, 108.5, 11)], espejo=True, grupo="frente", paso=45)
     # caja que lleva el larguero hasta el estribo por delante del salpicadero (pieza 8/11 de las láminas)
     ys = np.array([494, 560, 640, 712.])
     xd = lambda z: x_dash(ys, np.full(4, float(z)))
@@ -1353,10 +1356,10 @@ def soldaduras():
     # cartelas (3-54), caja del faro (3-53), extensión del marco (3-53) y zona trasera del larguero (3-55)
     for pieza, delante in (("Placa del extremo exterior", 5), ("Placa del extremo interior", 6)):
         suelda("frente", pieza, delante, [(-1030, 330), (-1030, 112)], a="tal cual")
-        suelda("frente", pieza, 8, [(-1022, 352), (-945, 352), (-910, 366)], a="tal cual")
+        suelda("frente", pieza, 8, [(-1022, 352), (-945, 352), (-926, 366)], a="tal cual")
     suelda("frente", "Placa del extremo exterior", 3, [(-1022, 372), (-960, 372)], a="tal cual")
-    suelda("frente", "Placa del extremo exterior", 4, [(-867, 276), (-876, 126)], a="tal cual")
-    suelda("frente", "Placa del extremo exterior", 7, [(-912, 106), (-948, 60), (-990, 55), (-1027, 64), (-1027, 100)], a="tal cual")
+    suelda("frente", "Placa del extremo exterior", 4, [(-853, 290), (-853, 136)], a="tal cual")
+    suelda("frente", "Placa del extremo exterior", 7, [(-880, 109), (-912, 109), (-950, 84), (-985, 56), (-1027, 66), (-1027, 100)], a="tal cual")
     for l in ("der.", "izq."):
         suelda("frente", f"Caja del faro {l}", 8, [(-829, 556), (-829, 790)], a="tal cual")
         suelda("frente", f"Caja del faro {l}", 5, [(-1010, 415), (-880, 415)], a="tal cual")
