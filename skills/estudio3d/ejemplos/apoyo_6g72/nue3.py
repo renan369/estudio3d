@@ -48,6 +48,19 @@ elif modo=='banco':
     P=el.piezas(); [sale(n,P[n],16000) for n in ('tornillos_banco',)]; P=x.varilla()[0]; [sale(n,P[n][0],20000) for n in P]
 elif modo=='alt':
     P=el.alternador()[0]; sale('rotor_alternador',P['rotor_alternador'],16000)
+elif modo=='r24':
+    P=el.piezas(); [sale(n_,P[n_],22000) for n_ in('arranque','caja_arranque','bornes_arranque','pinon_arranque','placa_arranque','alternador','cobre_alternador','soporte_alternador','cable_positivo','soportes_motor','gomas_motor','postes_banco','tornillos_banco')]
+elif modo=='r24f':
+    Q=f.piezas(); sale('caja_bomba_aceite',Q['caja_bomba_aceite'][0],24000); [sale(n_,Q[n_][0],24000) for n_ in('tapa_bomba_aceite','filtro_aceite','soporte_filtro','sonda_aceite','tornillos_frente')]
+elif modo=='termo':
+    P=x.agua()[0]; [sale(n_,P[n_][0],t_) for n_,t_ in(('caja_termostato',45000),('termostato',16000),('tapa_termostato',16000))]
+elif modo=='golpe':
+    sale('sensor_golpeteo',el.sensores()[0]['sensor_golpeteo'],8000)
+elif modo=='sellos':
+    import cola_6g72 as co; P={**co.tapa_reten(),**co.volante()}; [sale(n_,P[n_].translate((b.F,0,0)),t_) for n_,t_ in(('tapa_reten',20000),('reten_trasero',6000),('volante',30000),('volante_pulido',9000),('guias_volante',3000))]
+    P,T=r.embrague(); [sale(n_,P[n_][0],16000) for n_ in('prensa_embrague','tapa_embrague')]; sale('tornillos_embrague',x.une(T),12000)
+elif modo=='arr':
+    P=el.piezas('arranque','sensores','servicios'); [sale(n,P[n],16000) for n in('arranque','caja_arranque','bornes_arranque','pinon_arranque','placa_arranque','sensor_leva','sensor_golpeteo','cable_positivo')]; P=el.piezas(); sale('tornillos_banco',P['tornillos_banco'],16000); P=x.agua()[0]; sale('termostato',P['termostato'][0],12000)
 elif modo=='elec':
     P=el.piezas(); [sale(n,P[n],16000) for n in P if n!='panal_radiador']
 

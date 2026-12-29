@@ -20,7 +20,7 @@ from motor_6g72_fundido import cil, hacia_x
 from tren_6g72 import barra, une
 
 NIVEL = -85.7                                          # superficie del aceite: los 4,0 l del cárter; los otros 0,3 van en el filtro (manual)
-RESERVA = (-430, -355, -485, -405, -60, 90)            # caja del depósito de reserva
+RESERVA = (-430, -355, 470, 550, -60, 90)              # caja del depósito de reserva
 
 
 def aceite():
@@ -43,11 +43,11 @@ def reserva():
     """Botella con mirilla en el frente, tapa, pata y manguera de rebose desde el tapón del radiador."""
     x1, x2, y1, y2, z1, z2 = RESERVA
     bot = e.caja(x1, x2, y1, y2, z1, z2, 10) - e.caja(x1 + 3, x2 - 3, y1 + 3, y2 - 3, z1 + 3, z2 - 3, 8)
-    bot -= e.caja(x1 - 5, x1 + 5, -455, -435, z1 + 15, z2 - 20, 1.5)                            # mirilla hacia el frente del motor
+    bot -= e.caja(x1 - 5, x1 + 5, y1 + 30, y1 + 50, z1 + 15, z2 - 20, 1.5)                            # mirilla hacia el frente del motor
     xm, ym = (x1 + x2) / 2, (y1 + y2) / 2
-    bot += cil(20, 14, n=64).translate((xm, ym, z2 - 0.05)) + une([mf.Manifold.cube((1.2, 14, 2)).translate((x1 - 1.1, -434, z)) for z in (z1 + 40, z2 - 40)])
+    bot += cil(20, 14, n=64).translate((xm, ym, z2 - 0.05)) + une([mf.Manifold.cube((1.2, 14, 2)).translate((x1 - 1.1, y1 + 51, z)) for z in (z1 + 40, z2 - 40)])
     bot += e.caja(xm - 20, xm + 20, ym - 15, ym + 15, e.TABLA, z1 + 1, 3)
-    man = e.manguera([(24, -460, 179.5), (34, -470, 196), (-60, -478, 210), (-200, -470, 184), (-330, -470, 180), (xm + 14, ym - 28, 130), (xm + 14, ym - 28, z2 - 10)], 4.5, 16, 8)
+    man = e.manguera([(e.TAPON_R - 20, 510, 173.6), (e.TAPON_R - 44, 510, 174), (-260, 506, 184), (-330, 498, 184), (xm + 14, ym - 28, 150), (xm + 14, ym - 28, z2 - 10)], 4.5, 16, 8)
     man -= e.radiador()[0]["radiador"]
     return bot - man, man, e.caja(x1 + 3.1, x2 - 3.1, y1 + 3.1, y2 - 3.1, z1 + 3.1, z2 - 45, 8)
 
@@ -96,7 +96,7 @@ def circuito():
     """Líneas por donde corre el anticongelante: radiador, manguera de abajo, termostato, tubo del valle, bomba, bloque, culatas y manguera de arriba. Dentro del bloque y de las culatas, aproximado."""
     _, _, y, z1, z2 = e.RADIADOR
     sube, baja = z2 - 22, z1 + 22
-    entra = [(e.BOCA, y, baja)] + e.BAJA[::-1] + [(228, 40, 217), (200, 0, 187), (-112, 0, 187), (-160, -11.9, 186.3), (-215, -11.9, 186.3)]
+    entra = [(e.BOCA_BAJA, y, baja)] + e.BAJA[::-1] + [(228, 40, 217), (200, 0, 187), (-112, 0, 187), (-160, -11.9, 186.3), (-215, -11.9, 186.3)]
     lineas = [entra, e.ALTA + [(e.BOCA, y, sube)]]
     for l in (1, -1):
         t = np.array(b.matriz(l), float)
@@ -105,7 +105,7 @@ def circuito():
         for lado in (52, -52):
             lineas.append([entra[-1]] + pon([(-170, 0, -45), (-150, lado, -45), (150, lado, -45), (150, lado * 0.5, 30), (185, 0, 40)]) + [e.ALTA[0]])
     for x0 in (260, 120, -40, -200):
-        lineas.append([(e.BOCA, y, sube), (x0, y, sube), (x0, y, baja), (e.BOCA, y, baja)])
+        lineas.append([(e.BOCA, y, sube), (x0, y, sube), (x0, y, baja), (e.BOCA_BAJA, y, baja)])
     return [[tuple(float(round(c, 1)) for c in p) for p in li] for li in lineas]
 
 

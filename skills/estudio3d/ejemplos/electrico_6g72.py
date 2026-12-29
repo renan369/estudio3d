@@ -30,8 +30,8 @@ PLACA = [(-183.2, 7.2), (-180.1, 22.2), (-168.2, 33.7), (-163.6, 48.8), (-153.8,
 CAMPANA = [(-173.3, 8.1), (-141.3, 124.1), (-45.2, 202.1), (44.8, 202), (140.8, 124), (172.8, 8), (86.1, -125.8)]
 FASE_PINON = 15.75                                  # el diente entra en el hueco de la corona, medido contra su malla
 VIAJE_PINON = 11.0
-APOYOS_M = [(1, -34, [(-48, 22, 122), (-20, 37, 120)]), (-1, 92, [(80, 20, 125), (100, 40, 121.2)]), (-1, -17, [(-50, 20, 124), (16, 20, 125)])]
-VENT = (50.0, -392.0, -60.0)                         # centro del ventilador
+APOYOS_M = [(1, -34, [(-48, 22, 122), (-20, 37, 120)]), (-1, 92, [(80, 20, 125), (100, 40, 121.2)])]
+VENT = (50.0, 442.0, -60.0)                          # centro del ventilador
 
 
 def caja(x1, x2, y1, y2, z1, z2, r=4.0):
@@ -181,7 +181,6 @@ def soporte_delantero():
     m = placa + cara + nervio + barra(9, -250.6, -187.05, 186, 60)
     m -= une([barra(r, -320, -180, *p, 40) for p, r in (((171, 162), 5.05), ((158, 121), 5.05), (LOCA[:2], 5.05), ((190, 86), 10.05))]) + une([cil(6, 40, n=48).translate((x, y, 170)) + cil(10.8, 10, n=48).translate((x, y, 176.98)) for x, y in pies])
     esparragos = une([cil(5.95, 70, n=48).translate((x, y, 187)) + mf.Manifold.extrude(mf.CrossSection.circle(10.4, 6), 9).translate((x, y, 177.9)) for x, y in pies])
-    esparragos += mf.Manifold.extrude(mf.CrossSection.circle(10.4, 6), 11).translate((-284, 194, 250))      # la tuerca que quedó puesta en la foto
     t = [barra(4.95, -c, -250.6, *p, 40) + en_x(disco(*p, 9.8, 6), -c, -269.05) for p, c in (((171, 162), 277), ((158, 121), 271.2))]      # el de abajo, de cabeza baja: queda detrás del rodillo
     return {"soporte_delantero": m, "esparragos_soporte": esparragos}, t
 
@@ -364,11 +363,13 @@ def aire():
 
 # ---------- agua ----------
 
-RADIADOR = (-309, 409, -460, -295, 170)                 # x1, x2, y, z1, z2: panal de 718 x 375 x 25,4, de catálogo (Spectra CU1298)
-BOCA = 280                                              # x de las dos bocas
+# Va delante, del lado del alternador y del múltiple de escape delantero (foto del vano motor); la boca de arriba, en el extremo de la caja de cambios,
+# y la de abajo, el tapón y la reserva, en el de las poleas (lámina de mangueras del despiece)
+RADIADOR = (-309, 409, 510, -295, 170)                  # x1, x2, y, z1, z2: panal de 718 x 375 x 25,4, de catálogo (Spectra CU1298)
+BOCA, BOCA_BAJA, TAPON_R = 280, -250, -170              # x de las dos bocas y del cuello del tapón
 # recorrido de las dos mangueras, del motor al radiador
-ALTA = [(235.4, 64, 314.6), (236, 86, 318), (252, 94, 319), (274, 104, 314), (300, 100, 302), (318, 80, 294), (326, 0, 290), (328, -120, 270), (322, -260, 200), (300, -350, 165), (280, -390, 148), (280, -430, 148)]
-BAJA = [(277, 66, 217.7), (277, 94, 213), (278, 112, 209), (294, 146, 192), (330, 146, 170), (346, 100, 150), (346, 0, 130), (340, -110, 110), (318, -200, 70), (300, -250, 0), (290, -290, -150), (286, -340, -260), (280, -390, -273), (280, -430, -273)]
+ALTA = [(235.4, 64, 314.6), (236, 86, 318), (241, 108, 318), (258, 140, 309), (284, 190, 284), (302, 260, 246), (304, 330, 205), (292, 400, 162), (281, 440, 149), (280, 482, 148)]
+BAJA = [(277, 66, 217.7), (277, 94, 213), (278, 116, 208), (288, 150, 190), (314, 200, 130), (324, 250, 40), (318, 306, -60), (290, 352, -150), (230, 372, -215), (120, 375, -243), (-60, 376, -256), (-190, 378, -264), (-238, 396, -271), (-250, 432, -273), (-250, 482, -273)]
 
 
 def agua_radiador(holgura=0.1):
@@ -376,7 +377,7 @@ def agua_radiador(holgura=0.1):
     x1, x2, y, z1, z2 = RADIADOR
     h = 3 + holgura
     m = une([caja(x1 - 10 + h, x2 + 10 - h, y - 26 + h, y + 26 - h, a + h, c - h, 7) for a, c in ((z1, z1 + 45), (z2 - 45, z2))])
-    return m + une([cil(14 - holgura, 60 - holgura, n=48).rotate((-90, 0, 0)).translate((BOCA, y, z)) for z in (z1 + 22, z2 - 22)])
+    return m + une([cil(14 - holgura, 60 - holgura, n=48).rotate((90, 0, 0)).translate((xb, y, z)) for xb, z in ((BOCA_BAJA, z1 + 22), (BOCA, z2 - 22))])
 
 
 def radiador():
@@ -385,63 +386,70 @@ def radiador():
     dep = tan(z1, z1 + 45) + tan(z2 - 45, z2) + caja(x1 - 12, x1 - 0.05, y - 20, y + 20, z1 + 10, z2 - 10, 3) + caja(x2 + 0.05, x2 + 12, y - 20, y + 20, z1 + 10, z2 - 10, 3)
     tubos = une([caja(x, x + 3, y - 12.7, y + 12.7, z1 + 45.05, z2 - 45.05, 1.4) for x in range(x1 + 8, x2, 40)])
     aletas = une([mf.Manifold.cube((x2 - x1 - 1, 24.4, 1)).translate((x1 + 0.5, y - 12.2, z)) for z in np.arange(z1 + 50, z2 - 47, 16)])
-    boca = lambda z: cil(17.5, 40, n=64).rotate((-90, 0, 0)).translate((BOCA, y + 20, z))
-    dep += boca(z2 - 22) + boca(z1 + 22) + cil(24, 14, n=48).translate((0, y, z2)) + caja(x1 + 20, x1 + 60, y - 20, y + 20, TABLA, z1 + 1, 4) + caja(x2 - 60, x2 - 20, y - 20, y + 20, TABLA, z1 + 1, 4)
+    boca = lambda x, z: cil(17.5, 40, n=64).rotate((90, 0, 0)).translate((x, y - 20, z))
+    dep += boca(BOCA, z2 - 22) + boca(BOCA_BAJA, z1 + 22) + caja(x1 + 20, x1 + 60, y - 20, y + 20, TABLA, z1 + 1, 4) + caja(x2 - 60, x2 - 20, y - 20, y + 20, TABLA, z1 + 1, 4)
+    # cuello y tapón de presión con sus dos orejas, y la espiga del rebose
+    dep += cil(20, 9, n=64).translate((TAPON_R, y, z2 - 1)) + cil(24, 7, n=72).translate((TAPON_R, y, z2 + 7.9)) + une([cil(8, 6, n=32).translate((TAPON_R + s * 23, y, z2 + 8.4)) for s in (-1, 1)]) + barra(3.2, TAPON_R - 32, TAPON_R - 15, y, z2 + 3.6, 24)
     dep -= agua_radiador(0)
-    alta, baja = ALTA, BAJA
     mangas = {}
-    for n, p, ri in (("alta", alta, 17.6), ("baja", baja, 19.6)):
+    for n, p, ri in (("alta", ALTA, 17.6), ("baja", BAJA, 19.6)):
         r = ri + 3.6
         mangas[n] = manguera(p, r, 28, 9) - manguera(p, ri, 28, 9)
     mangas["alta"] -= manguera([(232, 0, 302), (236, 90, 319.8)], 18.5, 32) + dep + agua_radiador(0)
     mangas["baja"] -= manguera([(277, 52, 220), (277, 94, 213)], 20.1, 32) + manguera([(277, 85.5, 214.5), (277, 89.5, 213.8)], 21.4, 32) + dep + agua_radiador(0)
     xv, zv = VENT[0], VENT[2]
-    fr = lambda m: m.rotate((-90, 0, 0)).translate((xv, y, zv))
-    marco = caja(x1, x2, y + 27, y + 31, z1 + 2, z2 - 2, 6) + fr((cil(178, 45, n=128) - cil(172, 60, n=128).translate((0, 0, -1))).translate((0, 0, 30))) - fr(cil(172, 80, n=128))
+    fr = lambda m: m.rotate((90, 0, 0)).translate((xv, y, zv))              # el eje z de la pieza mira al motor
+    marco = caja(x1, x2, y - 31, y - 27, z1 + 2, z2 - 2, 6) + fr((cil(178, 45, n=128) - cil(172, 60, n=128).translate((0, 0, -1))).translate((0, 0, 30))) - fr(cil(172, 80, n=128))
     marco += une([fr(mf.Manifold.cube((355, 12, 5), True).rotate((0, 0, a)).translate((0, 0, 73))) for a in (30, 150, 270)]) + fr(cil(38, 30, n=64).translate((0, 0, 70.5)))
-    aspas = [mf.Manifold.extrude(mf.CrossSection.batch_hull([mf.CrossSection.circle(16, 32).translate((44, 0)), mf.CrossSection.circle(34, 48).translate((130, 0))]), 2.4).rotate((24, 0, 0)) for _ in range(1)][0]
+    aspas = mf.Manifold.extrude(mf.CrossSection.batch_hull([mf.CrossSection.circle(16, 32).translate((44, 0)), mf.CrossSection.circle(34, 48).translate((130, 0))]), 2.4).rotate((24, 0, 0))      # chupa por el panal y sopla hacia el motor
     vent = cil(42, 24, n=64).translate((0, 0, -12)) + une([aspas.rotate((0, 0, a)) for a in range(0, 360, 60)])
     vent = fr((vent ^ cil(167, 60, n=96).translate((0, 0, -30))).translate((0, 0, 53)))
-    return {"radiador": dep, "panal_radiador": tubos + aletas, "manguera_alta": mangas["alta"], "manguera_baja": mangas["baja"], "marco_ventilador": marco - dep - une([manguera(q_, r_, 28, 9) for q_, r_ in ((alta, 22), (baja, 24))]), "ventilador": vent}, []
+    return {"radiador": dep, "panal_radiador": tubos + aletas, "manguera_alta": mangas["alta"], "manguera_baja": mangas["baja"], "marco_ventilador": marco - dep - une([manguera(q_, r_, 28, 9) for q_, r_ in ((ALTA, 22), (BAJA, 24))]), "ventilador": vent}, []
 
 
 # ---------- gasolina, corriente y mando ----------
 
+LLAVE = (-245, -470)                                    # eje de la llave en su tablero
+
+
 def servicios():
     p = {}
-    x, y = 380, 330                                                            # depósito
+    # lo del coche que no es del motor queda detrás, del lado del salpicadero: la batería, junto a la caja de cambios (foto del vano motor)
+    x, y = 380, -510                                                           # depósito
     t = caja(x, x + 220, y, y + 180, TABLA, -170, 18)
-    p["deposito"] = t - caja(x + 4, x + 216, y + 4, y + 176, TABLA + 4, -174, 14) - cil(40, 40, n=64).translate((x + 150, y + 90, -190)) + cil(22, 14, n=48).translate((x + 45, y + 45, -170))
+    p["deposito"] = t - caja(x + 4, x + 216, y + 4, y + 176, TABLA + 4, -174, 14) - cil(40, 40, n=64).translate((x + 150, y + 90, -190)) + cil(22, 14, n=48).translate((x + 45, y + 135, -170))
     p["bomba_gasolina"] = cil(46, 6, n=72).translate((x + 150, y + 90, -169.95)) + cil(19, 118, n=48).translate((x + 150, y + 90, -288)) + cil(30, 14, n=48).translate((x + 150, y + 90, -302)) + cil(5, 22, n=32).translate((x + 132, y + 90, -164)) + cil(5, 22, n=32).translate((x + 168, y + 90, -164))
-    bx, by, bz = -420, 385, -118                                              # batería
+    bx, by, bz = 60, -555, -118                                              # batería
     p["bateria"] = caja(bx, bx + 230, by, by + 165, TABLA, bz - 12, 6) + caja(bx + 3, bx + 227, by + 3, by + 162, bz - 12.02, bz, 6) + une([cil(9, 3, n=32).translate((bx + 25 + 36 * i, by + 82, bz)) for i in range(6)])
-    mas, menos = (bx + 28, by + 28, bz), (bx + 202, by + 28, bz)
+    mas, menos = (bx + 202, by + 137, bz), (bx + 28, by + 137, bz)
     p["bornes_bateria"] = une([cil(9, 16, 8, 40).translate(a) + cil(14, 11, n=40).translate((a[0], a[1], a[2] + 3)) for a in (mas, menos)])
     sol = (ARR[0] + 60.5, ARR[1] + 24.7)
-    rojo = manguera([(mas[0], mas[1] - 6, bz + 9), (mas[0], by - 30, bz + 8), (mas[0] + 10, by - 45, -200), (-370, 320, -280), (-220, 270, -280), (-40, 232, -276), (22, 228, -250), (34, 226, -130), (42, sol[0] + 14, sol[1] - 12), (54, sol[0], sol[1]), (70, sol[0], sol[1])], 7, 20, 8)
-    rojo += manguera([(mas[0] - 8, mas[1] - 6, bz + 9), (-400, 375, 20), (-300, 425, 90), (-160, 420, 140), (-121, ALT[0] + 66, ALT[1] + 10), (-121, ALT[0] + 46, ALT[1] + 18.7), (-139, ALT[0] + 46, ALT[1] + 18.7)], 4.5, 16, 8)
+    rojo = manguera([(mas[0], mas[1] + 6, bz + 9), (mas[0], by + 192, bz + 8), (mas[0] - 20, by + 206, -200), (222, -330, -290), (124, -290, -303), (124, 0, -303), (110, 170, -303), (96, 236, -270), (92, 238, -170), (56, 230, -120), (42, sol[0] + 14, sol[1] - 12), (54, sol[0], sol[1]), (70, sol[0], sol[1])], 7, 20, 8)
+    rojo += manguera([(124, 140, -303), (104, 250, -303), (30, 322, -302), (-60, 332, -298), (-106, 344, -200), (-116, 352, 0), (-121, ALT[0] + 62, 110), (-121, ALT[0] + 66, ALT[1] + 8), (-121, ALT[0] + 46, ALT[1] + 18.7), (-139, ALT[0] + 46, ALT[1] + 18.7)], 4.5, 16, 8)
     p["cable_positivo"] = rojo - p["bornes_bateria"] - une([m for n, m in arranque()[0].items() if n in ("arranque", "caja_arranque", "bornes_arranque")]) - barra(3.05, -160, -127, ALT[0] + 46, ALT[1] + 18.7, 32) - barra(9.6, -160, -141.4, ALT[0] + 46, ALT[1] + 18.7)
-    p["cable_negativo"] = manguera([(menos[0], menos[1] - 6, bz + 9), (menos[0] + 4, by - 28, bz + 8), (-190, 320, -200), (-110, 270, -130), (-74, 212, -60), (-68, 184, 4), (-48, 153, 22)], 7, 20, 8) - p["bornes_bateria"]
+    p["cable_negativo"] = manguera([(menos[0], menos[1] + 6, bz + 9), (menos[0], by + 192, bz + 8), (menos[0], by + 206, -180), (110, -318, -120), (180, -300, -40), (214, -250, -5), (222, -200, 6), (214, -186, 8.1)], 7, 20, 8) - p["bornes_bateria"]      # masa: al tornillo de la campana, como va a la caja en el coche
     # computadora y tablero con la llave
     e = caja(-90, 90, 400, 540, TABLA + 8, TABLA + 46, 6) + une([mf.Manifold.cube((150, 3, 6)).translate((-75, 420 + 14 * i, TABLA + 45.9)) for i in range(7)]) + caja(-100, 100, 410, 440, TABLA, TABLA + 8.05, 3) + caja(-100, 100, 500, 530, TABLA, TABLA + 8.05, 3)
+    e = e.rotate((0, 0, 180)).translate((-60, 0, 0))
     p["computadora"] = e
-    p["conector_computadora"] = caja(-60, 60, 382, 399.95, TABLA + 14, TABLA + 40, 3)
-    p["tablero"] = caja(130, 270, 420, 520, TABLA, -230, 6) - cil(14.2, 40, n=64).translate((200, 470, -250))
-    p["bombin"] = cil(14, 20, n=64).translate((200, 470, -249)) - cil(5, 30, n=32).translate((200, 470, -240))
+    p["conector_computadora"] = caja(-120, 0, -399.95, -382, TABLA + 14, TABLA + 40, 3)
+    p["tablero"] = caja(LLAVE[0] - 70, LLAVE[0] + 70, LLAVE[1] - 50, LLAVE[1] + 50, TABLA, -230, 6) - cil(14.2, 40, n=64).translate((*LLAVE, -250))
+    p["bombin"] = cil(14, 20, n=64).translate((*LLAVE, -249)) - cil(5, 30, n=32).translate((*LLAVE, -240))
     p["llave"] = cil(4.8, 14, n=32).translate((0, 0, -9)) + mf.Manifold.cube((22, 3, 20), True).translate((0, 0, 14)) + cil(17, 3, n=48).rotate((90, 0, 0)).translate((0, 1.5, 34)) - cil(5, 9, n=32).rotate((90, 0, 0)).translate((0, 4, 42))
-    p["llave"] = p["llave"].translate((200, 470, 0 - 230))
+    p["llave"] = p["llave"].translate((*LLAVE, -230))
     # mazo de cables: de la computadora a cada sensor
     ramal = lambda *a: manguera(a, 3.2, 10, 9)
-    com = [(0, 384, TABLA + 28), (0, 360, TABLA + 30)]
+    com = [(-60, -384, TABLA + 28), (-60, -360, TABLA + 30)]
+    tronco = [*com, (120, -340, -298), (290, -322, -298), (338, -318, -220), (345, -312, -110), (340, -236, 40), (326, -240, 150), (320, -140, 205), (318, 20, 226), (328, 130, 212), (318, 214, 208), (290, 226, 214)]      # sube por el lado de la caja de cambios
     lev = np.array([-212, LEVA_S[0] + 66 * math.cos(math.radians(160)), LEVA_S[1] + 66 * math.sin(math.radians(160))])
     p["mazo"] = une([
         ramal((60, 28, 234), (-60, 28, 236), (-140, 24, 250), (-195, 8, 254), (-256, 8, 250), (-268, 32, 228), (-264, 60, 196), (-262, 64, 160)),      # sensor del cigüeñal, por el valle
-        ramal(*com, (-60, 320, -298), (-330, 60, -298), (-330, -200, -280), (-310, -330, 0), (-260, -340, 260), tuple(lev - (3, 0, 0))),
-        ramal(*com, (60, 350, -250), (180, 370, -120), (256, 350, 120), (268, 330, 190), (262, 300, 200), (227, 272, 194), (227, 268, 196)),
-        ramal(*com, (40, 356, -200), (4, 380, -80), (4, 372, 0), (4, 354, -2)),
-        ramal(*com, (30, 300, -298), (30, 0, -298), (40, -260, -290), (2, -340, -120), (2, -320, -35), (2, -304, -35)),
-        ramal(*com, (110, 360, -290), (290, 300, -298), (350, 120, -294), (372, 0, -286), (396, -90, -270), (420, -170, 100), (420, -180, 431), (410, -224, 451.5)),
-        ramal(*com, (70, 356, -250), (200, 372, -100), (262, 345, 160), (262, 215, 215), (250, 150, 235), (244, 100, 262), (228, 70, 285), (204, 48, 285), (194, 44, 250), (170, 28, 234), (60, 28, 234), (26, 0, 238)),
+        ramal(*com, (-120, -372, -288), (-270, -380, -260), (-312, -374, -160), (-310, -350, 0), (-260, -340, 260), tuple(lev - (3, 0, 0))),
+        ramal(*tronco, (264, 262, 206), (250, 286, 198), (227, 276, 194), (227, 268, 196)),
+        ramal(*com, (10, -300, -287), (30, -200, -304), (0, 0, -304), (0, 250, -304), (10, 330, -280), (8, 338, -200), (4, 366, -80), (4, 370, 0), (4, 354, -2)),
+        ramal(*com, (-6, -346, -230), (2, -336, -120), (2, -320, -35), (2, -304, -35)),
+        ramal(*tronco[:4], (390, -322, -290), (424, -308, -220), (426, -300, -100), (424, -200, 100), (420, -180, 431), (410, -224, 451.5)),
+        ramal(*tronco, (262, 215, 215), (250, 150, 235), (244, 100, 262), (228, 70, 285), (204, 48, 285), (194, 44, 250), (170, 28, 234), (60, 28, 234), (26, 0, 238)),
         ramal((252.4, 84, 352.5), (272, 90, 352), (292, 116, 346), (300, 152, 300), (284, 192, 238), (262, 215, 215)),      # enchufe de los inyectores
         ramal((237, -199.5, 397.5), (248, -196, 400), (262, -160, 406), (276, -90, 402), (286, 20, 386), (292, 90, 360), (292, 116, 346)),      # sensor de la mariposa
         ramal((279, -264, 300.5), (279, -264, 285), (281, -246, 275), (283, -214, 270), (284, -182, 300), (284, -174, 360), (278, -140, 398), (276, -90, 402))])      # motor de ralentí
@@ -452,20 +460,20 @@ def servicios():
 
 # ---------- líneas de gasolina ----------
 
-FILTRO = (330.0, 380.0)
+FILTRO = (330.0, -380.0)
 
 
 def recorridos_gasolina():
     """Línea central de cada tramo, del depósito al riel y del regulador al depósito. Las piezas son las de 13F-8; el recorrido es del banco."""
     x, y = FILTRO
     xr, yr = REGULADOR
-    c = {"bomba": [(512, 420, -157), (512, 420, -118), (500, 418, -92), (474, 414, -86), (452, 411, -86)],
-         "ida": [(462, 412, -86), (420, 405, -86), (392, 398, -100), (376, 392, -140), (364, 386, -168), (x + 11, y, -171.45)],
-         "salida": [(x, y - 11, -62.65), (x, y - 34, -62.65), (x + 4, 334, -48), (x + 8, 326, -20)],
-         "alta": [(x + 6, 329, -32), (x + 12, 324, 20), (345, 318, 150), (345, 160, 280), (312, 78, 356), (285, 58, 390), (258, 54, 399), (230, 55, 392), (206, 57, 378), (182, 56.4, 369.5)],
-         "vuelta": [(xr + 6.5, yr - 11.3, 338), (xr + 13, yr - 22.5, 338), (214, -78, 342), (238, -84, 352), (270, -80, 356), (330, 0, 352), (366, 190, 300), (372, 330, 100), (372, 340, 20), (372, 343, -6)],
-         "retorno": [(372, 342, 6), (372, 346, -40), (384, 362, -78), (420, 378, -86), (462, 388, -86)],
-         "al_deposito": [(452, 386, -86), (500, 396, -80), (530, 410, -84), (546, 418, -104), (548, 420, -157)]}
+    c = {"bomba": [(512, -420, -157), (512, -420, -118), (500, -418, -92), (474, -414, -86), (452, -411, -86)],
+         "ida": [(462, -412, -86), (420, -405, -86), (392, -398, -100), (376, -392, -140), (364, -386, -168), (x + 11, y, -171.45)],
+         "salida": [(x, y + 11, -62.65), (x, y + 34, -62.65), (x + 4, -334, -48), (x + 8, -326, -20)],
+         "alta": [(x + 6, -329, -32), (x + 12, -324, 20), (358, -300, 120), (356, -160, 212), (338, 0, 280), (316, 72, 352), (285, 58, 390), (258, 54, 399), (230, 55, 392), (206, 57, 378), (182, 56.4, 369.5)],
+         "vuelta": [(xr + 6.5, yr - 11.3, 338), (xr + 13, yr - 22.5, 338), (214, -78, 342), (238, -84, 352), (270, -80, 356), (326, -50, 340), (366, -80, 270), (382, -210, 190), (376, -326, 90), (372, -340, 20), (372, -343, -6)],
+         "retorno": [(372, -342, 6), (372, -346, -40), (384, -362, -78), (420, -378, -86), (462, -388, -86)],
+         "al_deposito": [(452, -386, -86), (500, -396, -80), (530, -410, -84), (546, -418, -104), (548, -420, -157)]}
     c["vacio"] = [(xr, yr, 401), (xr, yr, 412), (190, -52, 427), (190, -90, 428), (190, -130, 416), (190, -165, 392), (190, -190, 373), (180, -198, 370), (166, -198, 370)]
     return c
 
@@ -483,7 +491,8 @@ def gasolina():
     f = f.translate((x, y, 0))
     ojal = une([cil(12, 14, n=48).translate((x, y, z)) - cil(6.05, 30, n=40).translate((x, y, z - 8)) for z in (-69.65, -178.45)])
     cincha = cil(33.6, 16, n=96).translate((0, 0, -121)) - cil(31.05, 40, n=96).translate((0, 0, -140)) + caja(-12, 12, 33, 37, TABLA, -101, 1.5) + caja(-22, 22, 33, 62, TABLA, TABLA + 4, 4)
-    cincha -= cil(4.2, 20, n=32).translate((0, 50, TABLA - 5))
+    cincha = cincha.mirror((0, 1, 0))
+    cincha -= cil(4.2, 20, n=32).translate((0, -50, TABLA - 5))
     # tubos rígidos: ojales, tuercas abocardadas y el reborde que sujeta cada manguera
     rigido = ojal + manguera(c["ida"], 4, 20) + manguera(c["salida"], 4, 20) + manguera(c["retorno"], 4, 20)
     def en(n, i, k, m):
@@ -501,7 +510,7 @@ def gasolina():
     abraza = en("alta", 0, 0.12, casquillo()) + en("alta", 7, 0.2, casquillo())
     abraza += en("bomba", 0, 0.45, aprieta(6.5)) + en("bomba", 3, 0.5, aprieta(6.5)) + en("vuelta", 1, 0.45, aprieta(6.5).rotate((0, 0, 180))) + en("vuelta", 8, 0.4, aprieta(6.5)) + en("al_deposito", 0, 0.18, aprieta(6.5)) + en("al_deposito", 3, 0.6, aprieta(6.5))
     tubo_riel = manguera([(ENTRADA[0][0] + 2, *ENTRADA[0][1:])] + ENTRADA[1:], 5.05, 24)
-    boquillas = cil(5.05, 40, n=40).translate((512, 420, -180)) + cil(5.05, 40, n=40).translate((548, 420, -180))
+    boquillas = cil(5.05, 40, n=40).translate((512, -420, -180)) + cil(5.05, 40, n=40).translate((548, -420, -180))
     xr, yr = REGULADOR
     pico = manguera([(xr, yr, 338), (xr + 13, yr - 22.6, 338)], 4.05, 24) + mf.Manifold.sphere(4.65, 24).translate((xr + 11.5, yr - 19.9, 338))
     vacio = manguera(c["vacio"][1:-1], 4.4, 20) - cil(3.15, 17, n=32).translate((xr, yr, 399)) - barra(3.05, 150, 180, *TOMA_VACIO, 32)
@@ -517,8 +526,8 @@ def flujo_gasolina():
     x, y = FILTRO
     y0, z = RIEL
     xs = {l: [en_motor(l, l * k, 0, 0)[0] for k in CILINDROS] for l in (1, -1)}
-    ida = [(530, 420, -290)] + c["bomba"] + c["ida"][6:] + [(x, y, -171), (x, y, -63)] + c["salida"] + c["alta"][3:-1] + ENTRADA[::-1]
-    ida += [(-163, y0, z), (-188, 38, 361), (-197, 8, 350), (-192, -26, 361), (-166, -y0, z), (REGULADOR[0], REGULADOR[1], z), (*REGULADOR, 338)] + c["vuelta"] + c["retorno"][3:] + c["al_deposito"][4:] + [(548, 420, -290)]
+    ida = [(530, -420, -290)] + c["bomba"] + c["ida"][6:] + [(x, y, -171), (x, y, -63)] + c["salida"] + c["alta"][3:-1] + ENTRADA[::-1]
+    ida += [(-163, y0, z), (-188, 38, 361), (-197, 8, 350), (-192, -26, 361), (-166, -y0, z), (REGULADOR[0], REGULADOR[1], z), (*REGULADOR, 338)] + c["vuelta"] + c["retorno"][3:] + c["al_deposito"][4:] + [(548, -420, -290)]
     lineas = [ida]
     for l in (1, -1):
         for k in xs[l]:
@@ -530,24 +539,9 @@ def flujo_gasolina():
 # ---------- banco ----------
 
 def banco():
-    t, gomas, brazos, postes = [], [], [], []
-    for l, xc, tornillos in APOYOS_M:
-        yc = l * (172 if xc < 0 else 166)                                      # el escape pasa cerca
-        cara = [caja(x - 13, x + 13, *sorted((l * (h - 0.9), l * 134)), z - 13, z + 13, 6) for x, z, h in tornillos]
-        xs = [a[0] for a in tornillos]
-        placa = caja(min(xs) - 13, max(xs) + 13, *sorted((l * 127.1, l * 134)), -34, max(a[1] for a in tornillos) + 13, 4)
-        mensula = mf.Manifold.batch_hull([caja(xc - 24, xc + 24, *sorted((l * 128, l * 134)), -34, -26, 3), cil(28, 8, n=72).translate((xc, yc, -42))])
-        nervio = mf.Manifold.batch_hull([caja(xc - 4, xc + 4, *sorted((l * 130, l * 134)), -30, 12, 1), caja(xc - 4, xc + 4, *sorted((l * 134, l * 158)), -36, -33, 1)])
-        ag = une([cil(5.3, 60, n=40).rotate((-90 * l, 0, 0)).translate((x, l * 100, z)) for x, z, _ in tornillos]) + cil(6.3, 80, n=40).translate((xc, yc, -80)) + cil(13, 30, n=48).translate((xc, yc, -33.95))
-        brazos.append((une(cara) + placa + mensula + nervio - ag) - caja(121.5, 140, 100, 160, -40, 60, 1))  # deja pasar la guía de la varilla
-        gomas.append(torneado([(6.2, -84), (26, -84), (30, -78), (30, -72), (24, -63), (30, -54), (30, -48), (26, -42.05), (6.2, -42.05)]).translate((xc, yc, 0)))
-        poste = caja(xc - 22, xc + 22, yc - 22, yc + 22, TABLA, -90, 5) - caja(xc - 19, xc + 19, yc - 19, yc + 19, TABLA - 1, -89, 3)
-        poste += caja(xc - 34, xc + 34, yc - 30, yc + 30, -90, -84.05, 6) + caja(xc - 45, xc + 45, yc - 45, yc + 45, TABLA, TABLA + 6, 8)
-        postes.append(poste - cil(6.3, 40, n=40).translate((xc, yc, -110)) - caja(xc - 17, xc + 17, *sorted((yc + l * 12, yc + l * 60)), -160, -108, 3))
-        t += [tornillo_lateral(l, x, z, h - 0.95, 134.05 - h + 0.95) for x, z, h in tornillos]
-        perno = cil(6, 76, n=40).translate((xc, yc, -106)) + mf.Manifold.extrude(mf.CrossSection.circle(10.9, 6), 8).translate((xc, yc, -98.1)) + mf.Manifold.extrude(mf.CrossSection.circle(10.9, 6), 9).translate((xc, yc, -33.9))
-        t.append(perno)
-    return {"soportes_motor": une(brazos), "gomas_motor": une(gomas), "postes_banco": une(postes), "tablero_banco": caja(-450, 660, -510, 570, TABLA - 18, TABLA, 20)}, t
+    from soportes_6g72 import soportes      # aquí dentro: ese archivo usa las piezas básicas de este
+    p, t = soportes()
+    return {**p, "tablero_banco": caja(-450, 660, -575, 590, TABLA - 18, TABLA, 20)}, t
 
 
 def lineas():
