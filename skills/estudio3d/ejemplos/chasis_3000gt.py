@@ -108,6 +108,19 @@ def _ancho(p):
     return (vuelta - np.sqrt(max(vuelta ** 2 - 16 * area, 0))) / 4
 
 
+def ranura(puntos, ancho):
+    """Contorno de una nervadura que sigue una línea, con los extremos redondos. Recibe cuánto encogerse."""
+    def forma(k=0):
+        q, r = _densa(np.array(puntos, float), 25), ancho / 2 - k
+        t = np.gradient(q, axis=0)
+        a = np.arctan2(t[:, 1], t[:, 0])
+        lado = lambda s: q + r * np.c_[np.cos(a + s), np.sin(a + s)]
+        punta = lambda c, g: c + r * np.c_[np.cos(g), np.sin(g)]
+        giro = np.linspace(np.pi / 2, -np.pi / 2, 8)[1:-1]
+        return np.r_[lado(np.pi / 2), punta(q[-1], a[-1] + giro), lado(-np.pi / 2)[::-1], punta(q[0], a[0] + np.pi + giro)]
+    return forma
+
+
 def panel(nombre, contorno, f, agujeros=(), nervios=(), lineas=(), paso=60, g=G, grupo="piso", espejo=False, lado=None):
     """Chapa recortada y embutida. f(u, v) -> puntos (n, 3). Nervio: (forma, altura[, ancho del borde inclinado])."""
     contorno = np.asarray(contorno, float)
@@ -401,20 +414,32 @@ def piso_trasero():
     panel("Travesaño del piso trasero", b, frente, agujeros=[circ(s * y, 150, 16) for s in (1, -1) for y in (300, 640)],
           nervios=[(rr(s * 470, 150, 230, 90, 20), 10, 10) for s in (1, -1)])
     panel("Refuerzo del amarre", rr(642, 150, 78, 62, 10)(), lambda y, z: frente(y, z) + (2.6, 0, 0), agujeros=[circ(640, 150, 10)], nervios=[(rr(642, 173, 50, 9), 3)], espejo=True, grupo="refuerzo", paso=25)
-    # maletero con el hueco de la rueda de repuesto (T125/90D16), corrido al lado derecho: escalón bajo y cúpula al centro, medidos en la sección D de la lámina 3-71
-    cx, cy = 2605, 48
+    # maletero con el hueco de la rueda de repuesto (T125/90D16), corrido al lado derecho: cúpula al centro y canal ovalado alrededor, más largo hacia delante.
+    # Sale de la sección D y la planta de la lámina 3-71 y de la cámara de una foto del maletero vacío: las dos medidas coinciden a unos 15 mm
+    cx, cy = 2605, 65
     CUPULA = [68, 89, 118, 154, 197, 240, 265], [478, 475, 457, 421, 393, 368, 365]
+    largo = lambda x: np.where(x < cx, 388, 345)
+
     def f2(x, y):
-        r = np.hypot(x - cx, y - cy)
-        k = I(r, [278, 296], [0, 1])
-        return np.c_[x, y, z_trasero(x) * k + (1 - k) * I(r, CUPULA[0], CUPULA[1])]
-    aros = [circ(cx, cy, r)() for r in (296, 278, *CUPULA[0][::-1], 45)]
+        r, re = np.hypot(x - cx, y - cy), np.hypot((x - cx) / largo(x), (y - cy) / 320)
+        fuera = z_trasero(x)
+        fuera = fuera + np.clip(438 - fuera, 0, None) * np.clip((380 - np.abs(y)) / 180, 0, 1) * I(x, [2230, 2430], [1, 0])
+        canal = I(r, *CUPULA) + 14 * np.clip((cx - x) / 300, 0, 1) * np.clip((r - 200) / 80, 0, 1)
+        k = I(re, [.875, 1], [0, 1])
+        return np.c_[x, y, fuera * k + (1 - k) * canal]
+    a = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    ovalo = lambda e: (lambda q: q[q[:, 0] < 2935])(np.c_[cx + e * largo(cx + np.cos(a)) * np.cos(a), cy + e * 320 * np.sin(a)])
+    aros = [np.r_[q, q[:1]] for q in [circ(cx, cy, r)() for r in (*CUPULA[0][::-1], 45)]] + [ovalo(e) for e in (1, .97, .9, .875)]
     borde = [(2195, 470)] + [(x, y - 2) for x, y in zip(*YF) if x > 2250]
+    vx, vy = 2515, 325   # ventana de la bomba, girada: solo a la derecha
     panel("Piso del maletero", [(2195, -470)] + [(x, -y) for x, y in borde[1:]] + [(2950, 0)] + [(x, y - 2) for x, y in zip(*YF_DER) if x > 2250][::-1] + [(2195, 470)], f2,
-          agujeros=[circ(cx, cy, 9), circ(2850, -190, 20), rr(2590, 372, 170, 140, 30)] + [circ(2590 + a * 92, 372 + b * 86, 3.5) for a in (1, -1) for b in (1, -1)],   # la ventana, solo a la derecha (lámina 3-71)
-          nervios=[(s, 8, 8) for s in [rr(2330, y, 150, 30) for y in (-390, 420)] + [rr(2490 + 62 * i, -385, 30, 96) for i in range(5)] + [rr(2610, s * 512, 230, 34) for s in (1, -1)]
-                   + [rr(2715 + 52 * i, -632, 86, 24, None, 62) for i in range(4)] + [rr(2800, s * 520, 34, 70) for s in (1, -1)] + [rr(2872, s * 520, 34, 70) for s in (1, -1)] + [rr(2890, 640, 80, 30)]],
-          lineas=[np.r_[a, a[:1]] for a in aros], paso=70)
+          agujeros=[circ(cx, cy, 9), circ(2674, -153, 21), rr(vx, vy, 165, 140, 26, 11), circ(2350, 75, 5), circ(2665, cy, 5), circ(2889, 79, 8), circ(2925, 662, 14)]
+          + [circ(vx + a, vy + b, 3.5) for a, b in ((-137, 65), (80, 85), (127, -57), (-85, -80))],
+          nervios=[(s, 8, 8) for s in [rr(x, (a + b) / 2, 44, a - b, 12) for x, a, b in ((2720, -268, -450), (2609, -271, -428), (2516, -263, -404), (2425, -245, -374), (2338, -206, -301), (2255, -195, -317))]
+                   + [ranura([(2387, -428), (2516, -480), (2637, -511), (2738, -519)], 32), ranura([(2340, 429), (2482, 477), (2612, 505), (2750, 522)], 32), ranura([(2655, 386), (2800, 330)], 44),
+                      rr(2252, 300, 42, 74, 12), rr(2767, 425, 42, 66, 12), rr(2872, 640, 30, 70, 10)]
+                   + [rr(2715 + 52 * i, -632, 86, 24, None, 62) for i in range(4)] + [rr(2872, s * 520, 34, 70) for s in (1, -1)]] + [(rr(2537, -185, 110, 62, 14), 4)],
+          lineas=aros, paso=70)
     c = np.radians(np.arange(0, 360, 20))
     perfil("Soporte de la rueda de repuesto", [[(cx + r * np.cos(a), cy + r * np.sin(a), z) for a in c] for r, z in ((44, 479.5), (23, 480), (20, 509), (10, 510))], r=.01, cerrada=True, suave=False, grupo="refuerzo", paso=30)
     caja = lambda y, z0, z1, w: [(2080 - w, y, z1), (2090, y, z1), (2096, y, z0), (2184, y, z0), (2190, y, z1), (2200 + w, y, z1)]
@@ -422,16 +447,17 @@ def piso_trasero():
     M = [placa(536, 2076, 2252, 316), placa(520, 2070, 2256), placa(430, 2048, 2268), placa(366, 2046, 2270)] + [caja(y, 309, 429, 10) for y in (322, 200)]
     perfil("Travesaño trasero inferior", [[(x, -y, z) for x, y, z in q] for q in M] + M[::-1], suave=False, grupo="estructura", r=5, paso=50,
            agujeros=[punto(7, s) for s in (1, -1)] + [(2162, 0, 309, 7), (2178, -500, 309, 9), (2182, 496, 309, 9), (2101, 485, 309, 7)], nervios=[])
+    pega = lambda x, y, d=4: (x, y, f2(np.array([x]), np.array([y]))[0, 2] - d)   # sigue por debajo la forma del piso
     # lo sujetan dos estribos de chapa, abiertos por el centro (piezas 9 de la lámina 1-20 y 3 de la 3-73)
     for l, y0, x1, w in (("izq.", -206, 2332, 60), ("der.", 164, 2292, 72)):
         U = redondea([(2206, y0 - w), (2262, y0 - w), (x1, y0 - 24), (x1, y0 + 24), (2262, y0 + w), (2206, y0 + w)], 26, n=5)
         n = desplaza(U, 1) - U
-        perfil(f"Soporte delantero del tanque {l}", [[(x + 16 * a, y + 16 * b, 313), (x, y, 313), (x, y, z_trasero(x) - 6), (x - 13 * a, y - 13 * b, z_trasero(x) - 3)] for (x, y), (a, b) in zip(U, n)], r=5, grupo="refuerzo", paso=30)
+        perfil(f"Soporte delantero del tanque {l}", [[(x + 16 * a, y + 16 * b, 313), (x, y, 313), pega(x, y, 6), pega(x - 13 * a, y - 13 * b, 3)] for (x, y), (a, b) in zip(U, n)], r=5, grupo="refuerzo", paso=30)
     perfil("Travesaño trasero superior", [caja(y, 520, 441, 10) for y in (-366, -300, 0, 300, 366)], suave=False, grupo="estructura",
-           agujeros=[circ(366 + y, 100 + 44, 12) for y in (-250, 0, 250)])
+           agujeros=[circ(366 + s * y, 100 + 44, r) for s in (1, -1) for y, r in ((154, 7.5), (182, 2.8), (108, 2.8))],
+           nervios=[(rr(366 + y, 62, 46, 50, 8), 5) for y in (-150, -50, 50, 150)])
     perfil("Extensión del travesaño superior", [[(x + s * d, y, z + h) for x, s, z in ((2070, -1, 444), (2090, -1, 444), (2096, -1, 523), (2184, 1, 523), (2190, 1, 444), (2210, 1, 444))] for y, d, h in ((318, 2, 0), (350, 4, 1), (369, 16, 10))],
            suave=False, espejo=True, grupo="refuerzo", paso=35)
-    pega = lambda x, y: (x, y, f2(np.array([x]), np.array([y]))[0, 2] - 4)   # sigue por debajo la forma del piso
     perfil("Travesaño de cola", [[pega(2820, y), pega(2834, y), (2842, y, 322), (2898, y, 322), pega(2906, y), pega(2925, y)]
            for y in np.linspace(-440, 440, 45)], suave=False, grupo="estructura", paso=40)
 
@@ -1194,46 +1220,50 @@ def cola():
     canto = lambda y, z, a, b, c, d: np.clip(np.minimum(np.minimum(y - a, b - y), np.minimum(z - c, d - z)) / 7, 0, 1)
     # recesos de dos niveles a cada lado (láminas 1-18 y 4-8)
     hueco = lambda y, z: 9 * canto(np.abs(y), z, 344, 552, 588, 728) + 5 * canto(np.abs(y), z, 236, 351, 588, 728) - 6 * canto(y, z, -44, 44, 612, 692)
-    f = lambda y, z: np.c_[I(z, [262, 404, 414, 530, 565, 748], [2962, 2963, 2969, 2970, 3012, 3014]) + comba(y) - hueco(y, z), y, z]
+    # asientos de cuatro tuercas soldadas; como los agujeros pequeños, medidos con las cámaras de tres fotos (unos 5 mm de error)
+    tuercas = [(s * 97, z) for s in (1, -1) for z in (686, 617)]
+    asiento = lambda y, z: 4 * sum(np.clip((14 - np.hypot(y - a, z - b)) / 4, 0, 1) for a, b in tuercas)
+    f = lambda y, z: np.c_[I(z, [262, 404, 414, 551, 584, 748], [2962, 2963, 2969, 2970, 3012, 3014]) + comba(y) - hueco(y, z) + asiento(y, z), y, z]
     c = [(-612, 378), (-600, 350), (-562, 264), (-520, 258), (-504, 276), (-440, 284), (-424, 262), (424, 262), (440, 284), (504, 276), (520, 258), (562, 264), (600, 350), (612, 378), (604, 520), (584, 700), (560, 744), (-560, 744), (-584, 700), (-604, 520)]
-    panel("Panel de cola exterior", c, f, grupo="exterior", paso=60, agujeros=[circ(s * 512, 340, 28) for s in (1, -1)] + [circ(s * y, 338, 6) for s in (1, -1) for y in (466, 556)] + [circ(219, 496, 15)] + [circ(s * 302, 648, 24) for s in (1, -1)] + [circ(s * (302 + a), 648 + b, 4) for s in (1, -1) for a, b in ((-34, 26), (34, -26))] + [circ(s * 470, 622, 6) for s in (1, -1)] + [rr(0, 650, 46, 40, 8)],
+    panel("Panel de cola exterior", c, f, grupo="exterior", paso=60, agujeros=[circ(s * 512, 340, 28) for s in (1, -1)] + [circ(s * y, 338, 6) for s in (1, -1) for y in (466, 556)] + [circ(219, 496, 15)] + [circ(s * 302, 648, 24) for s in (1, -1)] + [circ(s * y, z, r) for s in (1, -1) for y, z, r in ((329, 671, 4), (274, 619, 4), (493, 630, 6), (372, 655, 5), (97, 686, 4), (97, 617, 4))] + [rr(0, 650, 46, 40, 8)],
           nervios=[(rr(y, 309 + 11 * (i in (0, 1, 6, 7)), 27, 84 + 22 * (i in (0, 1, 6, 7)), 8), 8, 5) for i, y in enumerate((-349, -245, -145, -41, 57, 155, 254, 351))]
-          + [(rr(y, 494, 33, 62), 6) for y in (-502, -190, 369, 447)] + [(rr(y, 510, 84, 30), 6) for y in (-106, 150)] + [(rr(73, 380, 215, 30, 8), -6)] + [(circ(s * 193, 657, 19), 5) for s in (1, -1)] + [(circ(s * 100, 683, 10), 4) for s in (1, -1)],
-          lineas=[[(-a, z), (a, z)] for a, z in ((609, 404), (608, 414), (602, 530), (595, 565))] + [np.array([(s * a, b) for a, b in q]) for s in (1, -1) for e in (0, 7)
+          + [(rr(y, 494, 33, 62), 6) for y in (-502, -190, 369, 447)] + [(rr(y, 510, 84, 30), 6) for y in (-106, 150)] + [(rr(73, 380, 215, 30, 8), -6)] + [(circ(s * 191, 660, 19), 5) for s in (1, -1)],
+          lineas=[np.r_[q, q[:1]] for a, b in tuercas for q in (circ(a, b, 14)(), circ(a, b, 10)())] + [[(-a, z), (a, z)] for a, z in ((609, 404), (608, 414), (601, 551), (595, 584))] + [np.array([(s * a, b) for a, b in q]) for s in (1, -1) for e in (0, 7)
                                                                     for q in ([(e - 44, 612 + e), (44 - e, 612 + e), (44 - e, 692 - e), (e - 44, 692 - e), (e - 44, 612 + e)], [(344 + e, 588 + e), (552 - e, 588 + e), (552 - e, 728 - e), (344 + e, 728 - e), (344 + e, 588 + e)], [(344, 588 + e), (236 + e, 588 + e), (236 + e, 728 - e), (344, 728 - e)])])
     ys = np.linspace(-575, 575, 11)
     perfil("Panel de cola interior", [[(3010 + q, y, 747), (2990 + q, y, 750), (2925 + q, y, 742), (2915 + q, y, 700), (2935 + q, y, 575), (2962 + q, y, 545), (2963 + q, y, 525)] for y in ys for q in [float(comba(y))]],
            r=8, grupo="estructura", paso=70, agujeros=[rr(575 + s * 330, 190, 170, 80, 20) for s in (1, -1)] + [rr(575, 190, 90, 60, 14)])
     q = [float(comba(y)) for y in ys]
     perfil("Soporte de la cerradura del portón", [[(2954, y, 526), (2953, y, 540), (2925, y, 574), (2904, y, 640), (2903, y, 712)] for y in (-62, -40, 40, 62)], r=6, grupo="refuerzo", paso=30, agujeros=[rr(62, 135, 46, 60, 10), circ(20, 160, 5), circ(104, 160, 5)])
-    perfil("Soporte superior de la fascia", [[(3015 + c, y, 584), (3015 + c, y, 570), (3037 + c, y, 566), (3039 + c, y, 557)] for y, c in zip(ys[1:-1] * 1.1, q[1:-1])], r=3, grupo="refuerzo", paso=60, agujeros=[circ(506 + 110 * i, 26, 4) for i in range(-4, 5)])
+    perfil("Soporte superior de la fascia", [[(3016 + c, y, 576), (3016 + c, y, 592), (3038 + c, y, 590), (3040 + c, y, 581)] for y, c in zip(ys * 1.025, q)], r=3, grupo="refuerzo", paso=60, agujeros=[circ(589 + 110 * i, 28, 4) for i in range(-4, 5)])
     # caja del piloto: cierra la aleta contra el panel de cola
     orilla = np.array(PIEZAS.pop("perfil")[1][1:])[:, 1:]
-    # piel de abajo, cuenco y repisa: profundidad calculada con la cámara de una foto de la caja sin piloto (la pared queda unos 80 mm más adentro que la piel); error de unos 20 mm
+    # piel de abajo, cuenco y repisa: profundidad calculada con la cámara de una foto de la caja sin piloto (la pared queda unos 80 mm más adentro que la piel); error de unos 20 mm.
+    # la altura de la repisa y del soporte de la fascia sale de tres fotos de la cola sin pilotos (unos 10 mm de error)
     piel = lambda y: S(y, [560, 600, 640, 671, 725, 772, 812, 839, 862, 886], [2940, 2938, 2950, 2956, 2951, 2932, 2901, 2862, 2822, 2801])
 
     def g(y, z):
         pared = np.minimum(S(y, [560, 600, 615, 640, 680, 711, 747, 796, 860, 890], [2990, 2976, 2930, 2888, 2868, 2860, 2830, 2812, 2803, 2801]), f(y, z)[:, 0] - 2)
-        q = np.clip((594 - z) / 36, 0, .999)
+        q = np.clip((614 - z) / 36, 0, .999)
         pared = pared + 34 * (1 - np.sqrt(1 - q * q)) * np.clip((870 - y) / 60, 0, 1)
         d = np.clip(_dist(np.c_[y, z], orilla) / I(y, [620, 700], [75, 28]), 0, 1)
         arriba = 2801 + (pared - 2801) * np.sqrt(d * (2 - d))
         aro = sum(np.clip((e - np.hypot(y - a, z - b)) / 5, 0, 1) for a, b, e in PILOTO)
-        return np.c_[arriba + 5 * aro + (piel(y) - arriba) * np.clip((558 - z) / 6, 0, 1), y, z]
+        return np.c_[arriba + 5 * aro + (piel(y) - arriba) * np.clip((578 - z) / I(y, [605, 640], [27, 6]), 0, 1), y, z]
     # filas de puntos paralelas a la orilla: sin ellas el canto redondo sale con facetas
     borde = [(608, 380), (680, 376), (770, 376), (825, 388), (862, 414)] + orilla.tolist() + [(584, 752), (580, 700), (600, 518)]
     q = _densa(orilla, 24)
     n = np.gradient(q, axis=0)[:, ::-1] * (1, -1)
     n /= np.linalg.norm(n, axis=1)[:, None]
     n *= 1 if dentro((q + n * 9)[len(q) // 2:][:1], borde)[0] else -1
-    filas = [r[dentro(r, borde) & (_dist(r, orilla) > k * .93) & ((k < 11) | (np.abs(r[:, 1] - 562) > 28))] for k in (4, 11, 21, 34, 50) for r in [q + n * k]]
+    filas = [r[dentro(r, borde) & (_dist(r, orilla) > k * .93) & ((k < 11) | (np.abs(r[:, 1] - 582) > 28))] for k in (4, 11, 21, 34, 50) for r in [q + n * k]]
     vueltas = [np.r_[q, q[:1]] for a, b, e in PILOTO for q in (circ(a, b, e)(), circ(a, b, e - 5)())]
-    panel("Caja del piloto trasero", borde, g, espejo=True, grupo="exterior", paso=17, lineas=filas + vueltas + [[(597, z), (884, z)] for z in (551, 558, 566, 578, 594)] + [[(y, 602), (y, 742)] for y in (612, 622, 634, 647)],
+    panel("Caja del piloto trasero", borde, g, espejo=True, grupo="exterior", paso=17, lineas=filas + vueltas + [[(597, z), (884, z)] for z in (571, 578, 586, 598, 614)] + [[(y, 602), (y, 742)] for y in (612, 622, 634, 647)],
           agujeros=[rr(*PILOTO[0][:2], 17, 17, 2), circ(*PILOTO[1][:2], 12), rr(*PILOTO[2][:2], 17, 17, 2)] + [circ(866, z, 4) for z in (584, 514)], nervios=[(rr(657, 404, 76, 16, 7), 5)])
     # repisa curva bajo el piloto, con sus dientes
     ys = np.linspace(604, 834, 27)
     xg = lambda y: float(piel(y))
-    perfil("Repisa del piloto trasero", [[(xg(y) - 14, y, 560), (xg(y) + 4, y, 560), (xg(y) + h, y, 556), (xg(y) + h + 1, y, 545)] for i, y in enumerate(ys) for h in [24 - 7 * (i % 7 in (3, 4))]], r=3, espejo=True, grupo="refuerzo", paso=22, suave=False)
+    perfil("Repisa del piloto trasero", [[(xg(y) - 14, y, 580), (xg(y) + 4, y, 580), (xg(y) + h, y, 576), (xg(y) + h + 1, y, 565)] for i, y in enumerate(ys) for h in [24 - 7 * (i % 7 in (3, 4))]], r=3, espejo=True, grupo="refuerzo", paso=22, suave=False)
     panel("Costado del maletero, cierre", [(2795, 390), (2919, 390), (2919, 440), (2795, 440)], lambda x, z: np.c_[x, 690 + 0 * x, z], espejo=True, grupo="lateral")
 
 
