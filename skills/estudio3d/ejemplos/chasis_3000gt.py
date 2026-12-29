@@ -316,7 +316,25 @@ TUNEL_X, TUNEL_BASE, TUNEL_CIMA = [60, 200, 400, 810, 950, 1400], [250, 215, 235
 BOLSILLOS = (916, 142, 36, 30), (984, 137, 36, 30), (1053, 139, 36, 34), (1093, 156, 26, 26), (1139, 164, 40, 26), (872, 198, 28, 22), (1204, 158, 14, 24), (1252, 140, 18, 56)
 # lado derecho, medido en otra foto del mismo coche: los cuatro de delante son espejo y los de atrás no
 BOLSILLOS_DER = BOLSILLOS[:2] + ((1046, 139, 36, 34), (1088, 165, 36, 20), (1141, 135, 28, 17), (1174, 160, 42, 18), (872, 198, 28, 22), (1223, 156, 22, 14), (1257, 137, 28, 52))
-COSTILLAS = 330, 420, 510, 600   # nervios de los costados del túnel, en el piso y en su refuerzo
+COSTILLAS = 330, 420, 510, 600   # nervios de los costados del refuerzo del túnel
+# Medido con seis fotos de los bajos de un coche de tracción delantera, orientadas entre sí (unos 10-15 mm de error); alturas estimadas.
+# Solo se ve la mitad derecha, porque el escape tapa la otra: la izquierda es espejo
+COSTURA = [(142, 0), (142, 88), (165, 125), (193, 160), (196, 178), (182, 212), (190, 262), (207, 310), (212, 430), (310, 590), (310, 711)]   # donde el piso monta sobre el faldón del salpicadero
+HOYOS = (189, 32), (210, 52), (289, 50), (382, 65), (499, 49), (568, 82), (706, 88), (905, 28), (1268, 33)
+HOYOS_CENTRO = 382, 569, 670, 708, 992
+# nervios que cruzan el túnel: x a cada distancia del centro; el cuarto tiene un quiebro
+CRUCES = [[(250, 0), (250, 100), (239, 182)], [(340, 0), (340, 90), (298, 182)], [(428, 0), (428, 90), (369, 182)], [(535, 0), (535, 68), (508, 112), (489, 182)], [(631, 0), (631, 90), (596, 182)]]
+
+
+def banda(eje, ancho):
+    """Nervio que sigue un eje (x, y) de y creciente, simétrico al eje del coche."""
+    e = np.array([(x, -y) for x, y in eje[:0:-1]] + eje, float)
+
+    def forma(k=0):
+        y = np.linspace(e[0, 1] + k, e[-1, 1] - k, 41)
+        x, w = np.interp(y, e[:, 1], e[:, 0]), ancho / 2 - k
+        return np.r_[np.c_[x - w, y], np.c_[x + w, y][::-1]]
+    return forma
 
 
 def tunel(x, y):
@@ -335,18 +353,21 @@ def fondo(x, y):
 
 def piso():
     f = lambda x, y: np.c_[x, y, fondo(x, y)]
-    xs = np.linspace(95, 1383, 24)
+    xs = np.linspace(215, 1383, 22)
     orilla = lambda e: [[(x, s * float(S(x, TUNEL_X, e))) for x in xs] for s in (1, -1)]
     mezcla = lambda k: [a * k + b * (1 - k) for a, b in zip(TUNEL_BASE, TUNEL_CIMA)]
-    lin = sum([orilla(mezcla(k)) for k in (1, .75, .5, .25, 0)], []) + [[(95, s * y), (1383, s * y)] for y in (305, 320, 385, 405, 645, 665) for s in (1, -1)]
-    # tapones y hueco del freno de mano en su sitio de la planta de la lámina 4-94; los relieves, del despiece 1-19 (sitio estimado)
-    panel("Piso delantero", sim([(-46, 0), (-46, 118), (-27, 150), (34, 185), (74, 220), (84, 250), (84, 560), (86, 711), (1385, 711), (1385, 0)]), f,
-          agujeros=ambos([circ(554, 545, 20), circ(1274, 480, 20), circ(1274, 258, 20)]) + [rr(1133, 0, 88, 114, 12)],
-          nervios=[(circ(x, y, 14), -4, 5) for x in (215, 300, 385, 900, 985, 1260, 1340) for y in (-52, 52)]
-          + [(circ(x, y, 14), -4, 5) for x, y in ((560, -60), (560, 0), (560, 60), (605, -30), (605, 30), (650, -60), (650, 0), (650, 60))]
-          + [(s, 6) for s in ambos([circ(300, 590, 20), rr(1000, 545, 150, 24), rr(1060, 610, 150, 24)])]
-          + [(s, 4) for s in ambos([rr(x, 212, 20, 32) for x in COSTILLAS])] + [(rr(x, s * y, a + 4, b + 4, 6), -5) for s, q in ((-1, BOLSILLOS), (1, BOLSILLOS_DER)) for x, y, a, b in q],   # se ven desde abajo en la foto de un coche real
+    lin = sum([orilla(mezcla(k)) for k in (1, .75, .5, .25, 0)], []) + [[(max(215, a), s * y), (1383, s * y)] for y, a in ((305, 0), (320, 0), (385, 0), (405, 0), (645, 316), (665, 316)) for s in (1, -1)]
+    # tapones delanteros y hueco del freno de mano: planta de la lámina 4-94; los traseros, de las fotos de los bajos; los relieves llanos, del despiece 1-19 (sitio estimado)
+    panel("Piso delantero", sim(COSTURA + [(1385, 711), (1385, 0)]), f,
+          agujeros=ambos([circ(554, 545, 20), circ(1250, 455, 18), circ(1250, 252, 18)]) + [rr(1133, 0, 88, 114, 12)],
+          nervios=[(s, 3.5, 5) for s in ambos([circ(x, y, 13) for x, y in HOYOS]) + [circ(x, 0, 13) for x in HOYOS_CENTRO]] + [(banda(e, 36), -5, 7) for e in CRUCES]
+          + [(s, 6) for s in ambos([circ(355, 590, 20), rr(1000, 545, 150, 24), rr(1060, 610, 150, 24)])] + [(s, -3, 5) for s in ambos([circ(1250, 455, 30), circ(1250, 252, 30)])]
+          + [(rr(x, s * y, a + 4, b + 4, 6), -5) for s, q in ((-1, BOLSILLOS), (1, BOLSILLOS_DER)) for x, y, a, b in q],   # se ven desde abajo en la foto de un coche real
           lineas=lin, paso=70)
+    # la chapa del salpicadero sigue bajo el piso y asoma por delante de su costura
+    panel("Faldón del salpicadero", sim([(-46, 0), (-46, 118), (-27, 150), (34, 185), (74, 220), (84, 250), (84, 560), (86, 711)] + [(x + 14, y) for x, y in COSTURA[::-1]]),
+          lambda x, y: np.c_[x, y, fondo(x, y) - 2.2 * np.clip((x - 90) / 38, 0, 1)], agujeros=ambos([circ(123, 646, 8), circ(126, 588, 8), circ(132, 509, 8)]), nervios=[(s, 2, 3) for s in ambos([circ(160, 256, 9)])],
+          lineas=[[(95, s * y), (a, s * y)] for y, a in ((305, 210), (320, 215), (385, 215), (405, 215), (645, 316), (665, 316)) for s in (1, -1)] + [[(95, s * (b * k + c * (1 - k))), (150, s * (b * k + c * (1 - k)))] for b, c in [(235, 112)] for k in (0, .25, .5, .75, 1) for s in (1, -1)], paso=50)
     tapa = lambda x, y: np.c_[x, y, fondo(x, y) + 5 - 3.8 * np.clip((np.abs(y) - S(x, TUNEL_X, TUNEL_BASE) + 12) / 14, 0, 1)]
     ancho = lambda x: float(S(x, TUNEL_X, TUNEL_BASE)) + 18
     # refuerzo del túnel: lo cubre entero y muere sobre el piso; dos barras a lo ancho y hoyos redondos donde toca al piso
@@ -385,9 +406,9 @@ def piso():
            espejo=True, agujeros=[(1151, 262, tope(1151, 262), 6), (1109, 560, tope(1109, 560), 6)], paso=70)
     for nom, x, y in (("interior", 1151, 262), ("exterior", 1109, 560)):
         panel(f"Placa de tuerca del asiento {nom}", rr(x, y, 50, 34 if y < 300 else 64, 8)(), lambda u, v, z=tope(x, y) - 2.6: np.c_[u, v, 0 * u + z], agujeros=[circ(x, y, 6)], espejo=True, grupo="refuerzo", paso=30)
-    # arco bajo el túnel y refuerzo de la palanca, entre el piso y el refuerzo del túnel (lámina 1-19)
+    # arco soldado bajo el túnel, a la altura del travesaño del asiento (sitio y ancho medidos en las fotos de los bajos), y refuerzo de la palanca, entre el piso y el refuerzo del túnel (lámina 1-19)
     arco = lambda y, x, h: (x, y, float(z_piso(x) + tunel(x, y)) - h)
-    perfil("Travesaño del túnel", [[arco(y, *q) for q in ((118, 4), (130, 4), (138, 24), (168, 24), (176, 4), (188, 4))] for y in np.linspace(-235, 235, 21)], r=5, grupo="estructura", paso=50)
+    perfil("Travesaño del túnel", [[arco(y, *q) for q in ((718, 3), (735, 3), (742, 23), (800, 23), (807, 3), (824, 3))] for y in np.linspace(-250, 250, 41)], r=5, grupo="estructura", paso=50, agujeros=[(771, s * 156, float(arco(156, 771, 23)[2]), 7) for s in (1, -1)])
     X = [(-95, -80), (-60, -80), (-40, -45), (40, -45), (60, -80), (95, -80), (95, -50), (70, -25), (70, 25), (95, 50), (95, 80), (60, 80), (40, 45), (-40, 45), (-60, 80), (-95, 80), (-95, 50), (-70, 25), (-70, -25), (-95, -50)]
     panel("Refuerzo de la palanca", [(608 + a, b) for a, b in X], lambda x, y: tapa(x, y) - (0, 0, 2.5), agujeros=[circ(608, 0, 12)] + [circ(608 + a, b, 5) for a in (-80, 80) for b in (-66, 66)],
           grupo="refuerzo", paso=35)
@@ -1466,8 +1487,12 @@ def selladores():
     dos = (1, -1)
     contorno = lambda pieza, k: (lambda c: c.mean(0) + (c - c.mean(0)) * k)(np.array(FORMAS[pieza][1], float))
     sella("salpicadero", "Panel del salpicadero", [(y, float(junta_torpedo(y)) - 8) for y in np.linspace(-700, 700, 40)], (-1, 0, 0))
+    media = [(x + 6, min(y, 705)) for x, y in COSTURA[1:]]
+    sella("piso", "Piso delantero", [(x, -y) for x, y in media[::-1]] + media, (0, 0, 1))
     media = [(-39, 112), (-20, 146), (40, 180), (80, 214), (91, 250), (91, 705)]
-    sella("piso", "Piso delantero", [(x, -y) for x, y in media[::-1]] + media, (0, 0, -1))
+    sella("piso", "Faldón del salpicadero", [(x, -y) for x, y in media[::-1]] + media, (0, 0, -1))
+    media = [(x + 14, min(y, 705)) for x, y in COSTURA[1:]]
+    sella("piso", "Piso delantero", [(x, -y) for x, y in media[::-1]] + media, (0, 0, -1))   # el cordón doble que se ve desde abajo
     sella("piso", "Piso delantero", [(1376, -705), (1376, 705)], (0, 0, 1))
     for s in dos:
         sella("piso", "Piso del asiento trasero", [(x, s * (y - 9)) for x, y in zip(*YF) if x <= 2085], (0, 0, 1))
