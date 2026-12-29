@@ -11,7 +11,7 @@ import frente_6g72 as frente
 import poleas_6g72 as q
 from culata_6g72 import CILINDROS, a_lo_largo, cil
 from cubiertas_6g72 import CRUCE, OREJA_TAPA, RESPIRO
-from exterior_6g72 import AGUA_MARIPOSA, AGUA_TERMOSTATO, ENTRADA, MARIPOSA, REGULADOR, RIEL, TOMA_CUERPO, TOMA_PCV, TOMA_VACIO, curva, eje_escape, eje_inyector, dirige, en_motor, manguera, mariposa, tor, torneado, tuerca, une
+from exterior_6g72 import pleno, AGUA_MARIPOSA, AGUA_TERMOSTATO, ENTRADA, MARIPOSA, REGULADOR, RIEL, TOMA_CUERPO, TOMA_PCV, TOMA_VACIO, curva, eje_escape, eje_inyector, dirige, en_motor, manguera, mariposa, tor, torneado, tuerca, une
 from motor_6g72_fundido import hacia_x
 from tren_6g72 import barra
 
@@ -280,6 +280,7 @@ def arranque():
 G_CIG = 13.5                                 # el sensor mira al cigüeñal desde el lado del radiador (13A-61, lámina D, desde 1993)
 CABLE_CIG = [(-211, 74, 17.8), (-212, 86, 22), (-224, 93, 32), (-246, 84, 62), (-262, 73, 94), (-262, 64, 131)]
 LEVA_S = (-227.3, 265.7)
+ASPAS_LEVA = ((52, 15), (232, 15), (412, 15), (620, 30))      # grado del cigüeñal en que pasa el centro de cada aspa y su medio ancho en grados de leva
 
 
 def sensores():
@@ -292,7 +293,9 @@ def sensores():
     cig += manguera(CABLE_CIG, 3.6, 10, 12) - gira(cub(5.4, 6.3, 32.8, 2.4, 75.5, 0)) + caja(-272, -252, 54, 74, 130.5, 162, 3)      # cable y enchufe
     t = [frente.tornillo(6, *p, -212.75, 12, -208.2) for p in frente.SENSOR_CIG]
     y, z = LEVA_S
-    aspa = barra(24, -206, -204, y, z) + en_x(mf.CrossSection([[(0, 0)] + [(36 * math.cos(a), 36 * math.sin(a)) for a in np.radians(np.arange(-40, 41, 5))]]).translate((y, z)), -206, -204) - barra(17, -220, -190, y, z)
+    # plato de la leva, de 1993 a 1999 (dibujo y osciloscopio de MaxxECU): tres aspas de 30 grados y una de 60; el sensor está a 160 y el modelo se dibuja con el cigüeñal en 40
+    perfil = disco(0, 0, 28.6, 128) + mf.CrossSection.batch_boolean([mf.CrossSection([[(r * math.cos(a), r * math.sin(a)) for r, k in ((36, 1), (20, -1)) for a in np.radians(np.linspace(c - k * w, c + k * w, 13))]]) for c, w in ((160 - (g - 40) / 2, w) for g, w in ASPAS_LEVA)], mf.OpType.Add)
+    aspa = en_x(perfil.translate((y, z)), -206, -204) - barra(17, -220, -190, y, z) - une([barra(2, -220, -190, y + 21.5 * math.cos(a), z + 21.5 * math.sin(a), 24) for a in np.radians((55, 145, 235, 325))])
     # sensor de leva: dedos a los lados del aspa, lomo, orejas y enchufe con sus tres patillas (forma, por el del cigüeñal; estimado)
     canto = lambda a, b, h, r: mf.Manifold.extrude(mf.CrossSection.square((a - 2 * r, b - 2 * r), True).offset(r, mf.JoinType.Round, quality=24), h)
     lev = canto(11, 16, 26, 2).rotate((-90, 0, 0)).translate((-205, 31, 0)) + mf.Manifold.batch_hull([hacia_x(cil(5.5, 7, n=48), 1).translate((-207, 57, s * 9.5)) for s in (-1, 1)]) - cub(4, 18, 20, -205, 34, 0)
@@ -412,6 +415,10 @@ def radiador():
 LLAVE = (-245, -470)                                    # eje de la llave en su tablero
 
 
+SOL = (ARR[0] + 79.5, ARR[1] + 14.7)                     # paleta del solenoide (y, z)
+ENCHUFE_ALT = (ALT[0] + 29.2, ALT[1] - 10.5)              # enchufe de dos patas de la tapa trasera (y, z)
+
+
 def servicios():
     p = {}
     import ecu_6g72 as nueva                                             # aquí dentro: ella usa las formas de este módulo
@@ -455,9 +462,17 @@ def servicios():
         ramal(*tronco, (262, 215, 215), (250, 150, 235), (244, 100, 262), (228, 70, 285), (204, 48, 285), (194, 44, 250), (170, 28, 234), (60, 28, 234), (26, 0, 238)),
         ramal((252.4, 84, 352.5), (272, 90, 352), (292, 116, 346), (300, 152, 300), (284, 192, 238), (262, 215, 215)),      # enchufe de los inyectores
         ramal((237, -199.5, 397.5), (248, -196, 400), (262, -160, 406), (276, -90, 402), (286, 20, 386), (292, 90, 360), (292, 116, 346)),      # sensor de la mariposa
-        ramal((279, -264, 300.5), (279, -264, 285), (281, -246, 275), (283, -214, 270), (284, -182, 300), (284, -174, 360), (278, -140, 398), (276, -90, 402))])      # motor de ralentí
+        ramal((279, -264, 300.5), (279, -264, 285), (281, -246, 275), (283, -214, 270), (284, -182, 300), (284, -174, 360), (278, -140, 398), (276, -90, 402)),      # motor de ralentí
+        ramal((-199, -347, 386), (-204, -354, 384), (-222, -352, 366), (-243, -335, 330), (-256, -329, 296), (-260, -338, 258)),      # motor de admisión variable
+        ramal((-224, -333, 377), (-228, -340, 372), (-240, -340, 348), (-243, -335, 330)),                                         # y su sensor de posición
+        ramal((219, 270.4, 163), (224, 275, 162), (238, 282, 168), (250, 286, 185), (250, 286, 198)),                                  # enchufe de la bobina
+        ramal((0, 0, -304), (50, 60, -304), (84, 150, -302), (84, 232, -262), (84, 250, -160), (72, SOL[0] + 36, SOL[1] - 34), (65, SOL[0] + 26, SOL[1]), (64.5, SOL[0] + 4.1, SOL[1])),      # solenoide del arranque
+        ramal((10, 330, -280), (-50, 322, -298), (-92, 330, -200), (-104, 334, 0), (-124, 332, 100), (-134, *ENCHUFE_ALT), (-144, *ENCHUFE_ALT)),      # alternador: luz de carga y sensado
+        ramal((0, 250, -304), (2, 290, -302), (2, 318, -292), (0, 345, -291), (0, 396, -291), (0, 405, -276), (0, 405, -220), (8, 404, -130), (40, 402, -72), (50, 411, -62)),      # motor del ventilador
+        ramal((290, -322, -298), (360, -326, -299), (520, -326, -299), (533, -326, -280), (533, -326, -190), (533, -332, -152), (533, -350, -146), (533, -420, -146), (534, -446, -150), (535, -448, -160)),      # bomba de gasolina
+        ramal((-105, -370, ze), (-170, -376, -300), (-230, -390, -302), (-245, -415, -302), (-245, -430, -302))])                    # llave
     otros = une([m for n, (m, _) in mariposa()[0].items() if n in ("sensor_mariposa", "motor_ralenti")] + [m for a in (sensores()[0], tubos_escape()[0], aire()[0]) for n, m in a.items() if n in ("sensor_ciguenal", "sensor_leva", "sensor_golpeteo", "transistor", "sondas_lambda", "medidor_aire")])
-    p["mazo"] -= otros + une([p[n] for n in ("conector_computadora", "conector_ecu_24", "caja_reles", "toma_vacio", "bateria", "cable_positivo")])
+    p["mazo"] -= pleno()[0]["motor_admision"][0] + arranque()[0]["arranque"] + arranque()[0]["bornes_arranque"] + radiador()[0]["marco_ventilador"] + une([p[n] for n in ("tablero", "bomba_gasolina")]) + otros + une([p[n] for n in ("conector_computadora", "conector_ecu_24", "caja_reles", "toma_vacio", "bateria", "cable_positivo")])
     return p, []
 
 
@@ -679,6 +694,8 @@ def piezas(*solo):
         a, b = GRUPOS[n]()
         p.update(a)
         t += b
+    if "abrazaderas_aire" in p and "abrazaderas_respiradero" in p:            # una sola pieza: 3D Builds admite 512 archivos
+        p["abrazaderas_aire"] += p.pop("abrazaderas_respiradero")
     if t:
         p["tornillos_banco"] = une(t)
     for n, m in p.items():

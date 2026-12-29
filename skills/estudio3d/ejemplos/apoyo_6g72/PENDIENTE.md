@@ -303,3 +303,14 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Sin encontrar: número del mazo del motor. eBay, Nengun y PartsGeek no dejan leer sus páginas.
 - Cables de bujía corregidos: torres desde la pared 1, 4, 2, 5, 3, 6 (bobinas 1-4, 2-5, 3-6), según las fotos de un 1995 sin turbo: https://supercar-engineering.com/rubberducky/3S/Maint/All/Plugs/index.html. Ya no atraviesan los capuchones ni se cruzan. Color gris oscuro, del cable original que sale en esas fotos; diámetro de 7, estimado. Bujía MS851336 (NGK) y junta del pleno MD143791, de la misma guía.
 - Las tiendas de recambio oficial (parts.mitsubishicars.com, mitsubishipartswarehouse.com) no dejan leer sus páginas; en el buscador, MD193980 sale para 1993-1997.
+
+## Vigésima séptima tanda: electromecánica
+
+- Mapa de cables en la pestaña ECU: 21 piezas con su pata en la EMU Black, la de fábrica, valores del manual 1992-1996 (13A) y señal en vivo; cigüeñal, leva, bobinas e inyectores con su onda.
+- Mazo: ramales nuevos a bobina, admisión variable (motor y sensor), solenoide del arranque, alternador, ventilador, bomba de gasolina y llave. Largos y recorridos, estimados.
+- Admisión variable: caja y motor con sus dos enchufes, por la foto VICMotorConnections de Stealth316 (`tapa_pleno`, `motor_admision`); medidas estimadas. Las abrazaderas del respiradero van ahora dentro de `abrazaderas_aire`, por el tope de 512 archivos de 3D Builds.
+- Plato del cigüeñal girado 24° respecto de la chaveta: cada aspa pasa de 5° antes a 45° después del PMS (stealth316.com/2-timing.htm; el dibujo de MaxxECU da 23,7°).
+- Plato de leva: cuatro aspas (30, 30, 30 y 60°), por el dibujo y el osciloscopio de maxxecu.com/webhelp/trigger_system-mitsubitshi_6g72.html. Cuál de las dos vueltas es la del cilindro 1 sale de su nota «697° antes del PMS 1».
+- Sin fuente: resistencia de las bobinas, momento exacto de inyección (Stealth316 tampoco lo sabe), carga de 3 ms, pata del sensor de golpeteo en la ECU de fábrica.
+- Falta: el módulo puente de la admisión variable (a la EMU no le quedan salidas de dos sentidos), el embrague del compresor de aire y el presostato de aceite.
+- La señal de 5000 vueltas para abrir la admisión es la de la prueba del manual (13A-133); la física del motor no cambia al abrirla.

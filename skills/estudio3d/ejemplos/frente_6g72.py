@@ -357,7 +357,7 @@ def bomba_aceite():
     casquillo = extruye(mf.CrossSection.circle(22.5, 160) - planos_eje(0.03), -212.3, -203.6).rotate((g, 0, 0))
     disco = mf.CrossSection.circle(34.5, 128)              # el plato asoma tras la polea dentada (foto de la pieza)
     for i in range(3):                      # tres aletas, a 120 grados
-        disco += q.ventana(24, 43, 28, 24, 2).rotate(120 * i + 90)
+        disco += q.ventana(24, 43, 28, 24, 2).rotate(120 * i + 114)            # 24 grados tras la chaveta (dibujo en MaxxECU): cada aspa pasa por el sensor de 5 antes a 45 después de cada PMS (Stealth316)
     disco = extruye(disco - planos_eje(0.03), -213.95, -212.45).rotate((g, 0, 0))
     perfil = [(22.55, -211), (24, -208.5), (25.5, -209), (25.5, -212.2), (30.98, -212.3), (30.98, -204.6), (28.5, -204.6), (28.5, -210.4), (26.8, -210.4), (26.8, -206.6), (23.6, -206.6)]
     reten = hacia_x(seccion([(r, x + 212.4) for r, x in perfil]).revolve(160), 1).translate((-212.4, 0, 0))

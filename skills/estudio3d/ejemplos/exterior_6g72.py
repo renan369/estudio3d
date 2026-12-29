@@ -27,6 +27,7 @@ BOCAS = [-1 + 55 * k for k in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5)]          # de d
 Y_BOCA = -2.0
 TORNILLOS_BOCA = [(-111, 24), (-1, 24), (109, 24), (-56, -24.5), (54, -24.5)]
 PUNTAS = [(-181, -2), (179, -2)]
+VIC_TORNILLOS = np.radians((0, 120, 240))        # tornillos de la caja de admisión variable (est.)
 MARIPOSA = (-250.0, 397.5)                 # el alto, medido en el corte 11E-7 con los cuatro ejes de levas como escala
 EJE_MARIPOSA, RALENTI = 206.4, (-14.0, -74.0)             # x del eje; eje del motor de ralentí, desde el centro de la boca
 AGUA_MARIPOSA = [((219, -222, 323.5), (218, -189, 302.5)), ((221, -224, 322.5), (244, -199, 300.5))]         # base y punta de las dos espigas de agua
@@ -301,7 +302,7 @@ def pleno():
     corte.append(barra(12.6, -200, 200, -RIEL[0], RIEL[1]))                # hueco del riel
     corte += [hacia_x(rosca(8, 1.25, 14), 1).translate((183.5, yt + a, zt + c)) for a in (-32, 32) for c in (-32, 32)]
     zt = 386.0                                                            # la tapa delantera queda en el centro del pleno
-    corte += [hacia_x(rosca(6, 1, 10), -1).translate((-179.5, yt + 23 * math.cos(a), zt + 23 * math.sin(a))) for a in np.radians((90, 210, 330))]
+    corte += [hacia_x(rosca(6, 1, 10), -1).translate((-179.5, yt + 23 * math.cos(a), zt + 23 * math.sin(a))) for a in VIC_TORNILLOS]
     corte += [hacia_x(rosca(8, 1.25, 14), 1).translate((180, yk, zk)) for yk, zk in ((-207, 338), (-180, 352))] + [mf.Manifold.cube((20, 50, 27)).translate((180, -223, 318))]
     corte += [(rosca(8, 1.25, 11) + cil(14, 20, n=48)).rotate((90, 0, 0)).translate((xk, -309, 367)) for xk in TIRANTE_ARRIBA]
     corte.append(cil(1.7, 40, n=24).rotate((90, 0, 0)).translate((136.5, -290, 405)))
@@ -322,11 +323,23 @@ def pleno():
     t += [(perno(8, 1.25, 16, 0.05, -13.5) + cil(3.9, 24, n=32).translate((0, 0, -0.1))).translate((*p, Z_BOCA - 0.5)) + tuerca(8, 3.95).translate((*p, 360.45)) for p in PUNTAS]
     a90 = lambda m, s: m.rotate((90 * s, 0, 0))
     t += [a90(tor(6, 0, 0), -1).translate((x, SELLO + 11.05, z)) + a90(tuerca(8, 2.6).scale((0.8, 0.8, 0.8)), 1).translate((x, SELLO - 11.05, z)) for x, z in UNION]
-    # tapa delantera con el motor de la mariposa de admisión variable
-    tapa = barra(29.5, -184, -179.55, yt, zt, 96) + barra(14, -200, -184.05, yt, zt, 64) + mf.Manifold.cube((17, 34, 26), True).translate((-196, yt - 20, zt - 10)) + mf.Manifold.cube((14, 14, 18), True).translate((-196, yt - 30, zt - 28))
-    tapa -= une([barra(3.4, -230, 0, yt + 23 * math.cos(a), zt + 23 * math.sin(a), 24) for a in np.radians((90, 210, 330))])
-    tapa -= une([barra(6.6, -230, -184.05, yt + 23 * math.cos(a), zt + 23 * math.sin(a), 48) for a in np.radians((90, 210, 330))])
-    t += [hacia_x(tor(6, 4.5, 10), -1).translate((-179.5, yt + 23 * math.cos(a), zt + 23 * math.sin(a))) for a in np.radians((90, 210, 330))]
+    # caja de la válvula de admisión variable y su motor con el sensor dentro; forma, por la foto de Stealth316 (VICMotorConnections); medidas, estimadas
+    p23 = [(yt + 23 * math.cos(a), zt + 23 * math.sin(a)) for a in VIC_TORNILLOS]
+    yo = lambda r, y1, y2, x, z, n=64: cil(r, y1 - y2, n=n).rotate((90, 0, 0)).translate((x, y1, z))        # cilindro hacia el salpicadero
+    tapa = barra(29.5, -184, -179.55, yt, zt, 96) + barra(24, -210, -183.9, yt, zt, 96) + barra(21, -213, -209.9, yt, zt, 96) + yo(14, yt, yt - 42, -199, zt) + yo(15.5, yt - 30, yt - 33, -199, zt)
+    tapa -= barra(17.5, -214, -211.5, yt, zt, 96) - barra(6, -214, -211, yt, zt, 48) + barra(2, -214, -209, yt, zt, 24)
+    brida = lambda y1, y2, r: caja_xyz(-219, -179, -20, 20, 0, y1 - y2, r).translate((199, 0, 0)).rotate((90, 0, 0)).translate((-199, y1, zt))
+    tapa += brida(yt - 41, yt - 46, 5)
+    tapa -= une([barra(3.4, -230, 0, *q, 24) for q in p23]) + une([barra(7, -230, -184.05, *q, 48) for q in p23])
+    en_yt = lambda x, z, y1, y2, dx, dz, r=1.5: caja_xyz(-dx / 2, dx / 2, -dz / 2, dz / 2, 0, y1 - y2, r).rotate((90, 0, 0)).translate((x, y1, z))
+    motor = brida(yt - 46.05, yt - 50, 5) + yo(16.5, yt - 49.9, yt - 84, -199, zt) + yo(12, yt - 83.9, yt - 87, -199, zt) + une([yo(1.6, yt - 50, yt - 82, -199 + 16.3 * math.cos(q), zt + 16.3 * math.sin(q), 16) for q in np.radians(range(0, 360, 30))])
+    motor += en_yt(-199, zt, yt - 86.9, yt - 98, 17, 13) + en_yt(-199, zt + 7.5, yt - 88, yt - 96, 7, 3, 0.8)                     # enchufe de dos patas: abre y cierra
+    motor += en_yt(-218, zt - 9, yt - 53, yt - 72, 12, 24) + en_yt(-224, zt - 9, yt - 68, yt - 84, 14, 26) + en_yt(-231.5, zt - 9, yt - 72, yt - 81, 3, 9, 0.8)      # enchufe de cuatro patas: sensor de posición
+    esq = [(-199 + a, zt + c) for a in (15, -15) for c in (15, -15)]                                                           # cuatro tornillos de cruz M4
+    hondo = une([yo(2.1, yt - 40, yt - 51, *q, 24) for q in esq])
+    tapa, motor = tapa - hondo, motor - hondo
+    t += [yo(2, yt - 42, yt - 50.05, *q, 24) + yo(3.8, yt - 50.02, yt - 52.6, *q, 32) - une([en_yt(*q, yt - 51.6, yt - 53, a, c, 0.3) for a, c in ((4.4, 0.9), (0.9, 4.4))]) for q in esq]
+    t += [hacia_x(tor(6, 4.5, 10), -1).translate((-179.5, yt + 23 * math.cos(a), zt + 23 * math.sin(a))) for a in VIC_TORNILLOS]
     # tirante trasero, del pleno al machón de la culata izquierda
     q = en_motor(-1, -188, -80, 98)
     tira = mf.Manifold.batch_hull([barra(10, 229.3, 232.3, q[1], q[2]), barra(9, 229.3, 232.3, -180, 352)]) + mf.Manifold.batch_hull([barra(9, 229.3, 232.3, -180, 352), barra(9, 229.3, 232.3, -207, 338)])
@@ -359,7 +372,7 @@ def pleno():
     delantero -= une([a_lo_largo(cil(10, 30, n=48).translate((0, 0, 3.03)), q0, fuera) for q0 in abajo] + [cil(10, 30, n=48).rotate((90, 0, 0)).translate((xk, -314.2, 367)) for xk in TIRANTE_ARRIBA])
     t += [a_lo_largo(tor(8, 3.1, 11), q0, fuera) for q0 in abajo] + [tor(8, 5.3, 11).rotate((90, 0, 0)).translate((xk, -309, 367)) for xk in TIRANTE_ARRIBA]
     tira += delantero
-    return {"pleno": (cuerpo, crudo), "rotulo_pleno": (rotulo, set()), "tapa_pleno": (tapa, set()), "tirante_pleno": (tira, set())}, t
+    return {"pleno": (cuerpo, crudo), "rotulo_pleno": (rotulo, set()), "tapa_pleno": (tapa, set()), "motor_admision": (motor, set()), "tirante_pleno": (tira, set())}, t
 
 
 def dirige(m, p, d):
@@ -907,7 +920,7 @@ def piezas(*grupos):
 
 NEGRO = ("mate", "#17181a", 0.55)
 MATERIAL = {"multiple_inferior": ("acero", "#b4b2ad", 0.4), "multiple_inferior*": ("mate", "#a3a29e", 0.5), "juntas_admision": ("mate", "#2b2c2e", 0.5), "pleno": NEGRO, "pleno*": ("mate", "#1d1e20", 0.6), "rotulo_pleno": ("acero", "#c9c8c4", 0.3),
-            "tapa_pleno": NEGRO, "tirante_pleno": ("acero", "#6f6c66", 0.45), "cuerpo_mariposa": ("mate", "#a9a8a3", 0.42), "caja_ralenti": ("mate", "#a9a8a3", 0.42), "mariposa": ("acero", "#b9a878", 0.35), "disco_mariposa": ("laton", "#a08a52", 0.35), "cera_ralenti": ("laton", "#a08a52", 0.35), "resorte_mariposa": ("acero", "#6f6c66", 0.4), "sensor_mariposa": NEGRO,
+            "tapa_pleno": ("mate", "#a9a8a3", 0.42), "motor_admision": ("mate", "#1d1e20", 0.5), "tirante_pleno": ("acero", "#6f6c66", 0.45), "cuerpo_mariposa": ("mate", "#a9a8a3", 0.42), "caja_ralenti": ("mate", "#a9a8a3", 0.42), "mariposa": ("acero", "#b9a878", 0.35), "disco_mariposa": ("laton", "#a08a52", 0.35), "cera_ralenti": ("laton", "#a08a52", 0.35), "resorte_mariposa": ("acero", "#6f6c66", 0.4), "sensor_mariposa": NEGRO,
             "motor_ralenti": NEGRO, "junta_ralenti": NEGRO, "cable_acelerador": NEGRO, "aguja_ralenti": ("acero", "#a9a69f", 0.3), "alma_acelerador": ("acero", "#a9a69f", 0.3), "tornillos_mariposa": ("acero", "#b9a878", 0.35), "soporte_acelerador": ("acero", "#6f6c66", 0.45),
             "junta_mariposa": NEGRO, "inyectores": ("acero", "#a9a69f", 0.3), "enchufes_inyector": ("mate", "#3a4046", 0.5), "gomas_inyector": ("goma", "#151413", 0.7), "rieles": ("acero", "#b9b7b1", 0.35), "regulador": ("acero", "#b09a5c", 0.35),
             "tubos_gasolina": ("acero", "#8d8a83", 0.35), "sensores_agua": ("laton", "#a5946a", 0.4), "enchufes_agua": ("mate", "#3a4046", 0.5), "tubo_agua": ("acero", "#a5a39d", 0.35), "juntas_tubo": ("goma", "#1a1a1c", 0.6),
