@@ -6,14 +6,16 @@ pistones (35-2), caída y avance (33A-3). De la carrocería: torres, espárragos
 62-220-8K, los del kit BC BR del 3000GT AWD; hilo y espiras salen de su dureza. Lo demás (brazos, bujes, pinzas, barras, alturas)
 es estimado sobre las láminas, que no llevan cotas. La marca y los colores de los coilovers son supuestos.
 
-    ~/.venv3d/bin/python suspension_3000gt.py SALIDA [muestras] [vista ...]     # vistas: VISTAS
+    ~/.venv3d/bin/python suspension_3000gt.py SALIDA [muestras] [vista ...]     # vistas: VISTAS; «builds» deja en SALIDA/project el diseño de 3D Builds
 """
 import math
+import re
 import sys
 from functools import lru_cache
 from pathlib import Path
 
 import bpy  # antes que bmesh y mathutils
+import bmesh
 import build123d as cad
 import numpy as np
 from mathutils import Matrix, Vector
@@ -1204,6 +1206,38 @@ VISTAS = {
 }
 
 
+ACERO = ("negro", "muelle", "cromo", "disco", "ferodo")     # para 3D Builds, donde la pintura saldría como plástico
+
+
+def exporta(sal):
+    """Diseño de 3D Builds: mallas aligeradas, y lo menudo de los dos lados en una sola pieza (caben 512 archivos)."""
+    import builds3d
+    grupos = {}
+    for n, (mat, _, mallas) in PIEZAS.items():
+        menuda = sum(len(c) for m in mallas for c in m[1]) < 30_000
+        grupos.setdefault(n.replace(" izq.", "").replace(" der.", "") if menuda else n, [mat, []])[1].extend(mallas)
+    e.nueva()
+    mats, objs = materiales(), {}
+    for n, (mat, mallas) in grupos.items():
+        o = objs[n] = a_blender(n, mallas, mats[mat])
+        b = bmesh.new()       # allí una costura sin soldar o una cara al revés sale hueca; aquí el render no lo nota
+        b.from_mesh(o.data)
+        bmesh.ops.remove_doubles(b, verts=b.verts, dist=2e-6)
+        bmesh.ops.recalc_face_normals(b, faces=b.faces)
+        b.to_mesh(o.data)
+        b.free()
+        o.data.calc_loop_triangles()
+        t = len(o.data.loop_triangles)
+        o.modifiers.new("Aligera", "DECIMATE").ratio = min(1, max(1200, 1.1 * t ** .75) / t)
+    archivos = builds3d.llevar(Path(sal) / "project", objs, "Suspensión 3000GT SL 1994 con coilovers")
+    for o, a in zip(objs, [u for u in re.findall(r'part\("(\w+)\.part"\)', (Path(sal) / "project/main.asm.txt").read_text(encoding="utf-8"))]):
+        if grupos[o][0] in ACERO:
+            f = Path(sal) / f"project/{a}.part.txt"
+            f.write_text(re.sub(r'material .*', 'material "Steel" (density: 7850 kg/m3)', f.read_text(encoding="utf-8"), count=1), encoding="utf-8")
+    assert len(archivos) <= 500, len(archivos)
+    print("3D Builds:", len(objs), "piezas,", len(archivos), "archivos,", sum(f.stat().st_size for f in archivos) // 1_000_000, "MB")
+
+
 if __name__ == "__main__":
     sal, muestras, vistas = Path(sys.argv[1]), int((sys.argv[2:] or [96])[0]), sys.argv[3:] or list(VISTAS)
     todo()
@@ -1211,4 +1245,4 @@ if __name__ == "__main__":
     print("piezas", len(PIEZAS), "· caras", sum(len(c) for p in PIEZAS.values() for m in p[2] for c in m[1]))
     assert not fallos, fallos
     for v in vistas:
-        vista(sal, muestras, v)
+        exporta(sal) if v == "builds" else vista(sal, muestras, v)
