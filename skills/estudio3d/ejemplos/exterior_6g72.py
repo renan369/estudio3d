@@ -531,13 +531,13 @@ def espiga(l, x, s):
     return m, aro, pernos
 
 
-def inyector():
-    """Cuerpo hueco, aguja con su núcleo y resorte, bobina y gomas, en z desde el asiento (13A-286). Lo de dentro es estimado."""
+def inyector(boca=0.5):
+    """`boca`: radio del agujero de salida. Cuerpo hueco, aguja con su núcleo y resorte, bobina y gomas, en z desde el asiento (13A-286). Lo de dentro es estimado."""
     largo = np.linalg.norm(np.subtract(RIEL, PUNTA_INY))
     t = largo - 10
     fuera = torneado([(0, -24), (3.0, -24), (3.6, -23), (3.6, -2), (5, 0), (5, 6), (8.2, 7), (8.2, 13), (10.2, 14), (10.8, 15), (10.8, 33), (9, 36), (6.2, 37), (6.2, 54), (6.2, t - 8.5), (6.9, t - 8), (6.9, t - 6.6),
                       (5.2, t - 6.5), (5.2, t - 3), (6.9, t - 2.9), (6.9, t - 1), (6, t), (0, t)], 72)
-    hueco = torneado([(0, -25), (0.5, -25), (0.5, -22.6), (2.1, -20.5), (2.1, 8), (4.2, 9), (4.2, 26), (2.4, 27), (2.4, t - 9), (3.6, t - 8), (3.6, t + 1), (0, t + 1)], 40)
+    hueco = torneado([(0, -25), (boca, -25), (boca, -22.6), (2.1, -20.5), (2.1, 8), (4.2, 9), (4.2, 26), (2.4, 27), (2.4, t - 9), (3.6, t - 8), (3.6, t + 1), (0, t + 1)], 40)
     camara = torneado([(5.4, 16), (9.4, 16), (9.4, 32), (5.4, 32)], 64)          # donde va la bobina
     aguja = torneado([(0, -22.3), (0.4, -22.2), (1.7, -20.2), (1.7, -17), (1.1, -16), (1.1, 9.5), (4.0, 10), (4.0, 19), (0, 19)], 40)
     resorte = manguera([(1.75 * math.cos(a), 1.75 * math.sin(a), 19.3 + 1.5 * a / (2 * math.pi)) for a in np.linspace(0, 10 * math.pi, 61)], 0.4, 8, 1.0)
@@ -558,13 +558,13 @@ def inyector():
     return fuera - hueco - camara, aguja + resorte, bobina, toma + fuelle + asiento, enchufe, conector, pinza
 
 
-def inyeccion():
+def inyeccion(boca=0.5):
     """Seis inyectores, dos rieles, el tubo que los une, la entrada, el regulador de presión y los cables, según las láminas 13A-286 y 13A-287."""
     p = {n: [] for n in ("inyectores", "nucleo_inyector", "bobinas_inyector", "gomas_inyector", "enchufes_inyector", "conectores_inyector", "sujetadores_inyector", "rieles", "cables_inyector", "tubos_gasolina")}
     t = []
     largo = np.linalg.norm(np.subtract(RIEL, PUNTA_INY))
     y0, z = RIEL
-    piezas = inyector()
+    piezas = inyector(boca)
     for l in (1, -1):
         xs = [en_motor(l, l * c, 0, 0)[0] for c in CILINDROS]
         y = l * y0

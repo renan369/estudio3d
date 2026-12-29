@@ -473,6 +473,7 @@ def perfil_leva(l, sentido):
     """Leva conjugada del balancín de rodillo, con la punta en +y. `sentido`: signo del giro del árbol en el plano yz."""
     r, c, (abre, cierra) = radio_base(l), np.array([l * LEVA_Y, ALTO]), REGLAJE[l]
     v = balancin(l, ALZADA[l], r)[0] - c
+    alto = r + np.hypot(*v) - RODILLO - 0.02      # el de fábrica es ALTO_LEVA: así sale el radio base
     punta, paso = math.atan2(v[1], v[0]), []
     for t in range(-180, 180):                    # t: grados de árbol desde la alzada máxima
         v = balancin(l, alzada(l, (abre + cierra) / 2 + 2 * t), r)[0] - c
@@ -480,7 +481,7 @@ def perfil_leva(l, sentido):
         paso.append((np.hypot(*v) * math.cos(a), np.hypot(*v) * math.sin(a)))
     leva = mf.CrossSection([paso[::sentido * (-1)]]).offset(-RODILLO - 0.02, mf.JoinType.Round, quality=64)
     y0, _, y1, _ = leva.bounds()
-    assert abs(y1 - y0 - ALTO_LEVA) < 0.15, f"leva de {y1 - y0:.2f} mm en vez de {ALTO_LEVA}"
+    assert abs(y1 - y0 - alto) < 0.15, f"leva de {y1 - y0:.2f} mm en vez de {alto:.2f}"
     return leva, punta
 
 

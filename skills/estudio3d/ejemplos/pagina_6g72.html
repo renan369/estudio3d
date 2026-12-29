@@ -35,7 +35,7 @@ h1 small{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-t
 button,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%}
 #vel{font-size:15px;color:var(--soft);display:grid;grid-template-columns:1fr auto}#rpm{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--red)}button:disabled{opacity:.5}#play.on{background:var(--red);color:light-dark(#fff,#1b1b1d);border-color:var(--red)}
 #play{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-@media(min-width:700px){#mandos{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}#relojes{grid-row:1;max-width:760px;width:100%;justify-self:center}#cil{grid-column:3;grid-row:2;max-width:460px;width:100%}#cil li{padding:14px 2px;font-size:16px}#lado,#rueda{grid-row:2}#lado{grid-column:1}#rueda{grid-column:2}h1{font-size:32px}h1 small{font-size:16px}}
+@media(min-width:700px) and (orientation:portrait){#mandos{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}#relojes{grid-row:1;max-width:760px;width:100%;justify-self:center}#cil{grid-column:3;grid-row:2;max-width:460px;width:100%}#cil li{padding:14px 2px;font-size:16px}#lado,#rueda{grid-row:2}#lado{grid-column:1}#rueda{grid-column:2}h1{font-size:32px}h1 small{font-size:16px}}
 [hidden]{display:none!important}
 #modos{order:-1;grid-column:1/-1;display:grid;grid-template-columns:repeat(5,auto);gap:5px;max-width:760px;width:100%;justify-self:center}#modos button{padding:0 2px}@media(max-width:430px){#modos button{font-size:14px}}
 [aria-pressed=true],[aria-current=step]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
@@ -53,6 +53,7 @@ body[data-gas] :is(h1 small,#relojes),body:not([data-modo=motor]) :is(h1 small,#
 #lista{height:clamp(150px,30vh,300px);overflow:auto;overscroll-behavior:contain}#lista h2{font-size:14px;margin:10px 0 2px;color:var(--soft);font-weight:700}#lista button{display:block;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 4px}
 #ficha{display:grid;gap:8px}#ficha b{color:var(--ink);display:block;font-size:22px;line-height:1.15}#ficha p{font-size:15px;color:var(--soft)}
 #toque{position:absolute;left:16px;right:16px;bottom:12px;display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px;max-width:460px;margin:auto}#toque button{width:auto;flex:none}
+@media(min-width:700px) and (orientation:landscape){body{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(330px,34vw,460px)}#mandos{border-top:0;border-left:1px solid var(--line);overflow:auto;overscroll-behavior:contain;align-content:start}#ecu,body[data-cables] #ecu{max-height:none;overflow:visible}#lista{height:max(150px,100dvh - 150px)}h1{font-size:28px}}
 </style></head><body data-modo="motor">
 <main id="vista"><canvas id="lienzo" aria-label="Motor en 3D"></canvas>
 <h1>Motor 6G72<small>3000GT SL 1994, sin turbo</small></h1>
@@ -68,7 +69,7 @@ body[data-gas] :is(h1 small,#relojes),body:not([data-modo=motor]) :is(h1 small,#
 <div class="tres" id="hojas"><button id="m_chispa" aria-pressed="true">Chispa</button><button id="m_mezcla" aria-pressed="false">Mezcla</button><button id="m_cables" aria-pressed="false">Cables</button></div>
 <div id="cables" hidden></div>
 <div id="taller" hidden><div class="par" id="caras"><button id="c_potencia" aria-pressed="true">Potencia</button><button id="c_uso" aria-pressed="false">Mantenimiento</button></div>
-<div id="mejoras"><p id="total" role="status"></p><div class="par"><button id="todas_">Poner todas</button><button id="ninguna">Volver a fábrica</button></div><div id="partes"></div></div>
+<div id="mejoras"><p id="total" role="status"></p><div class="par"><button id="todas_">Poner todas</button><button id="ninguna">Volver a fábrica</button></div><div id="partes"></div><p>Las piezas nuevas siguen fotos y datos de tienda. Los largos, el recorrido de los tubos y el tamaño del filtro y de la polea son estimados.</p></div>
 <div id="cuidado" hidden><p id="usado"></p><div class="par"><button id="rueda_">Rodar 20 000 km</button><button id="nuevo">Hacer el tune-up completo</button></div><div id="trabajos"></div><h2>Pruebas de taller</h2><table id="medidas_"></table><p>En este año la chispa base no se ajusta: si no da, se revisa el sensor del cigüeñal. Las válvulas tampoco: sus taqués son hidráulicos.</p></div></div>
 <div id="mapas"><table id="mapa"></table>
 <div class="cuatro"><button id="menos" aria-label="Bajar">−</button><button id="mas" aria-label="Subir">+</button><button id="todo_">Elegir todo</button></div><p id="casilla"></p>
@@ -81,7 +82,7 @@ body[data-gas] :is(h1 small,#relojes),body:not([data-modo=motor]) :is(h1 small,#
 <dl id="relojes"><div><dt>Vueltas/min</dt><dd id="r_rpm">0</dd></div><div><dt>Par, N·m</dt><dd id="r_par">0</dd></div><div><dt>Agua, °C</dt><dd id="r_agua">25</dd></div><div><dt>Aceite, kPa</dt><dd id="r_ac">0</dd></div></dl>
 <ol id="cil" aria-label="Tiempo de cada cilindro"></ol>
 <div id="lado"><p><span id="grados">0°</span> <span id="vueltas">del cigüeñal</span></p>
-<p id="pista">Gira el volante con el dedo</p>
+<p id="pista">Gira el volante con el dedo o el ratón</p>
 <button id="play" disabled>Enciende el motor</button>
 <label id="vel" for="rpm">Acelerador <output id="rpmtxt">10 %</output><input id="rpm" type="range" min="0" max="100" value="10"></label>
 </div>
@@ -89,7 +90,7 @@ body[data-gas] :is(h1 small,#relojes),body:not([data-modo=motor]) :is(h1 small,#
 <div class="dos"><select id="ver" aria-label="Qué se ve"><option value="todo">Completo</option><option value="clara">Transparente</option><option value="aceite">Ver el aceite</option><option value="agua">Ver el agua</option><option value="gasolina">Ver la gasolina</option><option value="nada">Solo lo móvil</option></select>
 <select id="falla" aria-label="Probar una avería"><option value="">Sin averías</option><option value="agua">Quitar el agua</option><option value="tapado">Tapar el radiador</option><option value="aceite">Quitar el aceite</option></select></div>
 </section>
-<script>addEventListener('error',e=>{const a=document.getElementById('aviso');if(a)a.textContent='Este teléfono no pudo mostrar el 3D. Mándale esto a Claude: '+(e.message||'faltó un archivo')},true)</script>
+<script>addEventListener('error',e=>{const a=document.getElementById('aviso');if(a)a.textContent='Este equipo no pudo mostrar el 3D. Mándale esto a Claude: '+(e.message||'faltó un archivo')},true)</script>
 <script src="three.min.js"></script><script src="OrbitControls.js"></script><script src="fisica_6g72.js"></script>
 <script>{
 const $=i=>document.getElementById(i),R=Math.PI/180,quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -155,7 +156,13 @@ const M4=()=>new T.Matrix4(),mueve=(x,y,z)=>M4().makeTranslation(x,y,z),gx=a=>M4
 const bytes=(s,C)=>new C(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
 const vivas=[],todas=[],pistones=[];let llave=0,pinon=0,aspas=0,abre=0; // abre: giro de la mariposa, en radianes
 const mod=(a,b)=>((a%b)+b)%b;
-const tabla=(l,a,k)=>{const t=D.tabla[l],x=mod(a,720),i=x|0,f=x-i;return t[i][k]*(1-f)+t[(i+1)%720][k]*f};
+// piezas de potencia en 3D: llegan aparte, al abrir «Potencia» o «Piezas»; una se ve si está puesta o si se está mirando
+const ACCESORIOS=/^(rotor_alternador|polea_(compresor|loca|tensora|direccion|tensora_direccion))$/;const POR_DENTRO=/^(levas|pistones|inyectores)$/;let nuevas=null,trayendo=null,vistas_='';
+const puesta=k=>!!nuevas&&(ec.partes[k]||mejora===k||!!sola&&sola.p.m===k),cuales=()=>MEJORAS.map(([k])=>+puesta(k)).join('')+(nuevas&&POR_DENTRO.test(mejora)?mejora:'');
+const sobra=p=>p.m?!puesta(p.m):!!nuevas&&Object.entries(nuevas.quita).some(([k,L])=>L.includes(p.n||p.tipo)&&puesta(k));
+function trae(){return trayendo||=fetch('mejoras.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(async j=>{for(const p of j.piezas){monta(p);await new Promise(requestAnimationFrame)}delete j.piezas;nuevas=j;viste();ultimo=null;if(modo==='piezas')catalogo();if(!$('taller').hidden)dibujaTaller()}).catch(e=>{trayendo=null;console.warn('sin piezas de potencia en 3D',e)})}
+const refresca=()=>{if(cuales()!==vistas_){viste();ultimo=null}};
+const tabla=(l,a,k)=>{const t=(puesta('levas')?nuevas:D).tabla[l],x=mod(a,720),i=x|0,f=x-i;return t[i][k]*(1-f)+t[(i+1)%720][k]*f};
 const fase=(n,l)=>(l*30+120*(n-1)-g)*R;
 const altura=(n,l)=>{const d=fase(n,l)-l*30*R;return D.manivela*Math.cos(d)+Math.sqrt(D.biela**2-(D.manivela*Math.sin(d))**2)};
 
@@ -176,7 +183,7 @@ function monta(p){
  if(p.tipo==='tapas')pos.push(()=>p.l>0?M4():media);
  if(p.dos)pos.push(()=>M4(),()=>media.clone());
  const giro=p.razon!==undefined,e=giro&&mueve(...p.eje),v_=giro&&(p.local?M4():mueve(...p.eje.map(k=>-k)));
- if(p.tipo==='gira')pos.push(()=>por(e,gx((g-D.origen)*p.razon*R),v_));
+ if(p.tipo==='gira')pos.push(()=>por(e,gx((g-D.origen)*p.razon*(ACCESORIOS.test(p.n)&&puesta('polea')?nuevas.chica:1)*R),v_));
  if(p.tipo==='llave')pos.push(()=>por(e,M4().makeRotationZ(llave*90*R),v_));
  if(p.tipo==='ventilador')pos.push(()=>por(e,M4().makeRotationY(aspas*R),v_));
  if(p.tipo==='pinon_arranque')pos.push(()=>por(mueve(11*pinon,0,0),e,gx(-(g-D.origen)*110/8*R),v_));
@@ -199,10 +206,10 @@ function monta(p){
  const caja=new T.Box3(),s=new T.Sphere(),g0=g;for(g=g0;g<g0+(fijo?1:720);g+=60)for(const f of pos)caja.union(s.copy(bola).applyMatrix4(f()).getBoundingBox(new T.Box3()));g=g0;o.bola=caja.getBoundingSphere(new T.Sphere());o.bola.radius+=fijo?2:60;
  o.pesa=geo.index.array.byteLength+Object.values(geo.attributes).reduce((a,b)=>a+b.array.byteLength,0);o.dentro=false;o.visto=0;o.visible=false;
  geo.boundingSphere=null;Object.assign(o,{pos:pos.map(f=>()=>f().multiply(talla)),cil,bola1:bola,suelta:pos});o.castShadow=o.receiveShadow=true;coloca(o);esc.add(o);
- todas.push([o,p]);if(p.n==='piston')pistones.push(o);
+ todas.push([o,p]);if(/^piston(_alto)?$/.test(p.n))pistones.push(o);
  if(!fijo)vivas.push(o);
 }
-const FUERA=/^(mazo|cable|manguera|tubos_escape|panal|anticongelante|sonda|bujia|protector|escape|alternador|correa_(alt|dir)|soporte_(alt|dir|tensora|delantero)|esparragos_soporte|compresor|bomba_dir|polea_(comp|loca|tensora|dir)|arranque|marco|tubos_gas|lineas|retorno_gas|tuberias|abrazaderas_gas|soporte_filtro_gas|cables_iny|conectores_iny|resonador|valvula_pcv|embolo_pcv)/;
+const FUERA=/^(colectores|colas_escape|flexible_escape|cunas_escape|banco_escape|filtro_conico|goma_filtro|adaptador_filtro|mazo|cable|manguera|tubos_escape|panal|anticongelante|sonda|bujia|protector|escape|alternador|correa_(alt|dir)|soporte_(alt|dir|tensora|delantero)|esparragos_soporte|compresor|bomba_dir|polea_(comp|loca|tensora|dir)|arranque|marco|tubos_gas|lineas|retorno_gas|tuberias|abrazaderas_gas|soporte_filtro_gas|cables_iny|conectores_iny|resonador|valvula_pcv|embolo_pcv)/;
 const GAS=/^(inyectores|nucleo_iny|bobinas_iny|gomas_iny|enchufes_iny|conectores_iny|cables_iny|sujetadores|rieles|regulador|tubos_gas|lineas|retorno_gas|tuberias|abrazaderas_gas|filtro_gas|soporte_filtro_gas|manguera_vac|deposito$|bomba_gas)/;
 // Memoria de la tarjeta: lo que no sale en pantalla se descarga (al momento si se ocultó, a los 2 s si solo quedó fuera de cámara) y lo que vuelve entra poco a poco, sin pasar de SUBE por cuadro
 const SUBE=3e6,tronco=new T.Frustum(),ojo=new T.Matrix4();let enTarjeta=0;
@@ -213,11 +220,11 @@ function pagina(){tronco.setFromProjectionMatrix(ojo.multiplyMatrices(cam.projec
   o.visible=ve}}
 const AGUA=/^(manguera_(alta|baja|cruz)|panal|radiador|anticongelante|manguera_reserva|deposito_reserva)/;
 let modo='motor',sola=null,marcada=null; // sola: {o,p,i} la pieza que se mira aparte
-const CICLO=/^(piston|segmentos_piston|biela|casquillos_biela|ciguenal|ciguenal_bruto|levab?_(escape|admision)_der|culata|asientos|guias_y_tapones|bloque|junta|aros_junta|multiple_inferior|bujias|loza_bujias|inyectores)$/;
-const NUCLEO=/^(piston|segmentos_piston|biela|casquillos_biela|ciguenal|ciguenal_bruto|levab?_(escape|admision)_(der|izq)|bujias|loza_bujias)$/; // lo que queda sólido para ver los cuatro tiempos en los seis cilindros
-const CORTA=/^(culata|asientos|guias_y_tapones|bloque|junta|aros_junta|multiple_inferior)$/,XC=-129,XV=XC+19.5; // el cilindro 1 está en x = -129; el corte pasa por el eje de su segunda pareja de válvulas
+const CICLO=/^(piston|piston_alto|resortes_(admision|escape)|culata_trabajada|inyectores_grandes|segmentos_piston|biela|casquillos_biela|ciguenal|ciguenal_bruto|levab?_(escape|admision)_der(_brava)?|culata|asientos|guias_y_tapones|bloque|junta|aros_junta|multiple_inferior|bujias|loza_bujias|inyectores)$/;
+const NUCLEO=/^(piston|piston_alto|resortes_(admision|escape)|segmentos_piston|biela|casquillos_biela|ciguenal|ciguenal_bruto|levab?_(escape|admision)_(der|izq)(_brava)?|bujias|loza_bujias)$/; // lo que queda sólido para ver los cuatro tiempos en los seis cilindros
+const CORTA=/^(culata|culata_trabajada|asientos|guias_y_tapones|bloque|junta|aros_junta|multiple_inferior)$/,XC=-129,XV=XC+19.5; // el cilindro 1 está en x = -129; el corte pasa por el eje de su segunda pareja de válvulas
 const TAJO=[new T.Plane(new T.Vector3(1,0,0),-XV)],RODAJA=[new T.Plane(new T.Vector3(1,0,0),-XC+22),new T.Plane(new T.Vector3(-1,0,0),XV-1)];
-function viste(desde=0){const v=$('ver').value,gas=v==='gasolina',oleo=v==='aceite'||gas||v==='agua';
+function viste(desde=0){if(!desde)vistas_=cuales();const v=$('ver').value,gas=v==='gasolina',oleo=v==='aceite'||gas||v==='agua';
  for(const[o,p]of todas.slice(desde)){const m=o.material,mov=p.tipo!=='fija',real=v!=='agua'&&REAL.find(([r])=>r.test(p.n));let claro=1;o.ver=null;
   m.color.set(real?real[1]:p.color).convertSRGBToLinear();m.uso.uLuz.value=1;m.uso.uCorte.value=0;m.clippingPlanes=null;
   if(modo==='ciclo'){o.quiere=!p.n||CICLO.test(p.n);const corta=CORTA.test(p.n);m.uso.uLuz.value=0;m.uso.uCorte.value=+corta;m.clippingPlanes=corta?TAJO:/^(bujias|loza|inyec)/.test(p.n)?RODAJA:null;
@@ -226,6 +233,8 @@ function viste(desde=0){const v=$('ver').value,gas=v==='gasolina',oleo=v==='acei
   else{o.quiere=v==='agua'?AGUA.test(p.n)||p.capa!=='banco'&&!FUERA.test(p.n)&&!/^aceite/.test(p.n):gas?GAS.test(p.n)||p.capa!=='banco'&&!FUERA.test(p.n)&&!/^(aceite|anticong)/.test(p.n):oleo?p.capa!=='banco'&&!FUERA.test(p.n):(v!=='nada'||mov)&&(v!=='todo'||p.n!=='anticongelante');
    if((oleo?v!=='aceite'||!/^aceite/.test(p.n):false)&&!mov)claro=gas&&GAS.test(p.n)?.42:v==='agua'&&AGUA.test(p.n)?.16:.05;
    if(conGas()&&p.n&&!NUCLEO.test(p.n))claro=mov?.16:.035;if(v==='clara'&&p.capa==='banco')o.quiere=false}
+  if(nuevas&&modo==='motor'&&POR_DENTRO.test(mejora)&&p.m!==mejora)claro=Math.min(claro,.05); // lo de adentro se enseña con el resto transparente
+  if(sobra(p)&&!(sola&&o===sola.o))o.quiere=false;
   Object.assign(m,{transparent:claro<1,opacity:claro,depthWrite:claro===1});o.castShadow=claro===1;o.renderOrder=claro<1?1:0;m.needsUpdate=true;coloca(o)}
  sombra=-1;sucio=true}
 let sombra=-1; // cuándo se dibujaron las sombras por última vez
@@ -285,7 +294,7 @@ let ajustes=false,cual='chispa',elegida=null,ec=Fisica.FABRICA(),serie=null,mia=
 const EJ=Fisica.EJE,MAPAS={chispa:{paso:1,ve:(c,n)=>Math.round(Fisica.pide(n,c))+'°',dice:'Grados que la chispa salta antes de que el pistón llegue arriba. Más avance da fuerza hasta que golpetea.'},mezcla:{paso:.0136,ve:(c,n)=>(14.7*Fisica.lambda(n,c)).toFixed(1),dice:'Partes de aire por cada una de gasolina. 14,7 quema todo; cerca de 12,9 da más fuerza; más alto es más pobre.'}};
 function dibujaMapa(){const M=MAPAS[cual];$('mapa').innerHTML='<tr><th scope="col">Carga</th>'+EJ.rpm.map(n=>`<th scope="col">${n}</th>`).join('')+'</tr>'+EJ.carga.map((c,j)=>[c,j]).reverse().map(([c,j])=>`<tr><th scope="row">${c*100} %</th>`+EJ.rpm.map((n,i)=>`<td><button data-j="${j}" data-i="${i}" aria-pressed="${!elegida||elegida[0]===j&&elegida[1]===i}" class="${!elegida||elegida[0]===j&&elegida[1]===i?'toca':''} ${Math.abs(ec[cual][j][i])>1e-6?'otro':''}">${M.ve(c,n)}</button></td>`).join('')+'</tr>').join('');
  $('casilla').textContent=(elegida?`Casilla: ${EJ.rpm[elegida[1]]} vueltas, ${EJ.carga[elegida[0]]*100} % de carga. `:'Todo el mapa. ')+M.dice}
-function aplica(){ec=structuredClone(Fisica.ajusta(ec));if(viva&&viva.nodo)viva.nodo.port.postMessage({ecu:ec});dibujaMapa();if(!$('taller').hidden)dibujaTaller();clearTimeout(espera);espera=setTimeout(compara,250)}
+function aplica(){ec=structuredClone(Fisica.ajusta(ec));if(viva&&viva.nodo)viva.nodo.port.postMessage({ecu:ec});dibujaMapa();refresca();if(!$('taller').hidden)dibujaTaller();clearTimeout(espera);espera=setTimeout(compara,250)}
 function compara(){const m=new Fisica.Motor();if(!serie){const yo=ec;Fisica.ajusta(Fisica.FABRICA());serie=m.curva();Fisica.ajusta(yo)}mia=fis.curva();
  const X=n=>30+(n-1000)/6000*320,Y=k=>128-k/230*116,L=c=>'M'+c.map(q=>X(q.rpm).toFixed(1)+' '+Y(q.kw).toFixed(1)).join('L'),alto=c=>c.reduce((a,b)=>b.kw>a.kw?b:a),cv=k=>Math.round(k*1.341),a=alto(serie),b=alto(mia),pa=c=>Math.round(Math.max(...c.map(q=>q.par)));
  $('potencia').innerHTML=[50,100,150,200,250,300].map(k=>[k,Y(k/1.341)]).map(([k,y])=>`<path d="M30 ${y}H350" stroke="var(--line)"/><text x="26" y="${y+4}" text-anchor="end">${k}</text>`).join('')+[2000,4000,6000].map(n=>`<text x="${X(n)}" y="145" text-anchor="middle">${n}</text>`).join('')+`<path d="${L(serie)}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4"/><path d="${L(mia)}" fill="none" stroke="var(--red)" stroke-width="3"/><text x="34" y="14">Caballos a pedal a fondo</text>`;
@@ -298,39 +307,40 @@ function cambiaMapa(s){const M=MAPAS[cual];for(let j=0;j<4;j++)for(let i=0;i<6;i
 $('mas').addEventListener('click',()=>cambiaMapa(1));$('menos').addEventListener('click',()=>cambiaMapa(-1));$('todo_').addEventListener('click',()=>{elegida=null;dibujaMapa()});
 $('mapa').addEventListener('click',e=>{const b=e.target.closest('button');if(b){elegida=[+b.dataset.j,+b.dataset.i];dibujaMapa()}});
 for(const k of['chispa','mezcla','cables'])$('m_'+k).addEventListener('click',()=>{for(const x of['chispa','mezcla','cables'])$('m_'+x).setAttribute('aria-pressed',x===k);const c=k==='cables';$('cables').hidden=!c;$('mapas').hidden=$('fuerza').hidden=c;document.body.toggleAttribute('data-cables',c);mide();if(c){if(!$('cables').firstChild)dibujaCables();lee()}else{cual=k;dibujaMapa()}});
-// ---------- los cables: cada pieza eléctrica, su pata en la ECU (plano oficial de la EMU Black), la de fábrica (manual 13A) y su señal ----------
-// N: enchufe negro de 39 patas; G: enchufe gris de 24. Grado 0: cilindro 1 arriba en su explosión
+// ---------- los cables: cada pieza eléctrica, su pata en la ECU (plano oficial HT-182200 de la Haltech Nexus S3), la de fábrica (manual 13A) y su señal ----------
+// A y C: sus dos enchufes de 34 patas. El reparto de salidas es nuestro. Grado 0: cilindro 1 arriba en su explosión
 const entre_=(x,L)=>{let i=1;while(i<L.length-1&&x>L[i][0])i++;const[a,b]=[L[i-1],L[i]],k=Math.min(1,Math.max(0,(x-a[0])/(b[0]-a[0])));return Math.exp(Math.log(a[1])*(1-k)+Math.log(b[1])*k)};
 const dentroDe=(x,a,b)=>mod(x-a,720)<mod(b-a,720),CARGA=3; // ms que se carga la bobina (est.)
 const ONDA={cig:x=>mod(x,120)<45||mod(x,120)>=115,leva:x=>[[22,82],[202,262],[382,442],[560,680]].some(([a,b])=>dentroDe(x,a,b)),
  bobina:k=>x=>{const s=120*k-fis.avance,d=Math.min(300,CARGA*6*fis.rpm/1e3);return mod(x-s+d,360)<d},
  inyector:n=>x=>{const d=Math.min(719,fis.inyector.ms*6*fis.rpm/1e3);return mod(x-120*n-360+d,720)<d}}; // acaba al abrir la admisión (est.)
 const aireV=()=>lit===2&&fis.vic,anda=()=>lit===2,CABLES=[
+['La computadora',[
+ ['Haltech Nexus S3','computadora','enchufes A y C, de 34 patas cada uno','','Con laptop Windows se ajusta todo: programa NSP, por cable USB-C o Wi-Fi. Con tablet o teléfono, la app Haltech Connect muestra los datos en vivo y cambia casi todos los mapas. Lleva dentro el sensor de presión, el de banda ancha y dos de golpeteo. Haltech la vende solo para competición o fuera de la calle: 2265 US$ en su página, en diciembre de 2026.','',()=>lit?'encendida':'apagada']]],
 ['Sensores: le cuentan a la ECU',[
- ['Giro del cigüeñal','sensor_ciguenal','N8','69','Tres aspas pasan por el sensor. La señal sube cuando a un pistón le faltan 5° para llegar arriba y baja 45° después.','Señal de 0 o 5 V; se alimenta con 12 V',()=>Math.round(fis.rpm/20)+' pulsos/s',()=>[['',ONDA.cig]]],
- ['Giro de la leva','sensor_leva','N21','68','Cuatro aspas, tres angostas y una ancha, en dos vueltas del cigüeñal. La ancha le dice a la ECU cuál cilindro toca.','Señal de 0 o 5 V; se alimenta con 12 V',()=>Math.round(fis.rpm/30)+' pulsos/s',()=>[['',ONDA.leva]]],
- ['Mariposa','sensor_mariposa','N18','64','Dice cuánto pisas el acelerador.','De 3,5 a 6,5 kΩ entre las patas 1 y 4; de 0,3 a 1 V cerrada y de 4,5 a 5,5 V a fondo',()=>(.65+4.35*(lit?$('rpm').value/100:0)).toFixed(2).replace('.',',')+' V'],
- ['Temperatura del agua','sensores_agua','N5','63','Con el motor frío pide más gasolina.','5,6 kΩ a 0 °C; 2,4 a 20; 1,1 a 40; 0,3 a 80',()=>entre_(fis.tAgua,[[0,5.6],[20,2.4],[40,1.1],[80,.3],[110,.13]]).toFixed(2).replace('.',',')+' kΩ'],
- ['Temperatura del aire','medidor_aire','N32','52','Va dentro del medidor de aire. Esta ECU solo usa de él la temperatura: el aire lo calcula con la presión del múltiple.','6 kΩ a 0 °C; 2,7 a 20; 0,4 a 80',()=>'2,20 kΩ'],
+ ['Giro del cigüeñal','sensor_ciguenal','C1 y C2','69','Tres aspas pasan por el sensor. La señal sube cuando a un pistón le faltan 5° para llegar arriba y baja 45° después.','Señal de 0 o 5 V; se alimenta con 12 V',()=>Math.round(fis.rpm/20)+' pulsos/s',()=>[['',ONDA.cig]]],
+ ['Giro de la leva','sensor_leva','C3 y C4','68','Cuatro aspas, tres angostas y una ancha, en dos vueltas del cigüeñal. La ancha le dice a la ECU cuál cilindro toca.','Señal de 0 o 5 V; se alimenta con 12 V',()=>Math.round(fis.rpm/30)+' pulsos/s',()=>[['',ONDA.leva]]],
+ ['Mariposa','sensor_mariposa','C10','64','Dice cuánto pisas el acelerador.','De 3,5 a 6,5 kΩ entre las patas 1 y 4; de 0,3 a 1 V cerrada y de 4,5 a 5,5 V a fondo',()=>(.65+4.35*(lit?$('rpm').value/100:0)).toFixed(2).replace('.',',')+' V'],
+ ['Temperatura del agua','sensores_agua','C11','63','Con el motor frío pide más gasolina.','5,6 kΩ a 0 °C; 2,4 a 20; 1,1 a 40; 0,3 a 80',()=>entre_(fis.tAgua,[[0,5.6],[20,2.4],[40,1.1],[80,.3],[110,.13]]).toFixed(2).replace('.',',')+' kΩ'],
+ ['Temperatura del aire','medidor_aire','C12','52','Va dentro del medidor de aire. Esta ECU solo usa de él la temperatura: el aire lo calcula con la presión del múltiple.','6 kΩ a 0 °C; 2,7 a 20; 0,4 a 80',()=>'2,20 kΩ'],
  ['Presión de aceite','sonda_aceite','no pasa por la ECU','','Va en el soporte del filtro y mueve la aguja o la luz del tablero.','',()=>Math.round(fis.presion)+' kPa'],
  ['Presión del múltiple','toma_vacio','dentro de la ECU','70 (medidor de aire)','Una manguera fina lleva el vacío hasta la propia ECU, que tiene el sensor dentro. No lleva cable.','',()=>Math.round(fis.colector/1e3)+' kPa'],
- ['Oxígeno del escape','sondas_lambda','N31 y N4','56','Una sonda por escape: avisa si sobra o falta gasolina. Si pones una de banda ancha LSU 4.9 va en N6, N19, N22, N33 y G19.','Cerca de 0 V pobre, cerca de 1 V rica',()=>!anda()?'0 V':fis.lambda<.985?'0,85 V, rica':fis.lambda>1.015?'0,10 V, pobre':'cambia, 0 a 1 V'],
- ['Golpeteo','sensor_golpeteo','N3','','Es un micrófono atornillado al bloque. Si oye golpeteo, la ECU atrasa la chispa.','',()=>fis.atraso>.4?`quita ${Math.round(fis.atraso)}°`:'sin golpeteo'],
- ['Posición de la válvula de admisión','motor_admision','N17 y N30','111 y 103','Va en el mismo cuerpo que su motor, con enchufe de cuatro patas.','5 V de alimentación; pulsos de 0 a 5 V al moverse',()=>aireV()?'abierta':'cerrada']]],
+ ['Oxígeno del escape','sondas_lambda','C13 y C14','56','Una sonda por escape: avisa si sobra o falta gasolina. Si pones una de banda ancha LSU 4.9 va en C29 a C34, sin módulo aparte.','Cerca de 0 V pobre, cerca de 1 V rica',()=>!anda()?'0 V':fis.lambda<.985?'0,85 V, rica':fis.lambda>1.015?'0,10 V, pobre':'cambia, 0 a 1 V'],
+ ['Golpeteo','sensor_golpeteo','C23','','Es un micrófono atornillado al bloque. Si oye golpeteo, la ECU atrasa la chispa.','',()=>fis.atraso>.4?`quita ${Math.round(fis.atraso)}°`:'sin golpeteo'],
+ ['Posición de la válvula de admisión','motor_admision','C5 y C6','111 y 103','Va en el mismo cuerpo que su motor, con enchufe de cuatro patas.','5 V de alimentación; pulsos de 0 a 5 V al moverse',()=>aireV()?'abierta':'cerrada']]],
 ['Mandos: la ECU los mueve',[
- ['Bobinas','bobina','G8, G16 y G9','10, 23 y 11','Tres bobinas para seis bujías: 1 con 4, 2 con 5 y 3 con 6. Cada una da chispa a dos a la vez y solo una quema. La chispa salta al terminar cada barra.','Tres patas de mando y una de 12 V. La carga de 3 ms es estimada',()=>fis.cortado?'corte':`chispa ${Math.round(fis.avance)}°`,()=>[0,1,2].map(k=>[`${k+1}-${k+4}`,ONDA.bobina(k)])],
- ['Transistor de encendido','transistor','G8, G16 y G9','10, 23 y 11','Corta la corriente de las bobinas. La ECU nueva también puede cortarla sola y quitarlo.','Patas 3, 2 y 1: señal; 13, 12 y 11: a las bobinas; 4: masa',()=>fis.cortado?'corte':Math.round(fis.rpm/20)+' chispas/s'],
- ['Inyectores','inyectores','G7, G15, G23, G6, G14 y G22','1, 14, 2, 15, 3 y 16','Uno por cilindro, en orden del 1 al 6. La barra es el tiempo que está abierto.','De 13 a 16 Ω cada uno; una pata a 12 V y la otra a la ECU',()=>fis.inyector.ms.toFixed(1).replace('.',',')+' ms',()=>[0,1,2,3,4,5].map(n=>[n+1,ONDA.inyector(n)])],
- ['Motor de ralentí','motor_ralenti','G2, G10, G3 y G11','4, 17, 5 y 18','Motor de pasos: abre un paso de aire para que no se apague sin acelerar.','De 28 a 33 Ω por bobina, a 20 °C',()=>Math.round(fis.ralenti*100)+' % abierto'],
- ['Motor de admisión variable','motor_admision','G12 y G4, por el módulo puente','110 abre, 109 cierra','Une las dos mitades del múltiple desde 5000 vueltas para que respire mejor. A esta ECU no le quedan salidas que giren un motor en los dos sentidos, y por eso lleva un módulo puente.','Motor de corriente continua, dos patas',()=>aireV()?'abierta':'cerrada'],
- ['Ventilador del radiador','ventilador','G13, por relé','6 lento y 53 rápido','La ECU cierra el relé según la temperatura del agua: a 95 °C gira lento y pasados los 105, rápido.','12 V. La resistencia de la velocidad baja: 0,29 a 0,35 Ω',()=>['apagado','lento','rápido'][lit===2?fis.ventila:0]],
- ['Módulo puente','caja_reles','G12 y G4','no lo lleva','Es la caja con aletas al lado de los relés. Recibe dos señales pequeñas y le da la vuelta a la corriente del motor de admisión: hacia un lado abre y hacia el otro cierra.','12 V y masa; medidas y sitio, estimados',()=>aireV()?'abre':anda()?'cierra':'sin corriente'],
+ ['Bobinas','bobina','A27, A28 y A29','10, 23 y 11','Tres bobinas para seis bujías: 1 con 4, 2 con 5 y 3 con 6. Cada una da chispa a dos a la vez y solo una quema. La chispa salta al terminar cada barra.','Tres patas de mando y una de 12 V. La carga de 3 ms es estimada',()=>fis.cortado?'corte':`chispa ${Math.round(fis.avance)}°`,()=>[0,1,2].map(k=>[`${k+1}-${k+4}`,ONDA.bobina(k)])],
+ ['Transistor de encendido','transistor','A27, A28 y A29','10, 23 y 11','Corta la corriente de las bobinas. La ECU nueva también puede cortarla sola y quitarlo.','Patas 3, 2 y 1: señal; 13, 12 y 11: a las bobinas; 4: masa',()=>fis.cortado?'corte':Math.round(fis.rpm/20)+' chispas/s'],
+ ['Inyectores','inyectores','A1, A2, A3, A4, A5 y A6','1, 14, 2, 15, 3 y 16','Uno por cilindro, en orden del 1 al 6. La barra es el tiempo que está abierto.','De 13 a 16 Ω cada uno; una pata a 12 V y la otra a la ECU',()=>fis.inyector.ms.toFixed(1).replace('.',',')+' ms',()=>[0,1,2,3,4,5].map(n=>[n+1,ONDA.inyector(n)])],
+ ['Motor de ralentí','motor_ralenti','A9, A12, A14 y A15','4, 17, 5 y 18','Motor de pasos: abre un paso de aire para que no se apague sin acelerar.','De 28 a 33 Ω por bobina, a 20 °C',()=>Math.round(fis.ralenti*100)+' % abierto'],
+ ['Motor de admisión variable','motor_admision','A19 y A20','110 abre, 109 cierra','Une las dos mitades del múltiple desde 5000 vueltas para que respire mejor. La ECU le da la vuelta a la corriente: hacia un lado abre y hacia el otro cierra.','Motor de corriente continua, dos patas',()=>aireV()?'abierta':'cerrada'],
+ ['Ventilador del radiador','ventilador','A17 lento y A7 rápido, por relé','6 lento y 53 rápido','La ECU cierra el relé según la temperatura del agua: a 95 °C gira lento y pasados los 105, rápido.','12 V. La resistencia de la velocidad baja: 0,29 a 0,35 Ω',()=>['apagado','lento','rápido'][lit===2?fis.ventila:0]],
  ['Embrague del compresor de aire','compresor_aire','una salida libre, por relé','22','Al prender el aire acondicionado, un imán pega la polea al compresor. Sin corriente, la polea gira sola. En este modelo queda sin conectar a la ECU.','12 V',()=>'suelto'],
- ['Bomba de gasolina','bomba_gasolina','G5, por relé','8 y 108 (relé MFI)','Solo trabaja con el motor girando o arrancando: si se apaga, corta la gasolina.','12 V',()=>lit?'encendida':'apagada']]],
+ ['Bomba de gasolina','bomba_gasolina','A16, por relé','8 y 108 (relé MFI)','Solo trabaja con el motor girando o arrancando: si se apaga, corta la gasolina.','12 V',()=>lit?'encendida':'apagada']]],
 ['Corriente',[
- ['Batería','bateria','N13','','Corriente fija para la memoria de la ECU.','',()=>lit===1?'10,5 V':anda()?'14,2 V':'12,6 V'],
- ['Relés y fusibles','caja_reles','G18','12, 25, 60 y 62','Relé principal, de la bomba y del ventilador, cada uno con su fusible.','Masas: N27, N28, G17 y G24. Cinco voltios para los sensores: N26 y N34; su masa: N29, N38 y N39',()=>lit?'cerrados':'abiertos'],
- ['Llave','bombin','G18, por el relé','','Al girarla cierra el relé principal, y en la última posición manda al arranque.','',()=>['fuera','arranque','encendido'][lit]],
+ ['Batería','bateria','no pasa por la ECU','','Alimenta todo. La ECU guarda sus mapas aunque se desconecte.','',()=>lit===1?'10,5 V':anda()?'14,2 V':'12,6 V'],
+ ['Relés y fusibles','caja_reles','A26 manda; A18 y A25 reciben los 12 V','12, 25, 60 y 62','Relé principal, de la bomba y del ventilador, cada uno con su fusible.','Masas: A10 y A11. Cinco voltios para los sensores: C25; su masa: C26',()=>lit?'cerrados':'abiertos'],
+ ['Llave','bombin','A13','','Al girarla despierta la ECU, que cierra el relé principal, y en la última posición manda al arranque.','',()=>['fuera','arranque','encendido'][lit]],
  ['Motor de arranque','arranque','no pasa por la ECU','','Dos cables: el rojo grueso viene de la batería, y el fino, de la llave, mueve el solenoide.','12 V',()=>lit===1?'girando':'en reposo'],
  ['Alternador','alternador','no pasa por la ECU','','El cable rojo carga la batería. Por el enchufe de dos patas van la luz de carga y la lectura de voltaje.','14,2 V, estimado',()=>anda()?'cargando':'en reposo']]]];
 // ---------- tune-up: el desgaste de las piezas de mantenimiento, su cambio y las pruebas del manual ----------
@@ -350,11 +360,11 @@ const MEJORAS=[
  ['colectores','Colectores largos de escape','escape','Cada cilindro lleva su tubo largo, y el gas quemado sale sin estorbar al siguiente. Se nota arriba.','3SX midió 10 hp más en las ruedas pasadas las 6000 vueltas','Necesitan ECU ajustada e inyectores si sumas más piezas.'],
  ['escape','Escape libre','tubos_escape','Catalizador deportivo, tubo más ancho y silenciador abierto. El motor sopla mejor y suena más fuerte.','Con los colectores, 3SX midió unos 20 hp más en las ruedas','Quitar el catalizador del todo no es legal en la calle.'],
  ['filtro','Filtro de aire deportivo','filtro_aire','Frena un poco menos el aire. Solo, casi no se nota.','La guía de dueños de 3SGTO cuenta 1 hp en las ruedas','Lejos del calor del motor, o respira aire caliente y pierde fuerza.'],
- ['levas','Levas 266/272','leva_admision_izq','Abren más las válvulas y durante más tiempo. Ganan arriba y pierden abajo, y el ralentí tiembla más.','Brian Crower: 266° y 272°, alzada de 10,2 y 9,7 mm; las de fábrica, 251°, 243° y 8,9 mm. Ganancia estimada: los dueños cuentan de 5 a 30 hp','Piden resortes de válvula nuevos. Por cálculo, entre válvula y pistón quedan unos 2,4 mm de los 3,2 de fábrica.'],
+ ['levas','Levas 266/272','leva_admision_izq','Abren más las válvulas y durante más tiempo. Ganan arriba y pierden abajo, y el ralentí tiembla más.','Brian Crower: 266° y 272°, alzada de 10,2 y 9,7 mm; las de fábrica, 251°, 243° y 8,9 mm. Ganancia estimada: los dueños cuentan de 5 a 30 hp','Piden resortes de válvula nuevos. Por cálculo, entre válvula y pistón quedan 1,9 mm de los 3,1 de fábrica; con los pistones de 11, 2,0.'],
  ['culatas','Culatas trabajadas','culata','Se agrandan y pulen los conductos para que pase más aire.','Ganancia estimada','Es trabajo de taller especializado: no se deshace.'],
  ['pistones','Pistones de compresión 11','piston','Aprietan más la mezcla, de 10 a 11 veces, y cada explosión empuja más en todas las vueltas.','Ganancia calculada con el ciclo del motor','Con 91 octanos golpetea y la ECU quita chispa: mejor 93 o más.'],
  ['polea','Polea chica de cigüeñal','polea_ciguenal','Mueve más despacio el alternador y las bombas, y le quitan menos fuerza al motor.','Calculada. La tienda 3SX dice de 10 a 15 hp, pero esas bombas no gastan tanto','La de fábrica lleva goma que calma las vibraciones del cigüeñal y la de aluminio no. Además, el alternador carga menos.'],
- ['inyectores','Inyectores de 360 cm³','inyectores','No dan caballos solos. Los de fábrica ya van al 98 % a 6000 vueltas, y con más aire la mezcla queda pobre.','Los del turbo: 360 cm³ por minuto; los de fábrica, 210','Son de baja resistencia: sin su caja de resistencias dañan la ECU de fábrica. Y hay que decirle a la ECU que son más grandes; aquí se hace solo.']];
+ ['inyectores','Inyectores de 360 cm³','inyectores','No dan caballos solos. Los de fábrica ya van al 98 % a 6000 vueltas, y con más aire la mezcla queda pobre.','Los del turbo: 360 cm³ por minuto; los de fábrica, 210','Son de baja resistencia: dañarían la ECU de fábrica, que necesita una caja de resistencias. La Nexus S3 los maneja directo. Hay que decirle que son más grandes; aquí se hace solo.']];
 // lo que se vende de verdad: texto, precio visto en diciembre de 2026 y página
 const TIENDA={
  colectores:['3SX 3SXNAHDRLongD, de acero inoxidable','700 US$','https://www.3sx.com/3sx-na-long-tube-headers-stainless-steel'],
@@ -362,23 +372,24 @@ const TIENDA={
  levas:['Brian Crower BC0141, con el juego de resortes BC0140 aparte (449 US$)','1128 US$','https://3swarehouse.com/product/brian-crower-camshaft-upgrade-266-272/'],
  pistones:['Sin confirmar. Los Wiseco que se venden para este motor son de compresión 8, para turbo: quitarían fuerza','',''],
  polea:['3SX Pulley3SXDOHC92UD, de aluminio, para 1992 a 1999','130 US$','https://www.3sx.com/3sx-custom-crank-pulley-underdrive-3000gtstealth'],
- inyectores:['Los del 3000GT turbo, reacondicionados, más su caja de resistencias (45 US$)','280 US$','https://3swarehouse.com/product/refurbished-fuel-injectors-3000gt-vr4-and-stealth-turbo/']};
+ inyectores:['Los del 3000GT turbo, reacondicionados. Con la Nexus S3 no hace falta la caja de resistencias','280 US$','https://3swarehouse.com/product/refurbished-fuel-injectors-3000gt-vr4-and-stealth-turbo/']};
 let mejora=null;
+const NUEVA={colectores:'colectores_largos',escape:'escape_libre',filtro:'filtro_conico',levas:'leva_admision_izq_brava',culatas:'culata_trabajada',pistones:'piston_alto',polea:'polea_chica',inyectores:'inyectores_grandes'}; // la que se señala de cada una
 const picoHp=c=>Math.round(Math.max(...c.map(q=>q.kw))*1.341);
 function gana(k){const p={...ec.partes},f=v=>{Fisica.ajusta({...ec,partes:{...p,[k]:v}});return picoHp(fis.curva())},d=f(true)-f(false);ec=structuredClone(Fisica.ajusta({...ec,partes:p}));return d}
 function cuentaPotencia(){if(!serie||!mia)return;const a=picoHp(serie),b=picoHp(mia),n=Fisica.PARTES.filter(k=>ec.partes[k]).length,m=new Fisica.Motor();m.w=6500*Math.PI/30;const pobre=m.lambda>.93,g=[1500,3000,4500,6000].some(r=>{m.w=r*Math.PI/30;return m.atraso>.4});
  $('total').textContent=`${n?`Con ${n} ${n>1?'piezas':'pieza'}: `:'Sin piezas de potencia: '}${b} hp`+(b!==a?` (${b>a?'+':'−'}${Math.abs(b-a)})`:'')+'.'+(pobre?' A fondo falta gasolina: pon los inyectores.':'')+(g?' Hay golpeteo: sube los octanos en la pestaña ECU.':'')}
-function dibujaMejoras(){$('partes').innerHTML=MEJORAS.map(([k,t,,q,d,v])=>{const a=mejora===k,p=ec.partes[k];return`<button data-p="${k}" aria-expanded="${a}">${t}<span class="${p?'puesta':''}">${p?'puesta ✓':'de fábrica'}</span></button>`+(a?`<div id="tarea_p"><p>${q}</p><p><b>${p?'Está dando':'Daría ahora'}:</b> ${(x=>(x<0?'−':'+')+Math.abs(x))(gana(k))} hp</p><p><b>Dato:</b> ${d}.</p>${(z=>z?`<p><b>En la tienda:</b> ${z[0]}${z[1]?`, ${z[1]}. <a href="${z[2]}" target="_blank" rel="noopener">Ver</a>`:'.'}</p>`:'')(TIENDA[k])}<p><b>Ojo:</b> ${v}</p><div class="par"><button id="monta">${p?'Quitar':'Poner'}</button><button id="psola">Ver sola</button></div></div>`:'')}).join('');
- if(mejora){const k=mejora;$('monta').onclick=()=>{ec.partes[k]=!ec.partes[k];aplica();$('monta').focus({preventScroll:true})};ensena(MEJORAS.find(m=>m[0]===k)[2],$('psola'))}}
-$('partes').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;mejora=mejora===b.dataset.p?null:b.dataset.p;if(!mejora)marca_(null);dibujaMejoras();const q=$('partes').querySelector('[aria-expanded=true]');if(q){q.focus({preventScroll:true});$('ecu').scrollTop+=q.getBoundingClientRect().top-$('ecu').getBoundingClientRect().top}});
+function dibujaMejoras(){trae();$('partes').innerHTML=MEJORAS.map(([k,t,,q,d,v])=>{const a=mejora===k,p=ec.partes[k];return`<button data-p="${k}" aria-expanded="${a}">${t}<span class="${p?'puesta':''}">${p?'puesta ✓':'de fábrica'}</span></button>`+(a?`<div id="tarea_p"><p>${q}</p><p><b>${p?'Está dando':'Daría ahora'}:</b> ${(x=>(x<0?'−':'+')+Math.abs(x))(gana(k))} hp</p><p><b>Dato:</b> ${d}.</p>${(z=>z?`<p><b>En la tienda:</b> ${z[0]}${z[1]?`, ${z[1]}. <a href="${z[2]}" target="_blank" rel="noopener">Ver</a>`:'.'}</p>`:'')(TIENDA[k])}<p><b>Ojo:</b> ${v}</p><div class="par"><button id="monta">${p?'Quitar':'Poner'}</button><button id="psola">Ver sola</button></div></div>`:'')}).join('');
+ if(mejora){const k=mejora;$('monta').onclick=()=>{ec.partes[k]=!ec.partes[k];aplica();$('monta').focus({preventScroll:true})};ensena(nuevas?NUEVA[k]:MEJORAS.find(m=>m[0]===k)[2],$('psola'))}refresca()}
+$('partes').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;mejora=mejora===b.dataset.p?null:b.dataset.p;if(!mejora)marca_(null);dibujaMejoras();const q=$('partes').querySelector('[aria-expanded=true]');if(q){q.focus({preventScroll:true});q.scrollIntoView({block:'start'})}});
 for(const[b,v]of[['todas_',true],['ninguna',false]])$(b).addEventListener('click',()=>{for(const k in ec.partes)ec.partes[k]=v;aplica()});
-for(const c of['potencia','uso'])$('c_'+c).addEventListener('click',()=>{for(const x of['potencia','uso'])$('c_'+x).setAttribute('aria-pressed',x===c);$('mejoras').hidden=c==='uso';$('cuidado').hidden=c!=='uso';marca_(null);trabajo=mejora=null;dibujaTaller()});
+for(const c of['potencia','uso'])$('c_'+c).addEventListener('click',()=>{for(const x of['potencia','uso'])$('c_'+x).setAttribute('aria-pressed',x===c);$('mejoras').hidden=c==='uso';$('cuidado').hidden=c!=='uso';marca_(null);trabajo=mejora=null;refresca();dibujaTaller()});
 const uso_=k=>ec.uso[k]/Fisica.TOCA[k],estado=u=>u<.8?'al día':u<=1?'ya casi':'le toca cambio';
 function dibujaTaller(){if(!$('mejoras').hidden){dibujaMejoras();cuentaPotencia();return}const n=TRABAJOS.filter(([k])=>uso_(k)>1).length,km=Math.max(...Object.values(ec.uso));
  $('usado').textContent=!km?'Todo está nuevo. Rueda unos kilómetros para ver cómo se gasta y cámbialo pieza por pieza.':n?`${n} de ${TRABAJOS.length} ya necesitan cambio. Toca una para verla en el motor.`:'Todo sigue dentro de lo que pide el manual.';
  $('trabajos').innerHTML=TRABAJOS.map(([k,t,,q,d,v])=>{const u=uso_(k),a=trabajo===k;return`<button data-t="${k}" aria-expanded="${a}">${t}<span class="${u>1?'mal':''}">${estado(u)}</span></button>`+(a?`<div id="tarea"><p>${q}</p><p><b>Ahora:</b> ${v(Math.min(3,u))}, con ${miles(ec.uso[k])} km de ${miles(Fisica.TOCA[k])}</p><p><b>Dato:</b> ${d}</p><div class="par"><button id="pone">Poner nueva</button><button id="tsola">Ver sola</button></div></div>`:'')}).join('');
  if(trabajo){const k=trabajo;$('pone').onclick=()=>{ec.uso[k]=0;aplica()};ensena(TRABAJOS.find(t=>t[0]===k)[2],$('tsola'))}leeTaller()}
-$('trabajos').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;trabajo=trabajo===b.dataset.t?null:b.dataset.t;if(!trabajo)marca_(null);dibujaTaller();const q=$('trabajos').querySelector('[aria-expanded=true]');if(q){q.focus({preventScroll:true});$('ecu').scrollTop+=q.getBoundingClientRect().top-$('ecu').getBoundingClientRect().top}});
+$('trabajos').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;trabajo=trabajo===b.dataset.t?null:b.dataset.t;if(!trabajo)marca_(null);dibujaTaller();const q=$('trabajos').querySelector('[aria-expanded=true]');if(q){q.focus({preventScroll:true});q.scrollIntoView({block:'start'})}});
 $('rueda_').addEventListener('click',()=>{const viejo=Math.max(0,uso_('aceite')-1);for(const k in ec.uso)ec.uso[k]+=2e4;fis.desgaste=Math.min(1,fis.desgaste+.008+.015*Math.min(4,viejo));aplica()}); // desgaste del motor por el camino (est.)
 $('nuevo').addEventListener('click',()=>{for(const k in ec.uso)ec.uso[k]=0;aplica()});
 // cada prueba: nombre, lectura (null si falta la condición), qué hace falta, rango del manual y si pasa
@@ -392,23 +403,23 @@ function pruebas(){const quieto=lit===2&&+$('rpm').value===0&&fis.colector<6e4,t
  ['Aceite al ralentí',tibio?Math.round(fis.presion)+' kPa':null,'el acelerador en 0 y el agua a 76 °C','80 o más',fis.presion>=80]]}
 function leeTaller(){$('medidas_').innerHTML='<tr><th scope="col">Prueba</th><th scope="col">Ahora</th><th scope="col">Debe dar</th></tr>'+pruebas().map(([n,v,f,d,ok])=>`<tr><th scope="row">${n}</th><td class="${v&&!ok?'mal':''}">${v===null?'Necesita '+f:v+(ok?' ✓':' ✗')}</td><td>${d}</td></tr>`).join('')}
 let cable=null;
-function dibujaCables(){$('cables').innerHTML='<p>Toca una pieza para verla en el motor con su cable. N es el enchufe negro de la ECU y G el gris.</p>'+CABLES.map(([t,L],i)=>`<h2>${t}</h2>`+L.map((c,j)=>`<button data-c="${i},${j}" aria-expanded="false">${c[0]}<span></span></button>`).join('')).join('')}
+function dibujaCables(){$('cables').innerHTML='<p>Toca una pieza para verla en el motor con su cable. A y C son los dos enchufes de la ECU; el número es la pata.</p>'+CABLES.map(([t,L],i)=>`<h2>${t}</h2>`+L.map((c,j)=>`<button data-c="${i},${j}" aria-expanded="false">${c[0]}<span></span></button>`).join('')).join('')}
 $('cables').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const h=$('hilos'),abierto=cable&&cable.b===b;if(h)h.remove();if(cable)cable.b.setAttribute('aria-expanded',false);if(abierto){cable=null;marca_(null);return}
  const[i,j]=b.dataset.c.split(',').map(Number),c=CABLES[i][1][j],d=document.createElement('div');cable={b,c};b.setAttribute('aria-expanded',true);d.id='hilos';
  d.innerHTML=`<p>${c[4]}</p><p><b>En la ECU:</b> ${c[2]}</p>${c[3]?`<p><b>En la ECU de fábrica:</b> ${c[3]}</p>`:''}${c[5]?`<p><b>Para medir:</b> ${c[5]}</p>`:''}${c[7]?`<svg viewBox="0 0 360 ${c[7]().length*20+16}" role="img" aria-label="Señal en dos vueltas del cigüeñal"></svg>`:''}<button>Ver sola</button>`;b.after(d);
  ensena(c[1],d.lastChild);leeCables()});
 // pinta la pieza `n`, lleva la cámara a ella y deja en `boton` el verla sola
-function ensena(n,boton){const x=todas.find(([,p])=>p.n===n);if(!x)return;const q={o:x[0],p:x[1],t:titulo(x[1]),i:0};boton.onclick=()=>aisla(q);marca_(q);const s=esfera(q),v=new T.Vector3(s.center.x*.6,Math.abs(s.center.y)<60?-300:s.center.y,0).normalize();v.y+=.55;mira(s.center.clone(),Math.max(140,s.radius*1.5),v)}
+function ensena(n,boton){const x=todas.find(([,p])=>p.n===n);if(!x)return;const q={o:x[0],p:x[1],t:titulo(x[1]),i:0};boton.onclick=()=>aisla(q);marca_(q);const s=esfera(q),v=new T.Vector3(s.center.x*.6,Math.abs(s.center.y)<60?-300:s.center.y,0).normalize();v.z+=.55;mira(s.center.clone(),Math.max(140,s.radius*1.5),v)}
 function leeCables(){for(const b of $('cables').querySelectorAll('button[data-c]')){const[i,j]=b.dataset.c.split(',');b.lastChild.textContent=CABLES[i][1][j][6]()}
  const s=cable&&$('hilos').querySelector('svg');if(s){const F=cable.c[7](),h=F.length*20,X=x=>24+x*.46;s.innerHTML=F.map(([t,f],k)=>{let d='',a;for(let x=0;x<=720;x+=2){const y=k*20+(lit&&f(x)?4:16);d+=a===undefined?`M${X(x)} ${y}`:y!==a?`H${X(x)}V${y}`:'';a=y}return`<text x="0" y="${k*20+15}" font-size="12" fill="var(--soft)">${t}</text><path d="${d}H${X(720)}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`}).join('')+`<path d="M${X(mod(fis.a/R,720))} 0V${h}" stroke="var(--red)" stroke-width="2"/>`+[0,180,360,540,720].map(x=>`<text x="${X(x)}" y="${h+13}" font-size="11" text-anchor="${x===720?'end':'middle'}" fill="var(--soft)">${x}°</text>`).join('')}}
 $('fabrica').addEventListener('click',()=>{ec={...Fisica.FABRICA(),uso:ec.uso,partes:ec.partes};$('vic').value=0;$('corte').value=ec.corte;$('minimo').value=ec.ralenti;$('octanos').value=ec.octanos;aplica()});
 let desde=0,lento=.03;const BOCAS=[[450, -236, -212], [450, 286, -212]]; // puntas de los dos tubos de escape
-const parar=()=>{lit=0;$('play').textContent=fis.gripado?'Repara el motor':'Enciende el motor';$('play').className='';$('pista').textContent='Gira el volante con el dedo';letrero(fis.gripado?'Bloqueado':'Apagado');calla();sucio=true;ultimo=null};
+const parar=()=>{lit=0;$('play').textContent=fis.gripado?'Repara el motor':'Enciende el motor';$('play').className='';$('pista').textContent='Gira el volante con el dedo o el ratón';letrero(fis.gripado?'Bloqueado':'Apagado');calla();sucio=true;ultimo=null};
 const enciende=()=>{lit=1;vel=0;desde=0;$('play').textContent='Apaga el motor';$('play').className='on';$('pista').textContent='Arranque: su piñón mueve el volante';letrero('Arrancando…')};
 function letrero(t){$('letrero').textContent=t;$('letrero').className=t==='Apagado'?'':'on'}
 const vapor=[...Array(12)].map((_,i)=>({f:i/12,k:i%5-2})); // sale del tapón del radiador al hervir
 const nube=document.createElement('canvas');nube.width=nube.height=64;{const c=nube.getContext('2d'),q=c.createRadialGradient(32,32,2,32,32,32);q.addColorStop(0,'rgba(120,120,126,.8)');q.addColorStop(1,'rgba(120,120,126,0)');c.fillStyle=q;c.fillRect(0,0,64,64)}
-const humos=new T.CanvasTexture(nube),humo=[...Array(16)].map((_,i)=>{const o=new T.Sprite(new T.SpriteMaterial({map:humos,transparent:true,depthWrite:false}));o.visible=false;esc.add(o);return{o,f:i/16,b:BOCAS[i%2]}}); // humo de los dos escapes
+const humos=new T.CanvasTexture(nube),humo=[...Array(16)].map((_,i)=>{const o=new T.Sprite(new T.SpriteMaterial({map:humos,transparent:true,depthWrite:false}));o.visible=false;esc.add(o);return{o,f:i/16,i}}); // humo de los escapes
 for(const h of vapor){h.o=new T.Sprite(new T.SpriteMaterial({map:humos,color:'#fff',transparent:true,depthWrite:false}));h.o.visible=false;esc.add(h.o)}
 // gotas que siguen el recorrido: el aceite (colador, filtro, galería, taqués, levas y vuelta al cárter) y la gasolina (bomba, filtro, rieles, inyectores y retorno)
 const chorros=[];
@@ -444,7 +455,7 @@ function avanza(dt){reloj+=dt;
  const pide=va?(pie*74*R):0;if(Math.abs(pide-abre)>.002){abre+=(pide-abre)*k;ultimo=null}
  if(rpm&&!agarre)g+=fis.girado/(conGas()?LENTO*2.4:LENTO);else if(!agarre&&Math.abs(vel)>2){g+=vel*dt;vel*=Math.exp(-dt*2.2)}
  esc.position.set(0,lit===2?1.5*Math.sin(reloj*90):0,lit===2?1.2*Math.sin(reloj*130):0); // el temblor del motor en marcha
- for(const h of humo){h.o.visible=lit===2;if(lit!==2)continue;h.f=(h.f+dt*.55)%1;h.o.position.set(h.b[0]+30+h.f*260,h.b[1],h.b[2]+h.f*h.f*170);h.o.scale.setScalar(50+h.f*170);h.o.material.opacity=.8*(1-h.f)}
+ for(const h of humo){h.o.visible=lit===2;if(lit!==2)continue;h.f=(h.f+dt*.55)%1;const L=puesta('escape')?nuevas.salidas:BOCAS,b=L[h.i%L.length];h.o.position.set(b[0]+30+h.f*260,b[1],b[2]+h.f*h.f*170);h.o.scale.setScalar(50+h.f*170);h.o.material.opacity=.8*(1-h.f)}
  const hierve=fis.w>30&&(fis.hierve||!fis.junta)&&fis.agua>.05;for(const h of vapor){h.o.visible=hierve;if(!hierve)continue;h.f=(h.f+dt*.5)%1;h.o.position.set(-170+h.f*60*h.k,510+h.f*80,185+h.f*330);h.o.scale.setScalar(50+h.f*230);h.o.material.opacity=.9*(1-h.f);sucio=true}
  if(lit||rpm)sucio=true;
  if(chorros.length&&(rpm||sucio))corre(dt)
@@ -471,12 +482,12 @@ function mira(c,r,d,ya){const a=Math.min(cam.fov*R,2*Math.atan(Math.tan(cam.fov*
  vuelo={t:quieto||ya?1:0,de:cam.position.clone(),a:c.clone().addScaledVector(d.clone().normalize(),l),de_:orb.target.clone(),a_:c.clone()};vuela(0)}
 function vuela(dt){vuelo.t=Math.min(1,vuelo.t+dt*1.8);const k=vuelo.t*vuelo.t*(3-2*vuelo.t);cam.position.lerpVectors(vuelo.de,vuelo.a,k);orb.target.lerpVectors(vuelo.de_,vuelo.a_,k);const fin=vuelo.t===1;orb.update();if(fin)vuelo=null;sucio=true}
 orb.addEventListener('start',()=>vuelo=null);
-function cambia(m){const cual_=m,taller=m==='tune',tune=m==='ecu'||taller;if(tune)m='motor';if(m===modo){abreEcu(tune,taller);for(const b of $('modos').children)b.setAttribute('aria-pressed',b.dataset.m===cual_);return}if(modo==='motor')guardada=[cam.position.clone(),orb.target.clone()];
+function cambia(m){const cual_=m,taller=m==='tune',tune=m==='ecu'||taller;if(tune)m='motor';if(m===modo){abreEcu(tune,taller);for(const b of $('modos').children)b.setAttribute('aria-pressed',b.dataset.m===cual_);return}mejora=null;if(modo==='motor')guardada=[cam.position.clone(),orb.target.clone()];
  parar();fis.w=0;vel=0;modo=m;document.body.dataset.modo=m;for(const b of $('modos').children)b.setAttribute('aria-pressed',b.dataset.m===cual_);abreEcu(tune,taller);
  sola=null;marca_(null);brasa.intensity=0;for(const c of chorros)c.o.visible=false;mide();
  if(m==='motor'){vuelo=null;orb.minDistance=250;cam.near=10;cam.updateProjectionMatrix();cam.position.copy(guardada[0]);orb.target.copy(guardada[1]);orb.update()}
  if(m==='ciclo'){andando=true;hasta=null;g=300;const e=D.banco[1].cilindro;mira(new T.Vector3(XC,e[1][2]*168+8,e[2][2]*168),165,new T.Vector3(-1,-.16,.1))}
- if(m==='piezas'){ficha(null);catalogo()}
+ if(m==='piezas'){ficha(null);catalogo();if(!cargando)trae()}
  ultimo=null;viste()}
 $('modos').addEventListener('click',e=>{if(D&&e.target.dataset.m)cambia(e.target.dataset.m)});
 
@@ -542,11 +553,11 @@ $('sigue').addEventListener('click',()=>{andando=!andando;hasta=null});
 $('grado').addEventListener('input',()=>{andando=false;hasta=null;g=360+ +$('grado').value});
 
 // ---------- piezas, una a una ----------
-const GRUPOS=[['Soportes del motor',/^soportes? del motor|^horquillas del motor|^soporte de la caja|tope de balanceo|gomas de los soportes|poste|tablero del banco/],['Bloque, cigüeñal y pistones',/^(?!aceite|anticong|sensor).*(bloque|cig|biela|pist|segment|bancada|cojinete|volante|corona|embrague|diafragma|plato de p|chaveta|muelles del disco|bul[oó]n|ret[eé]n)/],['Correas y accesorios',/alternador|compresor|direcci|aire acond|arranque|correa del|tensora/],['Distribución',/correa de dis|dientes|tensor|gu[ií]a$|excent|excént|rodamientos/],
+const GRUPOS=[['Piezas de potencia',/^$/],['Soportes del motor',/^soportes? del motor|^horquillas del motor|^soporte de la caja|tope de balanceo|gomas de los soportes|poste|tablero del banco/],['Bloque, cigüeñal y pistones',/^(?!aceite|anticong|sensor).*(bloque|cig|biela|pist|segment|bancada|cojinete|volante|corona|embrague|diafragma|plato de p|chaveta|muelles del disco|bul[oó]n|ret[eé]n)/],['Correas y accesorios',/alternador|compresor|direcci|aire acond|arranque|correa del|tensora/],['Distribución',/correa de dis|dientes|tensor|gu[ií]a$|excent|excént|rodamientos/],
  ['Escape',/m[uú]ltiple de escape|junta(s)? de(l| los)? (escape|tubos de)|tubos de escape|protector|ox[ií]geno/],['Culatas y válvulas',/culata|v[aá]lvula|balanc|taqu|[aá]rbol|leva|asiento|gu[ií]as y|tapa derecha|tapa izq|rombos|esp[aá]rragos y|aros de fuego|^tornillos$|^retenes/],
  ['Gasolina',/gasolina|inyector|regulador/],['Admisión de aire',/admisi|pleno|mariposa|ralent|acelerador|aire|pcv|respiradero|resonadora/],['Agua y aceite',/agua|aceite|termost|c[aá]rter|colador|radiador|anticong|ventilador|reserva|manguera/],['Eléctrico',/./]];
 let orden=[];
-function catalogo(){orden=todas.filter(([,p])=>!MITAD(p.n)).map(([o,p])=>({o,p,t:titulo(p),i:0,k:GRUPOS.findIndex(([,r])=>r.test(titulo(p).toLowerCase()))})).sort((a,b)=>a.k-b.k||a.t.localeCompare(b.t,'es'));
+function catalogo(){orden=todas.filter(([,p])=>!MITAD(p.n)).map(([o,p])=>({o,p,t:titulo(p),i:0,k:p.m?0:GRUPOS.findIndex(([,r])=>r.test(titulo(p).toLowerCase()))})).sort((a,b)=>a.k-b.k||a.t.localeCompare(b.t,'es'));
  const llano=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=llano($('busca').value.trim());let k=-1,h='';orden.forEach((x,i)=>{if(!llano(x.t).includes(q))return;if(x.k!==k){k=x.k;h+=`<h2>${GRUPOS[k][0]}</h2>`}h+=`<button data-i="${i}">${x.t}${x.o.pos.length>1?' × '+x.o.pos.length:''}</button>`});$('lista').innerHTML=h||'<p>No hay ninguna pieza con ese nombre.</p>'}
 function ficha(x){sola=x;$('lista').hidden=$('busca').hidden=!!x;$('ficha').hidden=!x;if(!x)return;
  const otra=todas.find(([,p])=>p.n&&MITAD(p.n)===x.p.n),caja=new T.Box3();for(const p of otra?[x.p,otra[1]]:[x.p]){const m=new T.Vector3(...p.min);caja.expandByPoint(m).expandByPoint(m.clone().add(new T.Vector3(...p.paso).multiplyScalar(65535)))}const mm=caja.getSize(new T.Vector3()).toArray().map(Math.round);$('nombre').textContent=x.t;$('medidas').textContent=`${mm.join(' × ')} mm en el modelo${x.o.pos.length>1?`; el motor lleva ${x.o.pos.length}`:''}`;$('dentro').setAttribute('aria-pressed',!!x.sitio)}
@@ -575,8 +586,8 @@ $('lienzo').addEventListener('pointerup',e=>{if(!baja||cargando||modo==='ciclo'|
    if(performance.now()-t0>8){await new Promise(requestAnimationFrame);t0=performance.now()}}
   if(done)break}
  if(todas.length!==D.cuantas)throw new Error('llegaron '+todas.length+' de '+D.cuantas+' piezas');
- cargando=false;$('carga').remove();if(modo==='piezas')catalogo();sucio=true;if(!quieto&&!lit&&modo==='motor'){enciende();$('play').textContent='Pon el sonido'} // el teléfono solo deja sonar tras un toque
+ cargando=false;$('carga').remove();if(modo==='piezas'){catalogo();trae()}sucio=true;if(!quieto&&!lit&&modo==='motor'){enciende();$('play').textContent='Pon el sonido'} // el teléfono solo deja sonar tras un toque
 }catch(e){$('aviso').textContent='No se pudo cargar el motor. Recarga la página.';$('barra').remove();console.error(e)}})();
-window.motor={onda:ONDA,viva:()=>viva,tiempos:(n,l,v,x)=>({alto:(g=x,altura(n,l)),alza:tabla(v,x-120*(n-1),0),giro:fase(n,l)}),datos:()=>D,cambia,gases:()=>gasGrupo.visible?gases.filter(q=>q.grupo.visible).length:0,aisla:n=>aisla(orden.find(x=>x.p.n===n)),ve:x=>{andando=false;hasta=null;g=360+x},son,todas,avanza,parar,enciende,pon(x){parar();fis.w=0;vel=0;g=x;pinta();for(let i=0;i<60;i++)pagina();ren.render(esc,cam)},altura,vivas,cam,orb,fis,estado:()=>({lit,rpm:fis.rpm,g,abre,enTarjeta,peso:todas.reduce((a,[o])=>a+o.pesa,0),piezas:todas.length})};
+window.motor={nuevas:()=>nuevas,onda:ONDA,viva:()=>viva,tiempos:(n,l,v,x)=>({alto:(g=x,altura(n,l)),alza:tabla(v,x-120*(n-1),0),giro:fase(n,l)}),datos:()=>D,cambia,gases:()=>gasGrupo.visible?gases.filter(q=>q.grupo.visible).length:0,aisla:n=>aisla(orden.find(x=>x.p.n===n)),ve:x=>{andando=false;hasta=null;g=360+x},son,todas,avanza,parar,enciende,pon(x){parar();fis.w=0;vel=0;g=x;pinta();for(let i=0;i<60;i++)pagina();ren.render(esc,cam)},altura,vivas,cam,orb,fis,estado:()=>({lit,rpm:fis.rpm,g,abre,enTarjeta,peso:todas.reduce((a,[o])=>a+o.pesa,0),piezas:todas.length})};
 requestAnimationFrame(paso);
 }</script></body></html>

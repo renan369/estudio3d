@@ -445,19 +445,19 @@ def servicios():
     p["llave"] = p["llave"].translate((*LLAVE, -230))
     # mazo de cables: de la computadora a cada sensor
     ramal = lambda *a: manguera(a, 3.2, 10, 9)
-    ze = nueva.Z0 + 19.5
-    com = [(-25, -384, ze), (-25, -372, ze), (-34, -354, TABLA + 26)]
+    ze = nueva.Z0 + 22.5
+    com = [(-29, -350, ze), (-29, -341, ze), (-22, -328, TABLA + 26)]
     tronco = [*com, (120, -340, -298), (290, -322, -298), (338, -318, -220), (345, -312, -110), (340, -236, 40), (326, -240, 150), (320, -140, 205), (318, 20, 226), (328, 130, 212), (318, 214, 208), (290, 226, 214)]      # sube por el lado de la caja de cambios
     lev = np.array([-212, LEVA_S[0] + 66 * math.cos(math.radians(160)), LEVA_S[1] + 66 * math.sin(math.radians(160))])
     p["mazo"] = une([
-        manguera([(-25, -384, ze), (-25, -372, ze), (-34, -354, TABLA + 26), (-10, -342, TABLA + 24)], 7, 14, 10),
-        manguera([(-105, -384, ze), (-105, -370, ze), (-90, -356, TABLA + 26), (-34, -354, TABLA + 26)], 5.5, 14, 10),
-        ramal((0, -543, TABLA + 8), (16, -543, TABLA + 8), (30, -530, TABLA + 8), (36, -500, TABLA + 8), (36, -400, TABLA + 8), (24, -366, TABLA + 14), (-10, -342, TABLA + 24)),      # de los relés al mazo
+        manguera([*com, (-10, -318, TABLA + 24)], 7, 14, 10),
+        manguera([(-67.6, -350, ze), (-67.6, -340, ze), (-54, -328, TABLA + 26), (-22, -328, TABLA + 26)], 5.5, 14, 10),
+        ramal((0, -543, TABLA + 8), (16, -543, TABLA + 8), (30, -530, TABLA + 8), (36, -500, TABLA + 8), (36, -390, TABLA + 8), (30, -350, TABLA + 14), (-10, -318, TABLA + 24)),      # de los relés al mazo
         ramal((60, 28, 234), (-60, 28, 236), (-140, 24, 250), (-195, 8, 254), (-256, 8, 250), (-268, 32, 228), (-264, 60, 196), (-262, 64, 160)),      # sensor del cigüeñal, por el valle
-        ramal(*com, (-120, -372, -288), (-270, -380, -260), (-312, -374, -160), (-310, -350, 0), (-260, -340, 260), tuple(lev - (3, 0, 0))),
+        ramal(*com, (-60, -322, -300), (-120, -340, -304), (-180, -384, -290), (-270, -384, -262), (-312, -374, -160), (-310, -350, 0), (-260, -340, 260), tuple(lev - (3, 0, 0))),
         ramal(*tronco, (264, 262, 206), (250, 286, 198), (227, 276, 194), (227, 268, 196)),
         ramal(*com, (10, -300, -287), (30, -200, -304), (0, 0, -304), (0, 250, -304), (10, 330, -280), (8, 338, -200), (4, 366, -80), (4, 370, 0), (4, 354, -2)),
-        ramal(*com, (-6, -346, -230), (2, -336, -120), (2, -320, -35), (2, -304, -35)),
+        ramal(*com, (-6, -328, -230), (2, -332, -120), (2, -320, -35), (2, -304, -35)),
         ramal(*tronco[:5], (390, -322, -290), (424, -308, -220), (426, -300, -100), (424, -200, 100), (420, -180, 431), (410, -224, 451.5)),
         ramal(*tronco, (262, 215, 215), (250, 150, 235), (244, 100, 262), (228, 70, 285), (204, 48, 285), (194, 44, 250), (170, 28, 234), (60, 28, 234), (26, 0, 238)),
         ramal((252.4, 84, 352.5), (272, 90, 352), (292, 116, 346), (300, 152, 300), (284, 192, 238), (262, 215, 215)),      # enchufe de los inyectores
@@ -470,12 +470,11 @@ def servicios():
         ramal((10, 330, -280), (-50, 322, -298), (-92, 330, -200), (-104, 334, 0), (-124, 332, 100), (-134, *ENCHUFE_ALT), (-144, *ENCHUFE_ALT)),      # alternador: luz de carga y sensado
         ramal((0, 250, -304), (2, 290, -302), (2, 318, -292), (0, 345, -291), (0, 396, -291), (0, 405, -276), (0, 405, -220), (8, 404, -130), (40, 402, -72), (50, 411, -62)),      # motor del ventilador
         ramal((290, -322, -298), (360, -326, -299), (520, -326, -299), (533, -326, -280), (533, -326, -190), (533, -332, -152), (533, -350, -146), (533, -420, -146), (534, -446, -150), (535, -448, -160)),      # bomba de gasolina
-        ramal((-162, -516, TABLA + 11), (-162, -495, TABLA + 10), (-160, -470, TABLA + 10), (-160, -420, TABLA + 10), (-158, -388, TABLA + 14), (-150, -375, -300)),      # módulo puente de la admisión variable
         ramal((-241, 295, -5), (-240, 303, -4), (-222, 316, 2), (-170, 328, 14), (-124, 335, 30), (-111, 334, 44)),      # embrague del compresor
         ramal((-231, 128, 84), (-231, 128, 98), (-244, 122, 122), (-256, 110, 156), (-264, 82, 186), (-264, 60, 196)),      # interruptor de presión de aceite
-        ramal((-105, -370, ze), (-170, -376, -300), (-230, -390, -302), (-245, -415, -302), (-245, -430, -302))])                    # llave
+        ramal((-67.6, -340, ze), (-120, -340, -304), (-180, -384, -290), (-230, -396, -300), (-245, -415, -302), (-245, -430, -302))])                    # llave
     otros = alternador()[0]["compresor_aire"] + frente.filtro()[0]["sonda_aceite"][0] + une([m for n, (m, _) in mariposa()[0].items() if n in ("sensor_mariposa", "motor_ralenti")] + [m for a in (sensores()[0], tubos_escape()[0], aire()[0]) for n, m in a.items() if n in ("sensor_ciguenal", "sensor_leva", "sensor_golpeteo", "transistor", "sondas_lambda", "medidor_aire")])
-    p["mazo"] -= pleno()[0]["motor_admision"][0] + arranque()[0]["arranque"] + arranque()[0]["bornes_arranque"] + radiador()[0]["marco_ventilador"] + une([p[n] for n in ("tablero", "bomba_gasolina")]) + otros + une([p[n] for n in ("conector_computadora", "conector_ecu_24", "caja_reles", "toma_vacio", "bateria", "cable_positivo")])
+    p["mazo"] -= pleno()[0]["motor_admision"][0] + arranque()[0]["arranque"] + arranque()[0]["bornes_arranque"] + radiador()[0]["marco_ventilador"] + une([p[n] for n in ("tablero", "bomba_gasolina")]) + otros + une([p[n] for n in ("conector_computadora", "conector_ecu_c", "caja_reles", "toma_vacio", "bateria", "cable_positivo")])
     p["mazo"] = max(p["mazo"].decompose(), key=lambda m: m.volume())        # sin las virutas de los recortes
     return p, []
 

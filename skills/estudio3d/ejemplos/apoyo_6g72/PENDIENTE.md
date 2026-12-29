@@ -340,3 +340,13 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Tune-up tiene dos caras: Potencia (ocho piezas, `PARTES`) y Mantenimiento. Medidas por la tienda: colectores y escape (3SX). Por dueños: filtro. Calculadas: pistones y polea. Estimadas: levas y culatas.
 - Falta: el dibujo 3D no cambia al poner una pieza de potencia, ni la apertura de las válvulas en Combustión con las levas 266/272. Turbo: sin hacer, pide presión por encima de la del aire en `CARGAS`.
 - Piezas reales que se venden (`TIENDA` en la página; precios de diciembre de 2026). Los pistones Wiseco de catálogo para el 6G72 son de compresión 7,8 a 8,3: no sirven para subir fuerza sin turbo. Sin confirmar: un juego de 91,1 mm y compresión 10,5 u 11.
+
+## Trigésima segunda tanda: piezas de potencia en 3D, Haltech Nexus S3, laptop y tablet
+
+- `mejoras_6g72.py`: 29 piezas de las ocho mejoras, a `mejoras.json` (después de `enciende_6g72.py`). La página las carga al abrir Potencia o Piezas y saca las de fábrica (`quita`). Con las levas cambia la apertura de las válvulas; con la polea, la velocidad de los accesorios; con el escape, de dónde sale el humo. No están en 3D Builds: tope de 512 archivos.
+- Comprobado: sin choques con lo de fábrica ni entre ellas; levas nuevas sin tocar la culata a 12 giros; válvula y pistón, 1,89 mm con levas y pistón de serie y 2,0 con los pistones de 11 (rebajes hechos con la carrera de las levas); bujía y domo, 3,7 mm.
+- Estimado: diámetro y recorrido de colectores y escape, tamaño del filtro y de la polea, forma del domo.
+- ECU: Haltech Nexus S3 (HT-213000), medida en el modelo 3D oficial; patas del plano HT-182200. Reparto de salidas y cuál enchufe es A o C, nuestro. Sin módulo puente ni caja de resistencias. NSP en laptop Windows; Haltech Connect en tablet o teléfono.
+- Página: panel al lado en pantallas acostadas de 700 px o más; abajo en las demás. `prueba_pagina_6g72.js` lo mide a 1366x768, 1180x820 y 820x1180, y que cada mejora entre y salga.
+- Corregido: retenes y tapas de leva de la culata izquierda salían encima de los de la derecha en la página y el visor (`enciende_6g72.py`, unión `giro`).
+- Falta: probar en una tablet y una laptop de verdad; la curva de Combustión sigue siendo la de fábrica aunque haya piezas puestas.

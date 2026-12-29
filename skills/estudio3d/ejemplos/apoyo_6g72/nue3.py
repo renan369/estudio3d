@@ -95,3 +95,5 @@ if modo=='r29':      # tirante del filtro, retén de 37x50x6, y los mismos corte
     for n in('ciguenal','ciguenal_bruto'):
         g=lee(f'{W}/stl4/{n}.stl'); r=g-(barra(23,-214.1,-203.6)-barra(18.5,-215,-203)); r=r+fino if n=='ciguenal' else r-fino; print(n,round(g.volume()),round(r.volume()),len(g.decompose()),len(r.decompose())); sale(n,r,70000)
     P,T=f.bomba_aceite(); Q,T2=f.filtro(); P={**P,**Q}; P['tornillos_frente']=(f.piezas()['tornillos_frente'][0],0); [sale(n,P[n][0],24000) for n in('caja_bomba_aceite','reten_delantero','disco_sensor','tirante_filtro','soporte_filtro','tornillos_frente')]
+if modo=='r32':      # Nexus S3: la computadora, sus enchufes, la caja de relés sin módulo puente y el mazo
+    P=el.servicios()[0]; [sale(n_,P[n_],t_) for n_,t_ in(('computadora',30000),('conector_computadora',9000),('conector_ecu_c',9000),('trabas_ecu',3000),('rotulo_ecu',6000),('caja_reles',9000),('toma_vacio',9000),('cable_positivo',16000),('mazo',24000))]

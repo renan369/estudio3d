@@ -35,8 +35,8 @@ def guarda(p, v, f, luz=None):
         p["o"] = b64(np.round(luz * 255).astype(np.uint8))
 
 
-def realza(piezas, media, blandas=("torsion", "cable"), claras=("aceite", "aceite_presion", "anticongelante")):
-    """media: matriz de la media vuelta que pone la segunda culata."""
+def realza(piezas, media, blandas=("torsion", "cable"), claras=("aceite", "aceite_presion", "anticongelante"), solo=None):
+    """solo: cuántas del principio se guardan; las demás solo dan sombra. media: matriz de la media vuelta que pone la segunda culata."""
     from embreex import rtcore_scene as rtcs
     from embreex.mesh_construction import TriangleMesh
     mallas = [parte(*lee(p)) for p in piezas]
@@ -49,7 +49,7 @@ def realza(piezas, media, blandas=("torsion", "cable"), claras=("aceite", "aceit
     k = np.arange(RAYOS) + .5
     alto, giro = np.sqrt(1 - k / RAYOS), k * np.pi * (3 - 5 ** .5)
     base = np.stack([np.sqrt(k / RAYOS) * np.cos(giro), np.sqrt(k / RAYOS) * np.sin(giro), alto], 1)      # reparto por coseno
-    for p, (v, f), s in zip(piezas, mallas, puesta):
+    for p, (v, f), s in list(zip(piezas, mallas, puesta))[:solo]:
         luz = None
         if s:
             n = trimesh.Trimesh(v, f, process=False).vertex_normals

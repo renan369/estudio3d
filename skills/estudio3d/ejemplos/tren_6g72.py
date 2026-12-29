@@ -187,8 +187,8 @@ def biela(paso):
             "tornillos_biela": (une([uno.translate((0, y, 0)) for y in PERNOS]), set())}
 
 
-def piston():
-    """Pistón, segmentos y bulón, con el bulón en el origen y la cabeza en +z; la admisión mira a -y y la flecha a -x."""
+def piston(domo=0.0):
+    """`domo`: alto del domo de los pistones de más compresión, que copia el techo de la cámara. Pistón, segmentos y bulón, con el bulón en el origen y la cabeza en +z; la admisión mira a -y y la flecha a -x."""
     r = DIAMETRO / 2 - 0.05
     ranuras = ((7.0, 1.2), (12.2, 1.5), (17.6, 3.0))
     caja = lambda a, c: mf.Manifold.cube(tuple(q - p for p, q in zip(a, c))).translate(a)
@@ -202,6 +202,9 @@ def piston():
     s -= barra(BULON + 0.01, -60, 60)
     s -= une([(cil(60, h, n=144) - cil(r - 4, h + 2, n=144).translate((0, 0, -1))).translate((0, 0, CORONA - z - h)) for z, h in ranuras])
     s -= une([barra(1.0, 30, 60, 0, CORONA - 19).rotate((0, 0, a)) for g in (90, 270) for a in range(g - 24, g + 25, 8)])   # desagües del segmento de aceite
+    if domo:                                  # deja libre el anillo que se acerca a la culata; 2,3 mm por debajo del techo
+        techo = lambda k: 32 - k / math.tan(cu.ANGULO)
+        s += cil(41, domo, 41 - domo, 144).translate((0, 0, CORONA)) ^ hacia_x(mf.Manifold.extrude(mf.CrossSection([[(-32, -1), (32, -1), (32, 0), (techo(domo), domo), (-techo(domo), domo), (-32, 0)]]), 100), 1).translate((-50, 0, CORONA))
     for l in (-1, 1):                         # rebajes de las cuatro válvulas
         for sx in (-1, 1):                    # iguales en los dos lados, casi tocándose y con el borde interior recto (foto del pistón sin turbo)
             s -= a_lo_largo(cil(REBAJE, 40, n=72), (sx * VALVULA_X, l * 18, CORONA + (REBAJE_RECTO - 18) * math.tan(cu.ANGULO)), eje(l))

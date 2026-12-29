@@ -31,6 +31,10 @@ const s=http.createServer((q,r)=>{const f=path.join(D,q.url==='/'?'index.html':p
     P()[0].click();$('monta').click();await new Promise(s=>setTimeout(s,900));r.hp.push(puestas(),hp());$('todas_').click();await new Promise(s=>setTimeout(s,900));r.hp.push(puestas(),hp());$('ninguna').click();await new Promise(s=>setTimeout(s,900));r.hp.push(puestas(),hp());$('c_uso').click();
     r.tune=[T().length,malas()];for(let i=0;i<5;i++)$('rueda_').click();r.tune.push(malas());$('fabrica').click();r.tune.push(malas());
     r.sinver=T().map(b=>b.dataset.t).filter(k=>{$('tocada').textContent='';T().find(b=>b.dataset.t===k).click();const mal=!$('tocada').textContent||!$('pone')||!$('tsola').onclick;T().find(b=>b.dataset.t===k).click();return mal});
+    // cada pieza de potencia entra en 3D y saca la de fábrica, y al cerrarla todo vuelve
+    $('c_potencia').click();for(let i=0;i<400&&!motor.nuevas();i++)await new Promise(s=>setTimeout(s,50));const q=motor.nuevas().quita,V=k=>[motor.todas.filter(([,p])=>p.m===k),motor.todas.filter(([,p])=>!p.m&&q[k].includes(p.n||p.tipo))].map(L=>[L.length,L.filter(([o])=>o.quiere).length]);
+    r.cambio=P().map(b=>b.dataset.p).filter(k=>{const toca=()=>P().find(b=>b.dataset.p===k).click();toca();const[n,v]=V(k);toca();const[n2,v2]=V(k);return!(n[0]>0&&n[1]===n[0]&&v[1]===0&&v[0]>=q[k].length&&n2[1]===0&&v2[1]===v2[0])});
+    r.alza=[0,1].map(i=>{if(i)P().find(b=>b.dataset.p==='levas').click();return Math.max(...[...Array(720).keys()].map(x=>motor.tiempos(1,1,-1,x).alza))});P().find(b=>b.dataset.p==='levas').click();$('c_uso').click();
     T().find(b=>b.dataset.t==='bujias').click();$('pone').click();r.tune.push(malas());$('nuevo').click();r.tune.push(malas());r.medidas=$('medidas_').querySelectorAll('td').length;r.ancho=document.documentElement.scrollWidth<=innerWidth;document.querySelector('[data-m=motor]').click()}
    motor.cambia('motor');r.vuelve=motor.todas.filter(([o])=>o.quiere).length;
    // al volver, ninguna copia se quedó encogida ni escondida
@@ -39,6 +43,9 @@ const s=http.createServer((q,r)=>{const f=path.join(D,q.url==='/'?'index.html':p
   assert(r.lista>200&&r.busca>3&&r.busca<20,[r.lista,r.busca]);assert.deepStrictEqual(r.vistas,[[1,1],[1,1]]);assert.deepStrictEqual(r.gases,[6,6,0]);assert.strictEqual(r.letreros,'ECAAEE');for(const[n,l,p1,p2,ia,ic,ea,ec,horario]of r.sinc){assert.strictEqual(l,n%2?1:-1);assert(p1&&p2&&horario,'PMS o giro '+n);[[ia,344],[ic,595],[ea,132],[ec,375]].forEach(([x,y])=>assert(Math.abs(x-y)<=8,`válvula del ${n}: ${x} y no ${y}`))}
   assert.deepStrictEqual([r.hp.filter((_,i)=>i!==4&&i!==6),r.sinpieza],[[8,0,222,1,8,0,222],[]]);assert(r.hp[4]>228&&r.hp[4]<240&&r.hp[6]>260&&r.hp[6]<285,r.hp);
   assert.deepStrictEqual([r.tune,r.sinver,r.medidas,r.ancho],[[7,0,7,7,6,0],[],14,true]);
+  assert.deepStrictEqual(r.cambio,[]);assert(Math.abs(r.alza[0]-8.94)<.1&&r.alza[1]>r.alza[0]+.7,r.alza);
+  // en laptop y tablet acostada el panel va al lado, y en tablet de pie, debajo; nada se sale
+  for(const[w,h,lado]of[[1366,768,true],[1180,820,true],[820,1180,false]]){await p.setViewportSize({width:w,height:h});for(const m of['motor','ecu','tune','ciclo','piezas']){await p.evaluate(m=>document.querySelector(`[data-m=${m}]`).click(),m);const q=await p.evaluate(()=>{const v=document.getElementById('vista').getBoundingClientRect(),m=document.getElementById('mandos').getBoundingClientRect();return[m.left>=v.right-1,document.documentElement.scrollWidth<=innerWidth,v.width*v.height/innerWidth/innerHeight,m.bottom<=innerHeight+1]});assert(q[0]===lado&&q[1]&&q[2]>.3&&q[3],[w,h,m,q])}}
   assert.deepStrictEqual([r.sueltas,r.cables],[[],24]);assert.deepStrictEqual([r.onda,r.salto],[[true,false,false,true],[true,false,true,false]]);
   assert.deepStrictEqual(r.ecu,['15°',true,'13°',5000,'15°',7200,'7200',0]);  assert(r.vuelve>=total-1);assert.deepStrictEqual(r.encogidas,[]);assert.deepStrictEqual(fallos,[]);console.log('bien',JSON.stringify(r));
  }catch(e){console.error(e.message);process.exitCode=1}finally{await b.close();s.close()}});
