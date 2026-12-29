@@ -34,6 +34,9 @@ def main(motor, poses, salida):
         for k in ms:
             cuenta[titulo] = i = cuenta.get(titulo, 0) + 1
             escena.graph.update(frame_to=titulo if i == 1 else f"{titulo} {i}", matrix=gira @ np.array(k).reshape(4, 4).T, geometry=geo)
+    assert (np.abs(escena.extents - (0.75, 0.7, 0.7)) < 0.12).all(), f"el motor no mide lo que debe: {escena.extents}"
+    for n in escena.graph.nodes_geometry:
+        assert abs(np.linalg.det(escena.graph[n][0][:3, :3]) * 1e9 - 1) < 0.35, f"{n}: deformada"      # los muelles sí se comprimen
     datos = escena.export(file_type="glb", include_normals=False)
     open(salida, "wb").write(datos)
     print(len(escena.graph.nodes_geometry), "piezas", len(datos) / 1e6, "MB")
