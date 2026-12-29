@@ -111,7 +111,8 @@ def soportes():
     oreja = mf.CrossSection.batch_hull([redondo(x, z, 20), mf.CrossSection([[(x - 34, 52), (x + 28, 52), (x + 28, 60), (x - 34, 60)]])]) - redondo(x, z, 6.3, 48)
     brazos.append(en_y(oreja, y + 31.05, y + 40) + en_y(oreja, y - 40, y - 31.05) + caja(x - 38, x + 30, y - 62, y + 42, 46, 55, 3) - une([cil(5.3, 40, n=40).translate((*q, 30)) for q in ((x - 26, -166), (x + 18, y + 10))]))
     t += [cil(4.9, 24, n=40).translate((k, -166 if k < x else y + 10, 34)) + mf.Manifold.extrude(mf.CrossSection.circle(8, 6), 7).translate((k, -166 if k < x else y + 10, 55.05)) for k in (x - 26, x + 18)]
-    postes.append(caja(x + 56.05, x + 62, y - 58, y + 58, z - 50, z + 50, 2) + caja(x + 60, x + 100, y - 20, y + 20, TABLA, z + 40, 5) - caja(x + 63, x + 97, y - 17, y + 17, TABLA - 1, z + 36, 3) + caja(x + 35, x + 125, y - 45, y + 45, TABLA, TABLA + 6, 8)
+    # poste por detrás de la caja de cambios, con un brazo por encima de la quinta
+    postes.append(caja(x + 56.05, x + 62, y - 58, y + 58, z - 50, z + 50, 2) + caja(x + 60, x + 203, y - 20, y + 20, z, z + 40, 5) - caja(x + 63, x + 200, y - 17, y + 17, z + 3, z + 37, 3) + caja(x + 163, x + 203, y - 20, y + 20, TABLA, z + 5, 5) - caja(x + 166, x + 200, y - 17, y + 17, TABLA - 1, z + 36, 3) + caja(x + 138, x + 206, y - 45, y + 45, TABLA, TABLA + 6, 8)
                   - une([barra(5.2, x + 50, x + 80, *q, 40) for q in cuatro]))
 
     # --- topes de balanceo: el buje va en la carrocería y la horquilla en el motor

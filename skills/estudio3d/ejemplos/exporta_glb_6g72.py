@@ -23,7 +23,7 @@ def main(motor, poses, salida):
     escena, cuenta = trimesh.Scene(), {}
     gira = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]], float) * [[.001], [.001], [.001], [1]]      # z arriba en mm a y arriba en metros
     for p, ms in zip(piezas, poses):
-        if p.get("capa") == "banco" or p.get("n") in FUERA:
+        if p.get("capa") == "banco" or p["tipo"] == "caja" or p.get("n") in FUERA:
             continue
         v = np.frombuffer(base64.b64decode(p["v"]), np.uint16).reshape(-1, 3) * p["paso"] + p["min"]
         f = np.frombuffer(base64.b64decode(p["f"]), np.uint16 if p["bits"] == 16 else np.uint32).reshape(-1, 3)

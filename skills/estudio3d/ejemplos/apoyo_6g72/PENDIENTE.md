@@ -365,5 +365,9 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 
 - Página: relojes de aguja, vistas rápidas, nombres sobre el motor, despiece animado, ficha del motor en pantallas grandes y banco de colores sobrios.
 - ECU, hoja «Potencia»: chispa y mezcla a fondo con deslizador, E85 y búsqueda del mejor ajuste (`Motor.afina`). De fábrica, solo ajustando: 222 a 224 hp. Con todas las piezas: 276 con 91 octanos y 285 con E85 (efectos del E85, est.).
-- `caja_6g72.py`: caja F5M33 por fuera, según las láminas 22-9, 21-20 y 32-5. Sustituye al brazo del banco que hacía de caja. Largos, diámetros y sitio del diferencial, est.
+- `caja_6g72.py`: caja F5M33 por fuera; `engranes_6g72.py`: por dentro. 52 piezas: tres ejes, engranajes helicoidales, sincronizadores (39 y 36 dientes, 2ª de tres piezas), reversa, horquillas, rodamientos, diferencial y collarín.
+- Fuente nueva: manual de cajas de Mitsubishi 1992-1996 en 3sx.com (22A-6, -12, -41, -43, -66, -78, -87, -95). Es la F5M33-2-SNQR, columna H: 3,090 · 1,833 · 1,217 · 0,888 · 0,741 · reversa 3,166 · final 4,153. Dientes, de Midwest Transmission y el catálogo KM.
+- Escala del corte: 0,78 mm por punto, por el rodamiento del diferencial de 45 x 75 x 20. La caja mide 406 mm de largo, no 304.
+- Estimados: cómo se doblan los ejes vistos de frente, módulos, 33° de hélice, radios menores, diferencial por dentro, dientes del manguito de 1ª y 2ª (42).
+- Página: pestaña «Caja», con palanca, tres maneras de verla y tabla de relaciones; el panel de mandos se desliza a la derecha.
 - La caja no está en el 3D Builds (tope de 512 archivos) ni en el visor.

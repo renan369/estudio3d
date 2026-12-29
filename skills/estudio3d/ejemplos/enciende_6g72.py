@@ -15,6 +15,7 @@ import exterior_6g72 as ext
 from culata_6g72 import camino
 from electrico_6g72 import flujo_gasolina
 from fluidos_6g72 import circuito, recorrido
+import engranes_6g72
 from pagina_6g72 import malla
 from realce_6g72 import realza
 
@@ -37,7 +38,10 @@ TOPE.update(tornillos_banco=12400, tornillos_frente=7500, tornillos_exterior=160
 CAJA = dict(campana_caja=("Campana de la caja de cambios", "#aeadaa"), caja_cambios=("Cuerpo de la caja de cambios", "#a5a4a1"), tapa_caja_cambios=("Tapa de la quinta marcha", "#aeadaa"),
             herrajes_caja=("Palancas de cambio y cilindro del embrague", "#6f6c66"), tornillos_caja=("Tornillos de la caja de cambios", "#8d8a83"))
 TAPA += CAJA
-TOPE.update(campana_caja=12000, caja_cambios=14000, tapa_caja_cambios=6000, tornillos_caja=8000)
+DENTRO = {n: q[1:] for n, q in engranes_6g72.piezas().items()}      # lo de dentro de la caja: título, color, giro y marcha que lo mueve
+CAJA |= {n: q[:2] for n, q in DENTRO.items()}
+EJES = dict(e=engranes_6g72.E, i=engranes_6g72.I, s=engranes_6g72.S, d=engranes_6g72.D, l=engranes_6g72.L, **dict.fromkeys("12", engranes_6g72.I), **dict.fromkeys("345", engranes_6g72.E))
+TOPE.update(campana_caja=12000, caja_cambios=14000, tapa_caja_cambios=6000, tornillos_caja=8000, **dict.fromkeys(DENTRO, 9000) | dict(corona=16000, eje_intermedio=14000, eje_salida=12000, eje_entrada=12000))
 VALVULAS = ("valvula", "muelle", "balancin", "taque")
 
 
@@ -101,6 +105,9 @@ def main(proyecto, viejo, salida, *stl):
                 p["tipo"] = clave
             if padre[n][1].startswith("leva_") or n.startswith("leva_"):      # las levas van en ejes propios
                 p["local"] = n != "aspa_leva"
+        if archivo in DENTRO:
+            _, _, giro_, corre = DENTRO[archivo]
+            p.update(tipo="caja", eje=[0, *map(float, EJES.get(giro_, (0, 0)))], giro=giro_, corre=corre)
         if archivo in MARIPOSA:
             p["tipo"], p["eje"] = MARIPOSA[archivo], [ext.EJE_MARIPOSA, *ext.MARIPOSA]
         hechas[archivo] = p
