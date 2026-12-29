@@ -14,6 +14,7 @@ from pathlib import Path
 
 import bpy  # antes que mathutils
 import numpy as np
+from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 
@@ -985,7 +986,7 @@ def aro(nombre, tramos, grupo="lateral", por_dentro=(), abre=0, **k):
 
 
 def costados():
-    S0 = [(728, 254), (729, 238), (742, 226), (780, 212), (785, 184), (808, 168), (803, 134), (786, 98), (762, 72), (733, 58), (730, 34)]   # escalón de las láminas 1-9, 1-19 y 4-94
+    S0 = [(728, 254), (729, 238), (742, 226), (780, 212), (785, 184), (808, 168), (803, 134), (786, 98), (762, 76), (743, 68), (740, 59), (731, 53), (730, 30), (720, 30)]   # escalones y doblez de abajo de las láminas 1-9, 1-19 y 4-94
     fuera = lambda x: I(x, [130, 400, 1400, 1745], [-16, 0, 18, 22])
     xs = [135, 300, 500, 900, 1300, 1500, 1670, 1740]
     baja = lambda x: float(I(x, [135, 300, 440, 1330, 1500, 1740], [-50, -30, 0, 0, -30, -50]))
@@ -995,8 +996,8 @@ def costados():
            agujeros=[circ(a, 205, 4) for a in (330, 820, 1280)])
     perfil("Estribo interior", [[(x, 725 + abre(x, 252), 252 + baja(x)), (x, 724 + abre(x, 236), 236 + baja(x)), (x, 712, 224 + baja(x)), (x, 712, 66 + sube(x, 66)), (x, 725, 52 + sube(x, 52)), (x, 726, 34 + sube(x, 34))] for x in xs], r=8, espejo=True,
            grupo="estructura", paso=80, agujeros=[circ(a, 113, 13) for a in (345, 963, 1172)], nervios=[(rr(650, 113, 460, 104, 18), -5), (rr(1400, 113, 300, 104, 18), -5)])
-    perfil("Refuerzo del estribo", [[(x, 734 + abre(x, 244), 244 + baja(x)), (x, 740, 214 + baja(x)), (x, 772, 150 + .6 * baja(x)), (x, 740, 76 + sube(x, 76)), (x, 733, 62 + sube(x, 62))] for x in [148] + xs[1:-1] + [1728]], r=8, espejo=True, grupo="estructura",
-           paso=90, agujeros=[rr(a - 148, 104, b, 62, 14) for a, b in ((198, 60), (377, 150), (644, 84), (792, 84), (937, 84), (1083, 84), (1277, 76), (1400, 100), (1530, 100), (1660, 84))])
+    perfil("Refuerzo del estribo", [[(x, 726.4 + abre(x, 250), 250 + baja(x)), (x, 726.4 + abre(x, 238), 238 + baja(x)), (x, 755, 209 + baja(x)), (x, 735, 76 + sube(x, 76)), (x, 728.3, 61 + sube(x, 61))] for x in [148] + xs[1:-1] + [1728]], r=8, espejo=True, grupo="estructura",
+           paso=90, agujeros=[rr(a - 148, 112, b, 62, 14) for a, b in ((198, 60), (377, 150), (644, 84), (792, 84), (937, 84), (1083, 84), (1277, 76), (1400, 100), (1530, 100), (1660, 84))])
     tapa = [(712, 52), (733, 58), (762, 72), (782, 100), (790, 140), (786, 172), (764, 188), (730, 192), (712, 190)]
     for nom, x in (("delantero", 138), ("trasero", 1737)):
         panel(f"Cierre {nom} del estribo", [(y, z + sube(x, z) - 46 * float(np.clip((z - 90) / 80, 0, 1))) for y, z in tapa], lambda y, z, x=x: np.c_[x + 0 * y, y, z], espejo=True, grupo="lateral", paso=40, agujeros=[circ(752, 100 if x < 1000 else 116, 10)])
@@ -1306,7 +1307,7 @@ def soldaduras():
     suelda("salpicadero", "Panel del salpicadero", 20, [(y, float(junta_torpedo(y)) - 6) for y in np.linspace(-690, 690, 40)], a="tal cual")
     # estribo y su refuerzo (3-62 y 3-63); pilares (3-59 y 3-65)
     suelda("estribo", "Estribo exterior", 16, 8, 0, 480, 1330)
-    suelda("estribo", "Estribo exterior", 27, -10, 0, 330, 1720)
+    suelda("estribo", "Estribo exterior", 27, -21, 0, 330, 1720)
     suelda("estribo", "Refuerzo del estribo", 6, 6, 0, 165, 480)
     suelda("estribo", "Refuerzo del estribo", 7, 6, 0, 1320, 1715)
     suelda("estribo", "Refuerzo del estribo", 20, -6, 0, 320, 1715)
@@ -1425,8 +1426,83 @@ def selladores():
         PIEZAS[f"Sellador: {zona}"] = np.concatenate([V for V, _ in q]), np.concatenate([F + a for (_, F), a in zip(q, n)]), "sellador"
 
 
+def separa(tope=2, R=5, vueltas=6):
+    """Aparta las chapas soldadas que se atraviesan: corre los vértices de una por la normal de la otra hasta dejar libre el grueso de las dos.
+
+    Prueba las dos chapas y los dos lados, y solo guarda el cambio si quedan menos cruces en total. Ningún vértice se mueve más de `tope` mm, y nada junto a un punto de control."""
+    media = lambda V: (V[:len(V) // 2] + V[len(V) // 2:]) / 2
+    arbol = lambda V, F: BVHTree.FromPolygons(V.tolist(), F.tolist())
+    grueso = {n: float(np.median(np.linalg.norm(V[:len(V) // 2] - V[len(V) // 2:], axis=1))) for n, (V, F, _) in PIEZAS.items()}
+    ENT = {n: arbol(V, F) for n, (V, F, _) in PIEZAS.items()}
+    caja = {n: (V.min(0) - tope, V.max(0) + tope) for n, (V, _, _) in PIEZAS.items()}
+    cerca = {n: [k for k in PIEZAS if k != n and (caja[k][0] < caja[n][1]).all() and (caja[n][0] < caja[k][1]).all()] for n in PIEZAS}
+    inicio = {n: V for n, (V, _, _) in PIEZAS.items()}
+    cruces = lambda T, n: sum(len(T.overlap(ENT[k])) for k in cerca[n])
+
+    fijos = np.array([(x, s * y, z) for x, y, z, _ in (PUNTOS | PUNTOS_B).values() for s in (1, -1)])
+
+    def aparta(x, y, lado):
+        V, F, _ = PIEZAS[x]
+        W, G, _ = PIEZAS[y]
+        m, F, G = len(V) // 2, F[(F < len(V) // 2).all(1)], G[(G < len(W) // 2).all(1)]
+        P, Q, hueco = media(V), media(W), (grueso[x] + grueso[y]) / 2 + .15
+        O, B = media(inicio[x]), arbol(Q, G)
+        en = np.flatnonzero(((P > Q.min(0) - R) & (P < Q.max(0) + R)).all(1))
+        libre = (np.linalg.norm(O[:, None] - fijos, axis=2).min(1) > 45)[:, None]
+        for _ in range(vueltas):
+            mueve = np.zeros_like(P)
+            for i in en:
+                c, n, _, d = B.find_nearest(P[i], R)
+                if c is not None:
+                    n = np.array(n) * lado
+                    h = float((P[i] - np.array(c)) @ n)
+                    if d < .05 or abs(h) > .9 * d:   # justo encima de la chapa, no más allá de su borde
+                        mueve[i] = n * max(hueco - h, 0)
+            A = arbol(P, F)
+            for q in Q[((Q > P[en].min(0) - R) & (Q < P[en].max(0) + R)).all(1)] if len(en) else ():
+                c, n, t, d = A.find_nearest(q, hueco)   # la otra asoma por el medio de un triángulo grande
+                if c is not None and (d < .05 or abs((q - np.array(c)) @ np.array(n)) > .9 * d):
+                    v = F[t]
+                    if not mueve[v].any():
+                        z = np.array(B.find_nearest(q)[1]) * lado
+                        mueve[v] = z * max(hueco - (np.array(c) - q) @ z, 0) / 2
+            P1 = P + mueve * libre
+            e = P1 - O
+            P1 = O + e * np.minimum(1, tope / np.maximum(np.linalg.norm(e, axis=1), 1e-9))[:, None]
+            if np.abs(P1 - P).max() < .05:
+                break
+            P = P1
+        return V + np.tile(P - media(V), (2, 1))
+
+    # las que son espejo de la derecha se calculan una vez y se reflejan al final
+    der = lambda n: n[:-4] + "der."
+    espejo = {n for n in PIEZAS if n.endswith("izq.") and der(n) in PIEZAS and inicio[n].shape == inicio[der(n)].shape and np.allclose(inicio[n], inicio[der(n)] * (1, -1, 1))}
+    pares = sorted(((len(ENT[a].overlap(ENT[b])), a, b) for a in PIEZAS for b in cerca[a] if a < b), reverse=True)
+    for n0, a, b in pares:
+        if not n0:
+            break
+        mejor = None
+        for x, y in ((a, b), (b, a)):
+            if PIEZAS[x][2] == "exterior" or x in espejo or x[-4:] not in ("der.", "izq.") and y[-4:] in ("der.", "izq."):
+                continue   # lo que se ve por fuera no se toca, y las piezas centrales no se mueven por una lateral: perderían la simetría
+            antes = cruces(ENT[x], x)
+            for lado in (1, -1):
+                V = aparta(x, y, lado)
+                T = arbol(V, PIEZAS[x][1])
+                gana = antes - cruces(T, x)
+                if gana > 0 and (mejor is None or gana > mejor[0]):
+                    mejor = gana, x, V, T
+        if mejor:
+            _, x, V, T = mejor
+            PIEZAS[x], ENT[x] = (V, *PIEZAS[x][1:]), T
+            y = x[:-4] + "izq."
+            if y in espejo:
+                PIEZAS[y] = (V * (1, -1, 1), *PIEZAS[y][1:])
+                ENT[y] = arbol(*PIEZAS[y][:2])
+
+
 def todo():
-    for h in (piso, piso_trasero, largueros_traseros, pasos_de_rueda, largueros_delanteros, faros_y_barra, alero, salpicadero, costados, aletas, techo, cola, soporte_del_gato, soldaduras, selladores):
+    for h in (piso, piso_trasero, largueros_traseros, pasos_de_rueda, largueros_delanteros, faros_y_barra, alero, salpicadero, costados, aletas, techo, cola, soporte_del_gato, separa, soldaduras, selladores):
         h()
     return PIEZAS
 
