@@ -653,9 +653,9 @@ def largueros_delanteros():
     perfil("Gancho del travesaño delantero", [[(x, 512, 211), (x, 478, 208), (x, 432, 214), (x, 422, 290)] for x in (-1090, -1064)], r=12, lado="izq", grupo="frente", paso=30)
     # travesaño inferior delantero, en cajón y hundido en el centro
     # dos chapas, como en la sección de la lámina 1-9: exterior en C y interior metida dentro
-    Y = ((-585, 14, 108, 215), (-480, 8, 108, 205), (-400, 0, 52, 128), (0, -8, 50, 124), (400, 0, 52, 128), (480, 8, 108, 205), (585, 14, 108, 215))
-    fuera = lambda y, d, a, b: [(x + d, y, z) for x, z in ((-1030, b + 7), (-1038, b), (-1062, b), (-1070, b + 5), (-1104, b + 3), (-1112, (a + b) / 2), (-1100, a), (-1038, a), (-1030, a - 8))]
-    dentro_ = lambda y, d, a, b: [(x + d, y, z) for x, z in ((-1026, b + 5), (-1036, b - 3), (-1058, b - 4), (-1066, b - 20), (-1066, a + 20), (-1058, a + 4), (-1036, a + 3), (-1026, a - 6))]
+    Y = ((-585, 14, 104, 215), (-480, 8, 104, 205), (-400, 0, 48, 128), (0, -8, 46, 124), (400, 0, 48, 128), (480, 8, 104, 205), (585, 14, 104, 215))
+    fuera = lambda y, d, a, b: [(x + d, y, z) for x, z in ((-1026, b + 8), (-1036, b), (-1067, b + 2), (-1110, b - 23), (-1112, (a + b) / 2 - 5), (-1112, a + 14), (-1100, a + 11), (-1036, a), (-1034, a - 10))]
+    dentro_ = lambda y, d, a, b: [(x + d, y, z) for x, z in ((-1022, b + 5), (-1034, b - 3), (-1054, b - 4), (-1066, b - 24), (-1066, a + 26), (-1054, a + 9), (-1032, a + 3), (-1030, a - 9))]
     perfil("Travesaño delantero inferior", [fuera(*q) for q in Y], suave=False, grupo="frente", r=6,
            agujeros=[punto(k, s) for k in (1, 29) for s in (1, -1)] + [rr(585 + s * 200, 155, 60, 20) for s in (1, -1)]
            + [(-1106, y, 119, 4) for y in (276, 47, -78, -276)] + [(-1106, s * 365, 119, 9) for s in (1, -1)], nervios=[(rr(590, 62, 40, 78, 10), 4)])
@@ -673,8 +673,8 @@ def largueros_delanteros():
         s.append([(x - 15, y + 9, z + 5), (x - 15, y, z), (x + 15, y, z), (x + 15, y + 9, z + 5)])
     perfil("Tirante lateral del frente", s, r=4, espejo=True, grupo="frente", paso=25, agujeros=[circ(14, 24, 5), circ(296, 24, 5)])
     # tirante vertical entre la barra del cerrojo y el travesaño (MB640920), visto en la foto de un frente desnudo; ancho estimado
-    perfil("Tirante central del frente", [[(x - 15, 13, z), (x, 13, z), (x, -13, z), (x - 15, -13, z)] for x, z in ((-1132, 465), (-1130, 350), (-1128, 260), (-1126, 170), (-1123, 96))], r=4, suave=False, grupo="frente", paso=30,
-           agujeros=[circ(d, 28, 4) for d in (12, 110, 220, 318)])
+    perfil("Tirante central del frente", [[(x - 15, 13, z), (x, 13, z), (x, -13, z), (x - 15, -13, z)] for x, z in ((-1132, 465), (-1130, 350), (-1128, 260), (-1126, 170), (-1123, 64))], r=4, suave=False, grupo="frente", paso=30,
+           agujeros=[circ(d, 28, 4) for d in (12, 110, 220, 384)])
 
 
 def orla(x):
@@ -792,7 +792,10 @@ def alero():
         corte = en(redondea([(-688, 582), (-688, 660), (-712, 676), (-748, 676), (-784, 662), (-808, 645), (-823, 622), (-826, 588)], 8, cerrada=True)[:-1])
         ag = [lambda: faro, circ(-582, 24, 5)] + [circ(x, float(en_piso(x, y)), 3.5) for x, y in ((-856, 600), (-856, 632), (-856, 664))]
         if lado == "izq":
+            ag += [circ(x, float(en_piso(x, y)), 5.5) for x, y in ((-438, 574), (-436, 612))]   # planta de la lámina 4-94
             ag += [lambda: corte] + [circ(x, float(en_piso(x, y)), 5) for x, y in ((-487, 588), (-462, 604))]
+        else:
+            ag += [circ(x, float(en_piso(x, y)), 5.5) for x, y in ((-575, 612), (-459, 612))] + [rr(-452, float(en_piso(-452, 580)), 38, 15)]
         panel(f"Chapa interior delantera {lado}.", [(-866, 0), (-418, 0), (-418, 220), (-798, 220), (-834, 170), (-838, 134), (-866, 130)], g, lado=lado, grupo="frente", paso=32, agujeros=ag,
               nervios=[(surco(en(l), 9), 5) for l in ([(-540, 586), (-505, 628)], [(-520, 582), (-478, 626)])] if lado == "izq" else [],
               lineas=[[(x, 220 * k) for x in np.linspace(-864, -420, 24)] for k in (*NUDOS[1:6], .125)] + [[(x, 1), (x, 219)] for x in piso_x[0][1:-1]])
@@ -927,11 +930,16 @@ def salpicadero():
     xl = lambda y: -78 - 54 * lado_t(y)
     zl = lambda y: 720 - 16 * (np.abs(y) / 700) ** 2 - 36 * lado_t(y)
     z1 = lambda x, y: zl(y) + (746 - 16 * (np.abs(y) / 700) ** 2 - zl(y)) * np.clip((x - xl(y)) / (fin(y) - xl(y)), 0, 1) ** (1.67 - .87 * lado_t(y)) + I(np.abs(y), [700, 768], [0, 24])
+    # canal a lo ancho detrás del canto delantero (sección 31F0021 de la lámina 1-9); en las puntas se pierde
+    curva = z1
+    def z1(x, y):
+        t, k = np.clip((x - xl(y)) / (fin(y) - xl(y)), 0, 1), lado_t(y)
+        return curva(x, y) * k + (1 - k) * (zl(y) + I(t, [0, .2, .33, .69, 1], [0, 0, -9, 14, 26]) + I(np.abs(y), [700, 768], [0, 24]))
     ys = np.linspace(-700, 700, 25)
     cont = [(float(xl(y)), y) for y in np.linspace(-716, 716, 31)] + [(90, 716), (190, 724), (250, 750), (290, 772), (303, 768), (258, 735)] + [(float(fin(y)), y) for y in ys[::-1]] + [(258, -735), (303, -768), (290, -772), (250, -750), (190, -724), (90, -716)]
     ranuras = [rr(x, y, 17, l, 8) for x, y, l in ((-36, 278, 330), (-27, -238, 290), (-12, -508, 118))]
     panel("Torpedo superior", cont, lambda x, y: np.c_[x, y, z1(x, y)], ranuras + [circ(5, 0, 2.5)], [(rr(-50, s * 640, 60, 60, 20), 6) for s in (1, -1)], paso=50, grupo="frente",
-          lineas=[[(float(xl(y)) + 22, y) for y in np.linspace(-712, 712, 31)]])
+          lineas=[[(float(xl(y) + t * (fin(y) - xl(y))), y) for y in np.linspace(-700, 700, 31)] for t in (.2, .33, .69)])
     frente = [(534, 650, 18), (486, 680, 4), (572, 606, 4), (503, 607, 4), (156, 686, 4), (84, 688, 4), (153, 639, 4), (-76, 682, 4), (-92, 687, 5), (-190, 690, 5), (-363, 673, 4), (-437, 676, 4), (-495, 670, 4), (-510, 651, 4)]   # (y, z, radio)
     perfil("Torpedo inferior", [[(float(xl(y)) + 1, y, float(zl(y)) - 4), (float(xl(y)) + 2, y, q + 10), (float(xl(y)) - 16, y, q), (float(xl(y)) - 18, y, q - 12), (-20 + .3 * float(fin(y)), y, 598), (float(fin(y)) - 26, y, 650), (float(fin(y)) - 8, y, 740 - 16 * (y / 700) ** 2)] for y in ys[1:-1] for q in [float(junta_torpedo(y)) + 16]],
            r=6, grupo="frente", paso=60, agujeros=[circ(1120, 190, 34), circ(560, 160, 10), circ(720, 160, 10)] + [circ(642 + y, float(zl(y)) - 4 - z, r) for y, z, r in frente])
@@ -1022,12 +1030,6 @@ def costados():
               agujeros=[circ(x, z, ag)] if d == 14 else [circ(x, z + 22, ag), circ(x, z - 22, ag)], nervios=[(rr(x + s * a * .33, z, 12, b * .6), 4) for s in (1, -1)])
 
 
-    # canal de goteo por fuera del larguero del techo
-    s = []
-    for x, z in ((960, 1062), (1100, 1080), (1250, 1086), (1400, 1084), (1490, 1078)):
-        y = float(y_cara(z)) - 3
-        s.append([(x, y, z + 11), (x, y + 1, z - 3), (x, y + 10, z - 7), (x, y + 13, z)])
-    perfil("Canal de goteo", s, r=3, espejo=True, grupo="lateral", paso=70)
 
 
 YQ = ([1600, 1750, 1900, 2100, 2250, 2400, 2800], [786, 772, 746, 694, 646, 620, 606])
@@ -1131,6 +1133,13 @@ def techo():
     m = [(float(fx(y)), y) for y in ys] + [(842, float(fin_y(842)))] + [(x, float(fin_y(x))) for x in (870, 925, 1000, 1100, 1200, 1300, 1400, 1500, 1600)] + [(1608, 556), (1604, 500), (1625, 380), (1640, 0)]
     filas = [[(x, s * float(ym(x) + d)) for x in np.linspace(850, 1598, 26)] for s in (1, -1) for d in (-26, -14, -5, 4, 13)]
     panel("Techo", sim(m), f, paso=75, grupo="exterior", g=1, lineas=filas)
+    # canal de goteo: nace bajo la orilla del techo, sobre el larguero, y abre hacia fuera (sección 31F0018 de la lámina 1-9)
+    s = []
+    for x, h in ((960, 1062), (1100, 1080), (1250, 1086), (1400, 1084), (1490, 1078)):
+        y, q = float(y_cara(h)) + .5, float(fin_y(x))
+        borde = float(f(np.array([float(x)]), np.array([q]))[0, 2])
+        s.append([(x, q - 8, borde + 1.6), (x, q - 1, borde - 2), (x, y - 2, min(borde - 4, h + 11)), (x, y + 1, h - 3), (x, y + 10, h - 7), (x, y + 13, h)])
+    perfil("Canal de goteo", s, r=3, espejo=True, grupo="lateral", paso=70)
     ys = np.linspace(-545, 545, 13)
     # larguillos como en la lámina 1-23: dos chapas de fuera delante, la de dentro con ventanas, y sin arco central
     for l, m, e in (("der.", ys[ys > -46], 5.2), ("izq.", ys[ys < 46], 3.7)):
