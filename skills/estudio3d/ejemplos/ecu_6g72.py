@@ -83,7 +83,8 @@ def ecu(cara):
     x, y, z = X0 - 10.2, Y0 + FONDO, Z0 + 25.5
     tubo = manguera([(x, y + 7, z), (x, y + 11, z), (x, y + 16, z), (x, y + 30, z), (x, y + 45, z + 5), (-90, -366, -270), (-150, -376, -264), (-285, -398, -240), (-336, -378, -100), (-336, -368, 100), (-290, -366, 300), (-200, -368, pz - 10), (px - 14, -362, pz), (px, cara - 18, pz), (px, cara - 5, pz)], 3.6, 14, 10)
     p["toma_vacio"] = tubo - barra_y(2.5, y - 1, y + 14, x, z) - barra_y(2.5, cara - 14, cara, px, pz) - barra_y(6, cara - 5, cara, px, pz)
-    p["espiga_vacio"] = barra_y(2.4, cara - 13, cara + 3, px, pz) + barra_y(5.5, cara - 4, cara - .05, px, pz, 6)
+    # con su espiga en la misma pieza: 3D Builds admite 512 archivos y son dos por pieza
+    p["toma_vacio"] += barra_y(2.4, cara - 13, cara + 3, px, pz) + barra_y(5.5, cara - 4, cara - .05, px, pz, 6)
     return p
 
 
