@@ -23,7 +23,7 @@ from chasis_3000gt import PIEZAS, S, circ, panel, perfil, redondea, rr, ranura, 
 
 # Anclajes: x, |y|, z donde asienta el casquillo. Los delanteros son los tres pernos por lado del larguero; los traseros, los dos del suyo
 c.CUERDA = .12   # más fino que el chasis: aquí se mira de cerca
-DEL_1, DEL_B, DEL_A = (-900, 537.5, 101.1), *((x, float(c.larguero(x, "der")[0]), z) for x, z in ((-318, 252.1), (-90, 134.1)))
+DEL_1, DEL_B, DEL_A = (-900, 537.5, 107.1), *((x, float(c.larguero(x, "der")[0]), z) for x, z in ((-318, 252.1), (-90, 134.1)))
 TRAS = [(2054, 402, 306.5), (2226, 402, 308)]
 CONJUNTO = {}   # nombre de pieza -> (conjunto, orden de despiece)
 paso_suave = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
@@ -208,11 +208,11 @@ def marca(conjunto, orden, antes):
 # ---------- subchasis delantero ----------
 def travesano_1():
     """Travesaño n.º 1, el de delante: contorno de la planta 01F0017."""
-    planta = [(-537, -932, -870), (-490, -940, -867), (-330, -950, -861), (-262, -959, -865), (-140, -975, -853), (-86, -987, -855), (8, -997, -872), (90, -997, -890), (210, -985, -890), (360, -971, -859), (455, -950, -867), (537, -932, -870)]
+    planta = [(-537, -932, -870), (-490, -935, -867), (-330, -950, -861), (-262, -959, -865), (-140, -975, -853), (-86, -987, -855), (8, -997, -872), (90, -997, -890), (210, -985, -890), (360, -971, -859), (455, -950, -867), (537, -932, -870)]
     y = np.array([-q[0] for q in planta], float)
     y[[0, -1]] = 512, -512      # acaba contra el collar
     cont = [(q[1], b) for q, b in zip(planta, y)] + [(q[2], b) for q, b in zip(planta[::-1], y[::-1])]
-    T = lambda y: S(np.abs(y), [0, 140, 195, 300, 400, 470, 560], [105, 105, 86, 70, 72, 80, 84])
+    T = lambda y: S(np.abs(y), [0, 140, 195, 300, 400, 470, 560], [105, 105, 86, 70, 71, 76, 84])
     B = lambda x, y: S(np.abs(y), [0, 220, 330, 430, 485, 500], [32, 30, 30, 38, 54, 58])
     eje = lambda y: S(np.abs(y), [0, 150, 300, 560], [-925, -925, -908, -901])
 
@@ -234,7 +234,7 @@ def travesano_1():
         tubo(f"Cordón de la oreja {i + 1}", [(-863, y - 21, 62), (-863, y - 21, 90)], 2.2, "soldadura", .22)
     for s in (1, -1):
         abraza("Travesaño n.º 1", DEL_1[0], s * DEL_1[1])
-        casquillo(f"delantero {lado(s)}", DEL_1[0], s * DEL_1[1], DEL_1[2], 9, alto=40)
+        casquillo(f"delantero {lado(s)}", DEL_1[0], s * DEL_1[1], DEL_1[2], 18, alto=40)
         aro_soldado(f"Cordón del collar delantero {lado(s)}", -900, s * 537.5, 77, 36.5, *((15, 165) if s < 0 else (195, 345)))
         # refuerzo del tornillo de los largueros: caja con dos cartelas
         gira(f"Buje del travesaño n.º 1 {lado(s)}", (-908, s * 310, 0), anillo(6.8, 13, 31, 75), "chapa")
