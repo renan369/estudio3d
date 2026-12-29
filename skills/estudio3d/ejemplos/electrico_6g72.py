@@ -314,6 +314,10 @@ def sensores():
 
 # ---------- escape ----------
 
+# con los dos turbos cambian de sitio las sondas y algunos cables; lo enciende mejoras_6g72
+CON_TURBO, SONDAS_TURBO = False, {}
+
+
 def tubos_escape():
     tubo, sondas, juntas, t = [], [], [], []
     for l in (1, -1):
@@ -433,10 +437,11 @@ def servicios():
     p["bornes_bateria"] = une([cil(9, 16, 8, 40).translate(a) + cil(14, 11, n=40).translate((a[0], a[1], a[2] + 3)) for a in (mas, menos)])
     sol = (ARR[0] + 60.5, ARR[1] + 24.7)
     rojo = manguera([(mas[0], mas[1] + 6, bz + 9), (mas[0], by + 192, bz + 8), (mas[0] - 20, by + 206, -200), (222, -330, -290), (124, -290, -303), (124, 0, -303), (110, 170, -303), (96, 236, -270), (92, 238, -170), (56, 230, -120), (42, sol[0] + 14, sol[1] - 12), (54, sol[0], sol[1]), (70, sol[0], sol[1])], 7, 20, 8)
-    rojo += manguera([(124, 140, -303), (104, 250, -303), (30, 322, -302), (-60, 332, -298), (-106, 344, -200), (-116, 352, 0), (-121, ALT[0] + 62, 110), (-121, ALT[0] + 66, ALT[1] + 8), (-121, ALT[0] + 46, ALT[1] + 18.7), (-139, ALT[0] + 46, ALT[1] + 18.7)], 4.5, 16, 8)
+    rojo += manguera([(124, 140, -303), (104, 250, -303), (30, 322, -302), (-60, 332, -298), (-122 if CON_TURBO else -106, 344, -200), (-130 if CON_TURBO else -116, 352, 0), (-121, ALT[0] + 62, 110), (-121, ALT[0] + 66, ALT[1] + 8), (-121, ALT[0] + 46, ALT[1] + 18.7), (-139, ALT[0] + 46, ALT[1] + 18.7)], 4.5, 16, 8)
     rojo += manguera([(mas[0] + 6, mas[1], bz + 9), (mas[0] + 40, mas[1], bz + 6), (bx + 238, by + 120, bz - 40), (bx + 238, by + 8, -250), (bx + 226, by - 7, TABLA + 12), (bx + 40, by - 7, TABLA + 10), (24, by - 6, TABLA + 9), (0, by - 1, TABLA + 8)], 3, 14, 8)      # alimenta los relés de la computadora
     p["cable_positivo"] = rojo - p["bornes_bateria"] - nueva.reles()[0] - une([m for n, m in arranque()[0].items() if n in ("arranque", "caja_arranque", "bornes_arranque")]) - barra(3.05, -160, -127, ALT[0] + 46, ALT[1] + 18.7, 32) - barra(9.6, -160, -141.4, ALT[0] + 46, ALT[1] + 18.7)
-    p["cable_negativo"] = manguera([(menos[0], menos[1] + 6, bz + 9), (menos[0], by + 192, bz + 8), (menos[0], by + 206, -180), (110, -318, -120), (180, -300, -40), (214, -250, -5), (222, -200, 6), (214, -186, 8.1)], 7, 20, 8) - p["bornes_bateria"]      # masa: al tornillo de la campana, como va a la caja en el coche
+    medio = [(112, -402, -102), (150, -385, -108), (205, -350, -104), (230, -322, -60), (232, -312, -20), (226, -260, 7)] if CON_TURBO else [(menos[0], by + 192, bz + 8), (menos[0], by + 206, -180), (110, -318, -120), (180, -300, -40), (214, -250, -5)]
+    p["cable_negativo"] = manguera([(menos[0], menos[1] + 6, bz + 9), *medio, (222, -200, 6), (214, -186, 8.1)], 7, 20, 8) - p["bornes_bateria"]      # masa: al tornillo de la campana, como va a la caja en el coche
     # computadora y tablero con la llave
     p |= nueva.ecu(-308.0)
     p["tablero"] = caja(LLAVE[0] - 70, LLAVE[0] + 70, LLAVE[1] - 50, LLAVE[1] + 50, TABLA, -230, 6) - cil(14.2, 40, n=64).translate((*LLAVE, -250))
@@ -456,9 +461,9 @@ def servicios():
         ramal((60, 28, 234), (-60, 28, 236), (-140, 24, 250), (-195, 8, 254), (-256, 8, 250), (-268, 32, 228), (-264, 60, 196), (-262, 64, 160)),      # sensor del cigüeñal, por el valle
         ramal(*com, (-60, -322, -300), (-120, -340, -304), (-180, -384, -290), (-270, -384, -262), (-312, -374, -160), (-310, -350, 0), (-260, -340, 260), tuple(lev - (3, 0, 0))),
         ramal(*tronco, (264, 262, 206), (250, 286, 198), (227, 276, 194), (227, 268, 196)),
-        ramal(*com, (10, -300, -287), (30, -200, -304), (0, 0, -304), (0, 250, -304), (10, 330, -280), (8, 338, -200), (4, 366, -80), (4, 370, 0), (4, 354, -2)),
-        ramal(*com, (-6, -328, -230), (2, -332, -120), (2, -320, -35), (2, -304, -35)),
-        ramal(*tronco[:5], (390, -322, -290), (424, -308, -220), (426, -300, -100), (424, -200, 100), (420, -180, 431), (410, -224, 451.5)),
+        ramal(*com, (10, -300, -287), (30, -200, -304), (0, 0, -304), (0, 250, -304), (10, 330, -280), *([(40, 334, -240), (58, 334, -180), (66, 324, -138), SONDAS_TURBO[1]] if CON_TURBO else [(8, 338, -200), (4, 366, -80), (4, 370, 0), (4, 354, -2)])),
+        ramal(*com, *([(0, -312, -270), (12, -300, -200), (22, -282, -138), SONDAS_TURBO[-1]] if CON_TURBO else [(-6, -328, -230), (2, -332, -120), (2, -320, -35), (2, -304, -35)])),
+        ramal(*tronco[:5], *([(350, -319, -200), (340, -318, -222)] if CON_TURBO else [(390, -322, -290), (424, -308, -220), (426, -300, -100), (424, -200, 100), (420, -180, 431), (410, -224, 451.5)])),      # medidor de aire; con turbo no va: la ECU mide la presión
         ramal(*tronco, (262, 215, 215), (250, 150, 235), (244, 100, 262), (228, 70, 285), (204, 48, 285), (194, 44, 250), (170, 28, 234), (60, 28, 234), (26, 0, 238)),
         ramal((252.4, 84, 352.5), (272, 90, 352), (292, 116, 346), (300, 152, 300), (284, 192, 238), (262, 215, 215)),      # enchufe de los inyectores
         ramal((237, -199.5, 397.5), (248, -196, 400), (262, -160, 406), (276, -90, 402), (286, 20, 386), (292, 90, 360), (292, 116, 346)),      # sensor de la mariposa
@@ -467,7 +472,7 @@ def servicios():
         ramal((-224, -333, 377), (-228, -340, 372), (-240, -340, 348), (-243, -335, 330)),                                         # y su sensor de posición
         ramal((219, 270.4, 163), (224, 275, 162), (238, 282, 168), (250, 286, 185), (250, 286, 198)),                                  # enchufe de la bobina
         ramal((0, 0, -304), (50, 60, -304), (84, 150, -302), (84, 232, -262), (84, 250, -160), (72, SOL[0] + 36, SOL[1] - 34), (65, SOL[0] + 26, SOL[1]), (64.5, SOL[0] + 4.1, SOL[1])),      # solenoide del arranque
-        ramal((10, 330, -280), (-50, 322, -298), (-92, 330, -200), (-104, 334, 0), (-124, 332, 100), (-134, *ENCHUFE_ALT), (-144, *ENCHUFE_ALT)),      # alternador: luz de carga y sensado
+        ramal((10, 330, -280), (-50, 322, -298), (-126 if CON_TURBO else -92, 330, -200), (-136 if CON_TURBO else -104, 334, 0), (-124, 332, 100), (-134, *ENCHUFE_ALT), (-144, *ENCHUFE_ALT)),      # alternador: luz de carga y sensado
         ramal((0, 250, -304), (2, 290, -302), (2, 318, -292), (0, 345, -291), (0, 396, -291), (0, 405, -276), (0, 405, -220), (8, 404, -130), (40, 402, -72), (50, 411, -62)),      # motor del ventilador
         ramal((290, -322, -298), (360, -326, -299), (520, -326, -299), (533, -326, -280), (533, -326, -190), (533, -332, -152), (533, -350, -146), (533, -420, -146), (534, -446, -150), (535, -448, -160)),      # bomba de gasolina
         ramal((-241, 295, -5), (-240, 303, -4), (-222, 316, 2), (-170, 328, 14), (-124, 335, 30), (-111, 334, 44)),      # embrague del compresor
@@ -594,7 +599,10 @@ def lineas():
     sube = [(-150, y2 - 14, z2 + 36), (-139, y2 - 15, z2 + 35), (-132, y2 - 22, z2 + 28), (-130, y2 - 34, z2 + 8), (-130, y2 - 44, z2 - 18)]
     flexible = [sube[-1], (-130, y2 - 50, z2 - 60), (-124, y2 - 48, z2 - 104), (-112, y2 - 40, z2 - 134)]
     cola = [flexible[-1], (-100, y2 - 32, z2 - 152), (-80, y2 - 24, z2 - 160), (-52, y2 - 22, z2 - 162)]
-    metal = manguera(sube, 5, 32, 3) + manguera(cola, 5, 32, 3) + en_x(disco(y2 - 14, z2 + 36, 9.5, 6), -149.95, -141) + en_x(disco(y2 - 22, z2 - 162, 9, 6), -56, -40)
+    if CON_TURBO:      # el turbo de atrás ocupa ese sitio: baja recto
+        cola = [flexible[-1], (-110, y2 - 38, z2 - 152), (-112, y2 - 37, z2 - 175), (-112, y2 - 37, z2 - 200)]
+    remate = cil(9, 16, 9, 6).translate((-112, y2 - 37, z2 - 200)) if CON_TURBO else en_x(disco(y2 - 22, z2 - 162, 9, 6), -56, -40)
+    metal = manguera(sube, 5, 32, 3) + manguera(cola, 5, 32, 3) + en_x(disco(y2 - 14, z2 + 36, 9.5, 6), -149.95, -141) + remate
     metal += casquillo(sube[-1], (-130, y2 - 47, z2 - 40), 9.6) + casquillo((-118, y2 - 44, z2 - 120), flexible[-1], 9.6)
     presion = manguera(flexible, 8, 32, 5) - metal
     # la bomba y el compresor se quedan con su sitio: los tubos entran en sus tomas sin pisarlos

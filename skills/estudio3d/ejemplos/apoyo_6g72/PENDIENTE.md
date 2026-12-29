@@ -371,3 +371,9 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Estimados: cómo se doblan los ejes vistos de frente, módulos, 33° de hélice, radios menores, diferencial por dentro, dientes del manguito de 1ª y 2ª (42).
 - Página: pestaña «Caja», con palanca, tres maneras de verla y tabla de relaciones; el panel de mandos se desliza a la derecha.
 - La caja no está en el 3D Builds (tope de 512 archivos) ni en el visor.
+
+Trigésima sexta tanda, turbo:
+- `turbo_6g72.py`: dos TD04-09B, intercambiador, tubos, bajadas, aceite, filtros y los cables que cambian de camino. Lo monta `mejoras_6g72.py`; `python turbo_6g72.py motor.json stl...` mide los choques (queda en 0 salvo empalmes y tomas).
+- Física: presión con retraso, tope de caudal 0,28 kg/s, calor del compresor, contrapresión, golpeteo y dos filas más de mapa. Con pistones de 8, inyectores de 360 y 69 kPa da 322 hp y 419 N·m; el VR-4 anunciaba 320 y 427. Las constantes del turbo son estimadas: se tocó el avance con carga, y se corrigió un fallo de chispa que contaba de más.
+- Estimados: cajas de los turbos, recorrido de tubos e intercambiador, retraso, silbido y enfriamiento del aceite.
+- Sin hacer: compresor mecánico y óxido nitroso; turbo único moderno; fuerza que aguantan la caja y el embrague.

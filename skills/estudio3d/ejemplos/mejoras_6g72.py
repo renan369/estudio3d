@@ -18,6 +18,7 @@ import exterior_6g72 as x
 import motor_6g72_fundido as b
 import poleas_6g72 as po
 import tren_6g72 as t
+import turbo_6g72
 from electrico_6g72 import TABLA, barra, caja, cil, en_x, hacia_x, manguera, torneado, une
 from pagina_6g72 import malla
 from realce_6g72 import guarda, lee, realza
@@ -31,6 +32,7 @@ QUITA = {
     "filtro": "caja_filtro filtro_aire patas_filtro".split(),
     "polea": "polea_exterior goma_polea correa_alternador correa_direccion".split(),
     "pistones": ["piston"], "culatas": ["culata"], "inyectores": ["inyectores", "enchufes_inyector"], "escape": [],
+    "turbo": "tubos_escape sondas_lambda manguera_aire abrazaderas_aire resonador manguera_respiradero medidor_aire caja_filtro filtro_aire patas_filtro mazo cable_positivo cable_negativo tubos_direccion".split(), "bajos": ["piston"],
     "levas": ["muelle"] + [f"leva{k}_{n}_{s}" for k in ("", "b") for n in ("admision", "escape") for s in ("der", "izq")]}
 BUJIA = 9.0                                # alto de la punta de la bujía sobre la culata, medido en el modelo
 CHICA = 62.0 / 75.0                        # radio de la polea chica entre el de fábrica, est.
@@ -137,6 +139,22 @@ def polea():
     return {"polea_chica": (m, ALUMINIO, "Polea chica del cigüeñal, de aluminio", 12000, gira), "correa_alternador_corta": (c1, "#1c1c1e", "Correa corta del alternador", 5000), "correa_direccion_corta": (c2, "#1c1c1e", "Correa corta de la dirección", 4000)}
 
 
+def pistones_bajos():
+    """Compresión 8: un plato redondo en la corona, del volumen que falta."""
+    cc = math.pi * t.DIAMETRO ** 2 / 400 * 2 * t.MANIVELA / 10
+    p = t.piston()["pistones"][0]
+    techo, falta, r = p.bounding_box()[5], cc / 7 - cc / 9, 37.0
+    plato = lambda k: torneado([(0, techo - k), (r - 3, techo - k), (r, techo - k + 3), (r, techo + 5), (0, techo + 5)], 128)
+    a, c = 1.0, 9.0
+    for _ in range(14):
+        k = (a + c) / 2
+        a, c = (k, c) if (p.volume() - (p - plato(k)).volume()) / 1000 < falta else (a, k)
+    assert c < 8.9, "no cabe el plato"
+    m = p - plato(k)
+    print(f"plato de {k:.2f} mm, {falta:.2f} cm3: compresión de 10 a 8; quedan {len(m.decompose())} trozo")
+    return {"piston_bajo": (m, "#c9c9c6", "Pistón de compresión 8, con plato", 7000, dict(tipo="piston"))}
+
+
 def pistones():
     """Domo que deja la compresión en 11, con rebajes que dejan 2 mm a las válvulas aun con las levas 266/272, y otro para la bujía."""
     c, cortes = cu.CILINDROS[0], []
@@ -220,7 +238,7 @@ def inyectores():
 
 def todas(viejas, carpetas):
     busca = lambda n: next(Path(c) / f"{n}.stl" for c in carpetas if (Path(c) / f"{n}.stl").exists())
-    p = {"colectores": colectores(), "escape": escape(), "filtro": filtro(), "polea": polea(), "pistones": pistones(), "culatas": culatas(busca("culata")), "inyectores": inyectores()}
+    p = {"colectores": colectores(), "escape": escape(), "filtro": filtro(), "polea": polea(), "pistones": pistones(), "culatas": culatas(busca("culata")), "inyectores": inyectores(), "bajos": pistones_bajos(), "turbo": turbo_6g72.piezas()}
     p["levas"], tabla = levas(viejas)
     # sin las tuercas de las bajadas ni los tornillos de los protectores, que se van con ellos
     for n, sobra in (("tornillos_exterior", lambda c: abs(c[1]) > 235 and c[2] < 190), ("tornillos_banco", lambda c: 230 < abs(c[1]) < 290 and abs(c[0]) < 60 and -20 < c[2] < 45)):
