@@ -386,3 +386,10 @@ Trigésima séptima tanda, piezas nuevas:
 - `apoyo_6g72/potente_3d.py`: arma el 3D Builds con el juego de los 15G (511 archivos de 512, sin óxido nitroso ni cigüeñal largo).
 - Estimados: caudal de los 15G (dato del vendedor), óxido nitroso, efecto del radiador, del enfriador y de la junta, y formas de las piezas de tienda.
 - Sin hacer: compresor mecánico, embrague reforzado, diferencial autoblocante y bobinas (sin datos fiables); fuerza que aguantan bielas, caja y embrague; la caja en 3D Builds.
+
+## Ronda 38: revisiones y pruebas
+
+- Página: pestañas en dos filas en pantallas estrechas y panel con desplazamiento en teléfonos bajos. `prueba_tamanos_6g72.js` mide desbordes, tapados y textos cortados.
+- Choques con el motor girando: solo los conocidos (roscas, dientes de correa, resortes y cable que no se deforman, tomas roscadas del aceite del turbo).
+- 3D Builds: `apoyo_6g72/potente_3d.py` añade resguardos tras la revisión de seguridad (medidas estimadas, sin calcular): pantallas de calor, cincho del tanque, fusible, patas atornilladas, aro del embrague, rejilla del ventilador y botón de parada.
+- Sigue faltando para un motor que se encienda de verdad: guardas de correas, escape al exterior, tanque a más de 1 m, desconectador de batería, base de acero, botella y válvulas del nitro, resistencia de bielas, embrague y caja. La página no lleva los resguardos.
