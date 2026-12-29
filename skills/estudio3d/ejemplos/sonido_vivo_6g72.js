@@ -104,7 +104,7 @@ class Voz {
 globalThis.VozMotor = Voz;
 if (typeof registerProcessor === 'function') registerProcessor('motor-6g72', class extends AudioWorkletProcessor {
   constructor() { super(); this.v = new Voz(sampleRate); this.port.onmessage = e => this.v.oye(e.data) }
-  process(_, [o]) { if (this.v.vol < 1e-4 && !this.v.quiere) { for (const c of o) c.fill(0); return true } this.v.bloque_(o[0], o[1]); return true }
+  process(_, [o]) { if (this.v.vol < 1e-4 && !this.v.quiere) { for (const c of o) c.fill(0); return true } this.v.bloque_(o[0], o[1]); if (Math.abs(o[0][0]) > 1e-3 && currentTime > (this.dicho || 0)) { this.dicho = currentTime + .3; this.port.postMessage('sale') } return true }
 });
 if (typeof module !== 'undefined') module.exports = Voz;
 })();

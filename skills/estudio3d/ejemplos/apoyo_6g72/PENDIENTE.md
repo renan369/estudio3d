@@ -292,3 +292,12 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - `fisica_6g72.js`: mapas de chispa y mezcla (6 x 4), corte, ralentí y octanos. El golpeteo sale de la integral de Livengood-Wu con la presión del ciclo; la ECU atrasa la chispa si pica. Inyector de 210 cc/min.
 - Estimados: mapas de fábrica, temperatura del umbral de golpeteo (`T0`, ajustada para que con 91 octanos no pique de fábrica) y la fuerza según la mezcla. Es un simulador: los números no son un mapa para un coche de verdad.
 - Los ajustes se pierden al cerrar la página.
+- Sonido: ahora se abre solo dentro del toque; suenan las grabaciones hasta que el sonido en vivo avisa de que sale, y si nunca avisa siguen ellas. Prueba nueva: `node prueba_audio_6g72.js carpeta mudo`.
+
+### Cables OEM: lo encontrado (1994 DOHC sin turbo, Federal)
+
+- Computadora de fábrica: conector de 3 bloques y 2 filas (26 + 16 + 22 terminales). Lista completa en el manual, 14A-165 a 14A-169: https://www.stealth316.com/2-ecu-terminals.htm (imágenes `ecu_94-95_1` a `_5`).
+  Inyectores 1-6: 1, 14, 2, 15, 3, 16. Transistor de encendido A, B, C: 10, 23, 11. Motor de ralentí A1, A2, B1, B2: 4, 17, 5, 18. Leva 68, cigüeñal 69, caudalímetro 70 (rearme 19), aire 52, barómetro 65, agua 63, mariposa 64, mariposa cerrada 67, velocidad 66, oxígeno 56, válvula de admisión variable 103, 109, 110, 111, ventilador 6 y 53, relé MFI 8 y 108, 5 V 61, corriente 12, 25, 60 y 62; el manual mide contra la masa del 26.
+- Juego de cables de bujía: MD193980 (vendedores; sin catálogo oficial a la vista). Largo, grueso y color, sin fuente.
+- Enchufes: leva/cigüeñal de 4 vías en fila, azul; mariposa de 4 vías, gris; transistor de 6 vías, negro; agua de 2 vías, ovalado (dueño de un 93 en el foro de HP Academy).
+- Sin encontrar: número del mazo del motor. eBay, Nengun y PartsGeek no dejan leer sus páginas.
