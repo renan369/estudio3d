@@ -24,7 +24,7 @@ from chasis_3000gt import PIEZAS, S, circ, panel, perfil, redondea, rr, ranura, 
 # Anclajes: x, |y|, z donde asienta el casquillo. Los delanteros son los tres pernos por lado del larguero; los traseros, los dos del suyo
 c.CUERDA = .12   # más fino que el chasis: aquí se mira de cerca
 DEL_1, DEL_B, DEL_A = (-900, 537.5, 107.1), *((x, float(c.larguero(x, "der")[0]), z) for x, z in ((-318, 252.1), (-90, 134.1)))
-TRAS = [(2054, 402, 306.5), (2226, 402, 308)]
+TRAS = [(x, y, z) for (_, x, y, _), z in zip(c.PERNOS_TRAS, (306.5, 308))]
 CONJUNTO = {}   # nombre de pieza -> (conjunto, orden de despiece)
 paso_suave = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
 
@@ -421,13 +421,16 @@ def trasero():
                    agujeros=[(*tapa(s * 120)[:2], tapa(s * 120)[2] + 4, 6)] if not i else [])
         # brazo: placa embutida con los dos casquillos
         cont = [(2002, 402), (2017, 437), (2054, 449), (2087, 435), (2110, 408), (2140, 397), (2170, 408), (2193, 435), (2226, 449), (2260, 436), (2273, 402), (2266, 362), (2244, 322), (2222, 288), (2205, 262), (2172, 250), (2140, 250), (2118, 268), (2088, 300), (2040, 345)]
+        # la punta del brazo sigue a los pernos: 56 mm hacia fuera el de delante y 29 el de atrás
+        corre = lambda x, b: (x, b + np.interp(x, [2110, 2190], [TRAS[0][1] - 402, TRAS[1][1] - 402]) * np.clip((b - 240) / 75, 0, 1))
+        cont = [corre(*q) for q in cont]
         embutida(f"Brazo trasero {L}", [(x, s * b) for x, b in cont], lambda x, y: 268 + 2.5 * paso_suave((np.abs(y) - 300) / 60), lambda x, y: 236 - 0 * x, abre=2, labio=6, r=9, g=2.8, paso=20, puntos=30,
-                 agujeros=[circ(x, s * 402, 33) for x, *_ in TRAS] + [circ(2140, s * 368, 8)], nervios=[(ranura([(2140, s * 290), (2124, s * 345)], 18), 4), (ranura([(2166, s * 290), (2180, s * 345)], 18), 4)],
-                 huecos_abajo=[circ(x, s * 402, 39.5) for x, *_ in TRAS])
+                 agujeros=[circ(x, s * b, 33) for x, b, _ in TRAS] + [circ(2140, s * 390, 8)], nervios=[(ranura([(a, s * b) for a, b in (corre(*q) for q in r)], 18), 4) for r in (((2146, 280), (2136, 305)), ((2166, 290), (2180, 345)))],
+                 huecos_abajo=[circ(x, s * b, 39.5) for x, b, _ in TRAS])
         for (x, b, z), nom in zip(TRAS, ("delantero", "posterior")):
             casquillo(f"del travesaño trasero, {nom} {L}", x, s * b, z, 11, alto=52)
             aro_soldado(f"Cordón del casquillo {nom} {L}", x, s * b, 271, 35.8)
-        tubo(f"Costura del brazo {L}", [(x, s * b, 271.5) for x, b in ((2094, 296), (2118, 270), (2140, 252), (2172, 252), (2203, 264), (2220, 288))], 2.6, "soldadura", .22)
+        tubo(f"Costura del brazo {L}", [(x, s * b, 271.5) for x, b in (corre(*q) for q in ((2094, 296), (2118, 270), (2140, 252), (2172, 252), (2203, 264), (2220, 288)))], 2.6, "soldadura", .22)
         # torreta de la barra estabilizadora: frente con escalón, dos costados en punta y su tuerca
         w = 23
         P = lambda b: [(2030, b, 142), (2030, b, 176), (2038, b, 184), (2038, b, 236)]
