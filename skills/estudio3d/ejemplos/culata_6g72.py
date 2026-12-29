@@ -26,7 +26,7 @@ SA, CA, TA = math.sin(ANGULO), math.cos(ANGULO), math.tan(ANGULO)
 MUELLE = 60.0                              # asiento del muelle, medido desde la cara de la válvula
 APOYOS = CILINDROS + (-180.0, 180.0)
 # lado (-1 admisión, 1 escape): y de la válvula, radio de cabeza, asiento, conducto, guía, largo de válvula
-LADOS = {-1: (16.5, 17.3, 18.0, 13.5, 45.5, 106.28), 1: (17.5, 15.3, 16.5, 12.0, 50.5, 105.4)}
+LADOS = {-1: (16.5, 17.5, 18.0, 13.5, 45.5, 106.28), 1: (17.5, 15.3, 16.5, 12.0, 50.5, 105.4)}
 TAQUE = (27.0, 114.0)                      # y, z de la rótula del taqué hidráulico
 GALERIA_Z, CRUCE_X = 82.0, -67.3         # las galerías salen por los tapones Allen de los extremos
 GALERIA_LEVA = {-1: (86.4, 91.0), 1: (87.0, 90.0)}                # y, z de la galería de los apoyos de leva, por la pared exterior (manual, 11E-11)
@@ -307,7 +307,7 @@ def cortes(paso):
                         - caja((150, 19, -5), (250, 66, 30)) - caja((150, -45, -5), (250, -8, 30))]  # las orejas sobresalen de la cara fresada
         for l in (-1, 1):
             q["planos"] += [caja((min(sx * 207, sx * 240), l * LEVA_Y - 30, 60), (max(sx * 207, sx * 240), l * LEVA_Y + 30, 180)),
-                            hacia_x(cil(19, 30), sx).translate((sx * 193, l * LEVA_Y, ALTO))]
+                            hacia_x(cil(21, 30), sx).translate((sx * 193, l * LEVA_Y, ALTO))]
     for l in (-1, 1):
         q["planos"].append(hacia_x(cil(13.03, 400), 1).translate((-200, l * LEVA_Y, ALTO)))
     techo = mf.CrossSection([[(-34 - 60 / TA, -60), (34 + 60 / TA, -60), (0, 34 * TA)]]).offset(-CUMBRERA, mf.JoinType.Miter).offset(CUMBRERA, mf.JoinType.Round, quality=96)
@@ -555,8 +555,9 @@ def distribucion(salida=-1, giro=None):
         bruto = alma(l, salida).rotate((-salida * giro / 2, 0, 0)).as_original()
         crudos.add(bruto.original_id())
         arbol = arbol.as_original() + bruto
-        p["retenes"] += [hacia_x(cil(18.95, 8) - cil(15.1, 20).translate((0, 0, -5)), salida).translate((salida * 196, l * LEVA_Y, ALTO)),
-                         hacia_x(cil(18.95, 7) - cil(15, 3).translate((0, 0, 5.8)), -salida).translate((-salida * 198, l * LEVA_Y, ALTO))]
+        # 30 x 42 x 8, MD152603 (size.name)
+        p["retenes"] += [hacia_x(cil(20.95, 8) - cil(15.1, 20).translate((0, 0, -5)), salida).translate((salida * 196, l * LEVA_Y, ALTO)),
+                         hacia_x(cil(20.95, 7) - cil(15, 3).translate((0, 0, 5.8)), -salida).translate((-salida * 198, l * LEVA_Y, ALTO))]
         p["arboles"].append(arbol.translate((0, l * LEVA_Y, ALTO)))
         for x0 in APOYOS:
             fin = abs(x0) > 150
@@ -571,7 +572,7 @@ def distribucion(salida=-1, giro=None):
                 t += hacia_x(cil(alto, 17), np.sign(x0)).translate((np.sign(x0) * 10, 0, 0))
             t = t.trim_by_plane((0, 0, 1), 0.05) - hacia_x(cil(13.03, 60), 1).translate((-30, 0, 0))
             if fin:
-                t -= hacia_x(cil(19, 20), np.sign(x0)).translate((np.sign(x0) * 13, 0, 0))
+                t -= hacia_x(cil(21, 20), np.sign(x0)).translate((np.sign(x0) * 13, 0, 0))
             t -= mf.Manifold.batch_boolean([cil(9.6, 30).translate((0, dy, 11)) for dy in (-20, 20)] + [cil(d / 2 + 0.3, 60).translate((0, dy, -20)) for dy in (-20, 20)], mf.OpType.Add)
             numero = 1 + sorted(APOYOS, reverse=salida > 0).index(x0)      # la 1 es la de las poleas; solo la 2, la 3 y la 4 llevan flecha
             t += letras(MARCA_LEVA[l][1] + str(numero), 5, 1.3).rotate((0, 0, -90 * salida)).translate((-np.sign(x0) * 5 if fin else -salida * 4, 0, alto - 0.5))

@@ -299,8 +299,8 @@ def sensores():
     lev = canto(11, 16, 26, 2).rotate((-90, 0, 0)).translate((-205, 31, 0)) + mf.Manifold.batch_hull([hacia_x(cil(5.5, 7, n=48), 1).translate((-207, 57, s * 9.5)) for s in (-1, 1)]) - cub(4, 18, 20, -205, 34, 0)
     lev += canto(11, 15, 12, 2.5).rotate((-90, 0, 0)).translate((-205, 55.5, 0)) - canto(7.6, 11.6, 9, 1.5).rotate((-90, 0, 0)).translate((-205, 59.5, 0)) + une([cub(0.8, 7, 1.8, -205, 62, 3.4 * k) for k in (-1, 0, 1)])
     lev = (lev - une([hacia_x(cil(2.7, 20, n=32), 1).translate((-215, 57, s * 9.5)) for s in (-1, 1)]) + mf.Manifold()).rotate((160, 0, 0)).translate((0, y, z))
-    # sensor de golpeteo: tuerca de 24, cuerpo con reborde y enchufe hueco de una patilla (estimado)
-    golpe = cil(24 / math.sqrt(3), 8, 24 / math.sqrt(3), 6).translate((0, 0, 222.05)) ^ torneado([(0, 222.05), (12.2, 222.05), (14, 224), (14, 228), (12.2, 230.05), (0, 230.05)])
+    # sensor de golpeteo: tuerca de 27 (dueños en 3SI; otro dice 22), cuerpo con reborde y enchufe hueco de una patilla (estimado)
+    golpe = cil(27 / math.sqrt(3), 8, 27 / math.sqrt(3), 6).translate((0, 0, 222.05)) ^ torneado([(0, 222.05), (13.7, 222.05), (15.7, 224), (15.7, 228), (13.7, 230.05), (0, 230.05)])
     golpe += torneado([(0, 230), (11.5, 230), (11.5, 232), (10.6, 232.6), (10.6, 242), (8.5, 244.5), (0, 245)])
     golpe += canto(13, 11, 24, 3).rotate((0, 90, 0)).translate((6, 0, 237.5)) - canto(9.6, 7.6, 14, 2).rotate((0, 90, 0)).translate((17, 0, 237.5)) + cub(12, 2.4, 0.8, 21, 0, 237.5) + cub(5, 4, 1.5, 24, 0, 244.6)
     yt, zt = MARIPOSA

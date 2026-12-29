@@ -123,7 +123,7 @@ def embrague():
     for i in range(6):
         s = une([mf.CrossSection.circle(1.5, 14).translate((5.2, 0)).revolve(32).translate((0, 0, -12.5 + 4.1 * k)) for k in range(7)]) + cil(2.2, 28, n=20).translate((0, 0, -14))
         espiras.append(s.rotate((90, 0, 0)).translate((46, 0, 6.6)).rotate((0, 0, 60 * i)))
-    prensa = torneado([(76, 8.3), (113.5, 8.3), (113.5, 20), (108, 21), (103, 25), (99, 25), (96, 20), (76, 20)], 160)
+    prensa = torneado([(72, 8.3), (112.5, 8.3), (112.5, 20), (108, 21), (103, 25), (99, 25), (96, 20), (72, 20)], 160)
     dedos = torneado([(20, 36), (22, 35), (70, 27.8), (106, 25.2), (106, 27.6), (70, 30.2), (22, 37.6), (20, 38.4)], 180)
     dedos -= une([mf.Manifold.cube((56, 2.2, 40)).translate((15, -1.1, 15)).rotate((0, 0, 20 * i)) + cil(5.2, 40, n=32).translate((71, 0, 15)).rotate((0, 0, 20 * i)) for i in range(18)])
     tapa = torneado([(110, 3.25), (135, 3.25), (135, 6.25), (121, 6.25), (118, 9.05), (117.5, 30), (113, 34), (82, 36.5), (79, 34), (79, 32), (82, 33.6), (111, 31), (115, 28), (115, 8.05), (116, 3.25)], 192)
@@ -140,7 +140,7 @@ def embrague():
 
 
 # hacia_x lleva (x, y, z) a (z, y, -x): el ángulo de la pieza se elige para caer en los agujeros del volante
-SUJETA, CENTRA = ([(-125 * math.sin(a), 125 * math.cos(a)) for a in np.radians(g)] for g in (ROSCADOS, GUIAS))
+SUJETA, CENTRA = ([(-123.5 * math.sin(a), 123.5 * math.cos(a)) for a in np.radians(g)] for g in (ROSCADOS, GUIAS))
 
 
 def piezas():

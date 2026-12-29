@@ -269,5 +269,7 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Alternador rehecho con fotos de https://3swarehouse.com/product/dohc-alternator-mitsubishi-3000gt-and-dodge-stealth/ y https://www.stealth316.com/2-alternator.htm: ventanas, orejas a 125 grados, tapa trasera, enchufe, borne; bobinado aparte (`cobre_alternador`). Tamaño, el de catálogo de antes; el resto, a ojo sobre las fotos.
 - Filtro MD136466: 82 x 80 (antes 68 x 85). Las tiendas dan de 82 a 86 de ancho y de 65 a 82 de largo.
 - Tapa de la bomba de aceite con cinco orejas (11E-102 enseña el contorno); número y sitio, estimados.
-- Termostato de Aisin THM-010: derivación de 24 y alto de 46, según la búsqueda; sin contrastar, no se usa.
+- Medidas de https://size.name/en/cars/mitsubishi/3000gt/1954 (ficha de la carrocería Z15A, 6G72 de 24 válvulas): termostato 56 x 43 x 43 con platillo de derivación de 28; retén de levas 30 x 42 x 8; retén trasero 91 x 111 x 9 (la brida del cigüeñal pasa a 91); prensa del embrague 225 x 144 y tornillos a 247; válvula de admisión de 35. Los largos de válvula (106,2 y 105,3) ya coincidían.
+- Esa ficha da el retén delantero de 37 x 50 x 6; el modelo lleva 45 x 62 x 8, de los datos del usuario. Sin resolver: falta la medida de la pieza real.
+- Sensor de golpeteo con tuerca de 27 (dueños en 3SI; otro dice 22).
 - Del 11E-102 faltan: tirantes de la caja de cambios (1 y 2), tirante del soporte del filtro (7), émbolo y muelle de alivio (16 y 17).

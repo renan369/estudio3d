@@ -754,14 +754,14 @@ def agua():
             return dprisma(suave(np.hypot(Y - y0, Z - 49) - 21, np.hypot(Y - y0, np.abs(Z - 49.5) - 29.5) - 9.5, 14), x, c - 3, c + 11, 1.5)
         return f
     mas = [(lambda x, y, z: dtubo((x, y, z), der), 8), (lambda x, y, z: dtubo((x, y, z), izq), 8), (lambda x, y, z: dtubo((x, y, z), bajo), 8), (oreja(1, pr[0]), 5), (oreja(-1, pl[0]), 5),
-           (lambda x, y, z: dprisma(np.hypot(y, z - ca[2]) - ra - 4, x, 214, 253, 3), 8), (lambda x, y, z: dprisma(dcuadro(x - 232, y, 20, 32, 10), z, 246, 268, 2), 8)]
+           (lambda x, y, z: dprisma(np.hypot(y, z - ca[2]) - ra - 4, x, 211.5, 253, 3), 8), (lambda x, y, z: dprisma(dcuadro(x - 232, y, 20, 32, 10), z, 246, 268, 2), 8)]
     TRES = [(39 * math.cos(a), ca[2] + 39 * math.sin(a)) for a in np.radians((180, 55, 305))]
     mas += [(lambda x, y, z, k=k: dprisma(np.hypot(y - k[0], z - k[1]) - 8.5, x, 232, 253, 2), 5) for k in TRES]
     sondas = [((222, 62, 246), (0.0, 0.2, 0.98)), ((226, 88, 246), (0.0, 0.1, 0.99)), ((234, -64, 248), (0.1, -0.1, 0.99))]
     mas += [(lambda x, y, z, a=a, u=u: dtubo((x, y, z), np.array([(*(np.array(a) - np.array(u) * 6), 10.5), (*(np.array(a) + np.array(u) * 10), 10)])), 5) for a, u in sondas]
     mas += [(lambda x, y, z, e=e: dtubo((x, y, z), e), k) for a, c in AGUA_TERMOSTATO for e, k in espiga_manguera(np.add(a, np.subtract(c, a) * 0.3), c)]
     menos = [(lambda x, y, z, e=e: dtubo((x, y, z), e - np.array([0, 0, 0, 5.0])), 2) for e in (der, izq, bajo[6:])]
-    menos.append((lambda x, y, z: dprisma(np.hypot(y, z - ca[2]) - 28, x, 219, 270, 4), 2))
+    menos.append((lambda x, y, z: dprisma(np.hypot(y, z - ca[2]) - 25.5, x, 215.5, 270, 2), 2))
     m = fragua(1.2, lim, mas, menos)
     corte = [mf.Manifold.cube((60, 120, 200)).translate((pr[0] - 59.1, 70, 130)), mf.Manifold.cube((60, 120, 200)).translate((pl[0] - 59.1, -190, 130)), mf.Manifold.cube((5, 16, 24)).translate((166.3, 102, 196)), mf.Manifold.cube((60, 140, 200)).translate((252, -70, 130))]
     corte += [barra(17.35, 150, 208, 0, 187, 96), barra(13, 206, 226, 0, 187, 64), cil(15, 60, n=72).translate((232, 0, 232)), mf.Manifold.cube((60, 90, 60)).translate((202, -45, 267))]
@@ -778,24 +778,26 @@ def agua():
     corte += [dirige(cil(3.1, 50, n=32), np.add(c, np.subtract(c, a) * 0.05), np.subtract(a, c).astype(float)) for a, c in AGUA_TERMOSTATO]
     caja = corta(m, corte)
     # termostato y su tapa, con la boca de manguera de lado
-    # termostato de cera: plato con asiento, válvula cerrada, puente de arriba con la aguja, cápsula, resorte y puente de abajo; la purga, arriba (forma corriente, estimada)
+    # termostato de cera: plato con asiento, válvula cerrada, puente de arriba con la aguja, cápsula, resorte y puente de abajo; la purga, arriba. TAMA WV56MC (MD164541/D25017, size.name): plato 56, cuerpo 43, alto 43, platillo de derivación 28; el resto, estimado
     pieza = lambda perfil, n=72: hacia_x(torneado(perfil, n), 1).translate((0, 0, 228))
-    termo = pieza([(17, 249.5), (20, 249.5), (20, 252.1), (29.5, 252.1), (29.5, 254), (17, 254)], 96) + pieza([(0, 247.6), (18.5, 247.6), (18.5, 249.6), (9, 251), (0, 251)])
+    termo = pieza([(18.4, 247), (21.5, 247), (21.5, 252.1), (28, 252.1), (28, 254), (17, 254), (17, 249.5), (18.4, 249.4)], 96) + pieza([(0, 247.6), (18.5, 247.6), (18.5, 249.6), (9, 251), (0, 251)])
     termo += pieza([(0, 228), (5, 228), (6.5, 229.5), (6.5, 239), (8, 240), (8, 247.7), (0, 247.7)], 48) + barra(1.9, 250, 261, 0, 228, 24)
     for s in (-1, 1):
         termo += mf.Manifold.batch_hull([mf.Manifold.cube((1.6, 1.6, 7), True).translate(k) for k in ((253.2, s * 18.6, 228), (260.2, s * 7, 228))])
         termo += mf.Manifold.batch_hull([mf.Manifold.cube((1.6, 1.6, 6), True).translate(k) for k in ((250.4, s * 18.4, 228), (234, s * 16.5, 228))]) + mf.Manifold.cube((1.6, 12, 6), True).translate((234, s * 11.8, 228))
     termo += mf.Manifold.cube((1.6, 17, 7), True).translate((260.4, 0, 228)) + barra(8.4, 233.2, 234.8, 0, 228, 48) - barra(1.5, 251, 256, 0, 252.2, 24) + barra(1.2, 249.5, 255.4, 0, 252.2, 24) + barra(2.2, 254.05, 255.4, 0, 252.2, 24)
+    termo += pieza([(0, 218.2), (14, 218.2), (14, 219.8), (0, 219.8)]) + barra(2.5, 219, 229, 0, 228, 24)      # platillo que cierra la derivación al abrir
     paso_, vueltas = [], 4.5
     for g in np.arange(0, 360 * vueltas + 1, 15):
         r, a = 14.2 - 3.4 * g / (360 * vueltas), math.radians(g)
         paso_.append((246.5 - 11.2 * g / (360 * vueltas), r * math.cos(a), 228 + r * math.sin(a)))
     termo += manguera(paso_, 1.1, 10, 2)
+    termo += manguera([(220.4 + 12.2 * g / 1080, (11.5 - 4.5 * g / 1080) * math.cos(math.radians(g)), 228 + (11.5 - 4.5 * g / 1080) * math.sin(math.radians(g))) for g in range(0, 1081, 15)], 0.8, 10, 2)
     toma = curva([(260, 0, 228, 30), (270, 5, 227, 28), (276, 26, 224, 22), (277, 52, 220, 19.5), (277, 94, 213, 19.5)], 5)      # sale hacia la bancada derecha y cae un poco (fotos)
     tapa = fragua(1.2, ((248, 306), (-60, 106), (172, 286)), [(lambda x, y, z: dtubo((x, y, z), toma), 8), (lambda x, y, z: dprisma(suave(np.hypot(y, z - 228) - 35, np.min([np.hypot(y - k[0], z - k[1]) - 9 for k in TRES], axis=0), 14), x, 250, 263, 2), 6),
                                                                                     (lambda x, y, z: dtubo((x, y, z), np.array([(277, 86, 214.4, 21), (277, 89, 213.9, 21)])), 1)],
                   [(lambda x, y, z: dtubo((x, y, z), toma - np.array([0, 0, 0, 4.0])), 2)])
-    tapa, crudo2 = corta(tapa, [mf.Manifold.cube((40, 200, 200)).translate((212.1, -110, 130)), barra(29.8, 240, 254.4, 0, 228, 96), a_lo_largo(cil(30, 40), np.array([277, 98.0, 212.3]), np.array([0, 0.986, -0.167]))] +
+    tapa, crudo2 = corta(tapa, [mf.Manifold.cube((40, 200, 200)).translate((212.1, -110, 130)), barra(28.3, 240, 254.4, 0, 228, 96), a_lo_largo(cil(30, 40), np.array([277, 98.0, 212.3]), np.array([0, 0.986, -0.167]))] +
                          [barra(4.4, 240, 320, *k, 32) for k in TRES] + [barra(8.6, 263, 330, *k, 48) for k in TRES])
     fija += [hacia_x(tor(8, 11, 16), 1).translate((252, *k)) for k in TRES]
     # cuello de salida al radiador, con su tapón de presión

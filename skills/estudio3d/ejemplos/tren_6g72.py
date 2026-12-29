@@ -144,7 +144,7 @@ def ciguenal(paso):
     punta -= une([mf.Manifold.cube((22, 60, 10), True).translate((-F - 15.1, 0, k * 22.5)) for k in (-1, 1)]).rotate((cu.GIRO, 0, 0))
     punta -= en_chaveta(cil(10.6, 5).translate((0, 0, -2.5)).rotate((90, 0, 0))) + hacia_x(rosca(14, 1.5, 34), -1).translate((-F - 67.5, 0, 0))
     # cola: brida del volante con 8 tornillos, su pasador y el resalte de centrado
-    cola = barra(29.9, BANCADAS[3] + 9, F - 7) + barra(44.5, F - 7.4, F + 19) + barra(23, F + 18, F + 21) - barra(18, F + 9, F + 30)
+    cola = barra(29.9, BANCADAS[3] + 9, F - 7) + barra(45.5, F - 7.4, F + 19) + barra(23, F + 18, F + 21) - barra(18, F + 9, F + 30)
     cola -= une([hacia_x(rosca(10, 1.25, 16), 1).translate((F + 19, 37.5 * math.cos(a), 37.5 * math.sin(a))) for a in np.radians(np.arange(8) * 45 + 16)])
     cola += hacia_x(cil(4, 9), 1).translate((F + 15, 37.5 * math.cos(math.radians(-6)), 37.5 * math.sin(math.radians(-6))))
     t = sorted((s + (punta + cola).as_original()).decompose(), key=lambda k: -k.volume())

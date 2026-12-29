@@ -37,11 +37,12 @@ def tapa_reten():
     m = placa(alma, 0.03, 6) + barra(60.3, 0.03, 14, n=180) + une([barra(5.6, 0.03, 10, y, z) for y, z in RETEN])
     m += une([mf.Manifold.cube((13.97, 60, 5)).translate((0.03, min(s * 25, s * 85), z0)) for s in (-1, 1)])        # pestaña donde sella el cárter
     m += une([barra(6, 0.03, 13, s * 71, z0 + 9) for s in (-1, 1)])
-    m -= barra(52, -1, 3, n=144) + barra(57.5, 2.9, 20, n=180) + une([barra(3.3, -1, 20, y, z) for y, z in RETEN])
-    m -= hacia_x(cil(57.5, 1.2, 58.7, 180), 1).translate((12.85, 0, 0)) + mf.Manifold.cube((40, 300, 80)).translate((-10, -150, z0 - 80)) ^ (mf.Manifold.cube((40, 300, 80)).translate((-10, -150, z0 - 80)) - barra(60.3, -20, 40, n=180))
+    m -= barra(52, -1, 3, n=144) + barra(55.5, 2.9, 20, n=180) + une([barra(3.3, -1, 20, y, z) for y, z in RETEN])
+    m -= hacia_x(cil(55.5, 1.2, 56.7, 180), 1).translate((12.85, 0, 0)) + mf.Manifold.cube((40, 300, 80)).translate((-10, -150, z0 - 80)) ^ (mf.Manifold.cube((40, 300, 80)).translate((-10, -150, z0 - 80)) - barra(60.3, -20, 40, n=180))
     m -= une([rosca(6, 1, 10).rotate((180, 0, 0)).translate((8, s * 71, z0)) for s in (-1, 1)])            # dos tornillos del cárter
-    goma = barra(57.45, 3, 12.5, n=180) - barra(44.55, 0, 20, n=180) - (barra(55, 10.5, 20, n=180) - barra(47.5, 0, 30, n=180))
-    goma += une([mf.Manifold.cube((2, 0.9, 3)).translate((10.4, k, 52)).rotate((a, 0, 0)) for a in range(0, 360, 30) for k in (-2, 1.1)])   # topes del molde
+    # 91 x 111 x 9, MD101915 (size.name)
+    goma = barra(55.45, 3, 12, n=180) - barra(45.55, 0, 20, n=180) - (barra(53.4, 10, 20, n=180) - barra(48, 0, 30, n=180))
+    goma += une([mf.Manifold.cube((2, 0.9, 3)).translate((9.9, k, 51)).rotate((a, 0, 0)) for a in range(0, 360, 30) for k in (-2, 1.1)])   # topes del molde
     tornillos = une([barra(4.6, 10.05, 14, y, z, 6) + barra(4.9, 10.05, 11.2, y, z) + barra(2.6, 0, 10.1, y, z) +
                      hacia_x(perno(6, 1.0, 12, 0, -10), 1).translate((0, y, z)) for y, z in RETEN])
     return {"tapa_reten": m, "reten_trasero": goma, "tornillos_reten": tornillos}
@@ -72,14 +73,14 @@ def volante():
     m += une(apoyos)
     m -= une([barra(4.9, 0, 60, *polar(37.5, 16 + 45 * i)) for i in range(8)] + [barra(3.2, 0, 60, *polar(69, 33 + 60 * i)) for i in range(6)])
     m -= barra(4.3, 0, APOYO + 6.5, *polar(37.5, -6))                       # aloja el pasador del cigüeñal
-    m -= une([hacia_x(rosca(8, 1.25, 18), 1).translate((HOMBRO + 3, *polar(125, a))) for a in ROSCADOS])
+    m -= une([hacia_x(rosca(8, 1.25, 18), 1).translate((HOMBRO + 3, *polar(123.5, a))) for a in ROSCADOS])
     m -= une([hacia_x(cil(4.5, 9, 7), 1).translate((25, *polar(127, a))) for a in (0, -30)])                       # taladros de equilibrado
     m = max(m.decompose(), key=lambda k: k.volume())
     pulido = barra(115.8, HOMBRO - 0.5, HOMBRO, n=240) - barra(76, 0, 60, n=240) + (barra(54, 28.9, 29.2, n=180) - barra(7.3, 0, 60) - une([barra(4.9, 0, 60, *polar(37.5, 16 + 45 * i)) for i in range(8)]))
-    pulido += une([k.trim_by_plane((1, 0, 0), HOMBRO + 2.9) for k in apoyos]).translate((0.1, 0, 0)) - une([barra(4.2, 0, 60, *polar(125, a)) for a in (*ROSCADOS, *GUIAS)])
+    pulido += une([k.trim_by_plane((1, 0, 0), HOMBRO + 2.9) for k in apoyos]).translate((0.1, 0, 0)) - une([barra(4.2, 0, 60, *polar(123.5, a)) for a in (*ROSCADOS, *GUIAS)])
     pulido -= m
     aro = placa(corona(), 17, 27) - barra(134.02, 0, 60, n=240)
-    guias = une([hacia_x(cil(4, 12) + cil(4, 1, 3.2).translate((0, 0, 12)), 1).translate((HOMBRO - 5, *polar(125, a))) for a in GUIAS])
+    guias = une([hacia_x(cil(4, 12) + cil(4, 1, 3.2).translate((0, 0, 12)), 1).translate((HOMBRO - 5, *polar(123.5, a))) for a in GUIAS])
     m -= guias
     x = 29.25
     tornillos = une([barra(8, x, x + 7, y, z, 6) + barra(9.5, x, x + 1.5, y, z) + barra(4.4, APOYO, x + 0.1, y, z) + hacia_x(perno(10, 1.25, 16, 0, -10), 1).translate((APOYO, y, z))
