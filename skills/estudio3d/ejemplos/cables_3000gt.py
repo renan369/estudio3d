@@ -3,7 +3,8 @@
 Recorridos y conectores: «Service Manual 3000GT 1992-1996, volumen 2» (www.3sg.org), láminas 36 y 42 a 58 (recorrido de los arneses), 4 y 5
 (masas) y 6 a 17 (sitio de relés, sensores y módulos). Las láminas no llevan cotas: en el vano motor y el tablero, y e x (o z) salen de medir la
 lámina con la torre y los faros, o el travesaño del tablero, como escala (`vd`, `vi`, `t1`, `t2`); en el resto, el sitio es de vista. Son estimados
-la altura, los diámetros, la cantidad de hilos a la vista, los colores y las cajas. El color de cada arnés es para distinguirlos: los de verdad son negros.
+la altura, los diámetros de los arneses, el tamaño de los enchufes y las cajas. El color de la funda es para distinguir los arneses: los de verdad son negros.
+Huecos de cada conector y color, raya y grosor de cada cable: `conectores_3000gt.txt`, leído en los diagramas eléctricos del mismo manual.
 Fuera, por no llevarlo este coche: lo marcado Turbo, A/T, California, Convertible u otros años, y el techo corredizo (opcional; el chasis no lo tiene).
 
 Mismos ejes y mm que `chasis_3000gt`: x hacia atrás, +y a la derecha del coche, z arriba.
@@ -13,6 +14,7 @@ Mismos ejes y mm que `chasis_3000gt`: x hacia atrás, +y a la derecha del coche,
 """
 import math
 import pickle
+import re
 import sys
 from pathlib import Path
 
@@ -73,7 +75,42 @@ def der(p):
 
 # ---------- arneses ----------
 TONO = {"Delantero": "#ff7a1a", "Control del motor": "#19b7ff", "Batería": "#ff2b2b", "Bujías": "#c86bff", "Carrocería izquierdo": "#35d05a", "Carrocería derecho": "#ffd21f",
-        "Tablero": "#ff4fa3", "Consola": "#a7e34b", "Bolsas de aire": "#fff27a", "Puertas": "#2fe0c8", "Techo": "#8fa2ff", "Portón": "#ff9d8a", "Capó": "#ff7a1a", "Tanque y matrícula": "#d9b38c"}
+        "Tablero": "#ff4fa3", "Consola": "#a7e34b", "Bolsas de aire": "#fff27a", "Puertas": "#2fe0c8", "Techo": "#c9b6ff", "Portón": "#ff9d8a", "Audio": "#7c8cff", "Capó": "#ff7a1a", "Tanque y matrícula": "#d9b38c"}
+COLOR = {"B": ("negro", "#1c1c1e"), "BR": ("marron", "#7a4a28"), "G": ("verde", "#2f8f45"), "GR": ("gris", "#8d8f94"), "L": ("azul", "#2d5fb5"), "LG": ("verde claro", "#8fd45a"), "O": ("naranja", "#e0701c"),
+         "P": ("rosa", "#e58ab0"), "R": ("rojo", "#c22a22"), "SB": ("celeste", "#6fc3e8"), "V": ("violeta", "#7d4fa8"), "W": ("blanco", "#e9e6dc"), "Y": ("amarillo", "#e8c21f")}
+FORRO = {.3: 1.8, .5: 2, .75: 2.1, .85: 2.2, 1.25: 2.5, 2: 2.9, 3: 3.5, 5: 4.4}   # mm² -> diámetro con aislante, en mm (cable de coche corriente)
+
+
+def conectores():
+    """{código: ([(columna, fila) de cada hueco], columnas, filas, {hueco: (pin, mm², color, raya)})}, con la columna 0 a la izquierda mirando la cara."""
+    t = {}
+    for l in (AQUI / "conectores_3000gt.txt").read_text(encoding="utf-8").splitlines():
+        if l.startswith("#"):
+            continue
+        c, cara, *pines = l.split()
+        assert c not in t, c
+        cara, _, ini = cara.partition("@")
+        filas = [[int(n or 0) for n in f.split("_")] for f in cara.split("/")]
+        ancho = max(sum(f) for f in filas)
+        if len(filas) == 1 and len(filas[0]) == 2 and filas[0][0]:
+            ancho += 1      # una sola fila partida por la llave
+        huecos = []
+        for y, f in enumerate(filas):
+            x0 = 0 if len(f) == 2 else (ancho - f[0]) / 2
+            huecos += [(x0 + i, y) for i in range(f[0])] + [(ancho - f[1] + i, y) for i in range(f[1] if len(f) == 2 else 0)]
+        hilos = {}
+        for x in pines:
+            n, cable = x.split(":")
+            mm, base, raya = re.fullmatch(r"([\d.]*)([A-Z]+)-?([A-Z]*)", cable).groups()
+            i = int(n) - int(ini or 1)
+            assert 0 <= i < len(huecos) and i not in hilos and base in COLOR and (not raya or raya in COLOR), (c, x)
+            hilos[i] = (int(n), float(mm or .5), base, raya)
+            assert hilos[i][1] in FORRO, (c, x)
+        t[c] = huecos, ancho, len(filas), hilos
+    return t
+
+
+CONECTORES = conectores()
 RAMAS = []      # (arnés, radio, puntos, código, nombre, patillas, clase)
 SOLIDOS = None  # chasis y motor, para apoyar cables en ellos
 APARATOS = {}   # nombre -> (centro, medidas): cajas donde acaban los cables
@@ -95,19 +132,19 @@ def delantero():
     PD = [t2(775, 495, 215), (175, 700, 600), (150, 768, 620), (60, 806, 575), (-150, 836, 560), vd(258, 375, 560), (-620, 846, 545), (-720, 836, 540), (-770, 790, 545)]
     BD = (-775, 640, 545)
     rama(A, 11, *PD, (-778, 710, 548), BD, (-770, 560, 535), c="C-31", n="Arnés de carrocería izquierdo", pat=0)
-    rama(A, 6, (175, 700, 600), (195, 700, 588), t2(768, 483, 235), c="C-31", n="Unión con carrocería izquierdo", pat=14)
-    rama(A, 6, (175, 700, 600), (200, 698, 575), (232, 700, 560), c="C-32", n="Unión con carrocería derecho", pat=12)
-    rama(A, 6, (175, 700, 600), (195, 698, 565), (232, 702, 540), c="C-33", n="Unión con carrocería derecho", pat=10)
+    rama(A, 6, (175, 700, 600), (195, 700, 588), t2(768, 483, 235), c="C-31", n="Unión con carrocería izquierdo", pat=13)
+    rama(A, 6, (175, 700, 600), (200, 698, 575), (232, 700, 560), c="C-32", n="Unión con carrocería derecho", pat=11)
+    rama(A, 6, (175, 700, 600), (195, 698, 565), (232, 702, 540), c="C-33", n="Unión con carrocería derecho", pat=13)
     rama(A, 4, vd(258, 375, 560), (-480, 825, 535), (-497, 812, 518), c="A-68", n="Diodo del ABS", pat=2)
     rama(A, 3, (-620, 846, 545), (-640, 830, 510), (-628, 812, 480), c="1", n="Masa 1", clase="masa")
     rama(A, 4, (-260, 846, 560), (-300, 822, 530), (-360, 800, 505), c="A-12", n="Sensor de velocidad ABS del. der.", pat=2)
     rama(A, 2.5, (-372, 797, 495), (-420, 770, 440), (-380, 740, 330), (-320, 715, 230), (-300, 690, 200), c="ABS", n="Sensor en la rueda", clase="sensor")
     RD = (-880, 852, 515)
-    rama(A, 6, (-720, 836, 540), (-800, 850, 526), RD, (-990, 854, 495), (-1040, 850, 480), c="A-62", n="Luz delantera der.", pat=4)
+    rama(A, 6, (-720, 836, 540), (-800, 850, 526), RD, (-990, 854, 495), (-1040, 850, 480), c="A-62", n="Luz delantera der.", pat=3)
     rama(A, 3.5, RD, (-930, 850, 450), (-960, 845, 405), c="A-63", n="Sensor de choque der.", pat=2)
-    rama(A, 4.5, RD, (-890, 842, 440), (-905, 830, 390), c="A-64", n="Grupo hidráulico ABS", pat=6)
-    rama(A, 4.5, RD, (-865, 838, 440), (-868, 826, 390), c="A-65", n="Grupo hidráulico ABS", pat=4)
-    rama(A, 4, BD, (-800, 655, 590), (-770, 668, 618), c="A-67", n="Unión con el arnés de control", pat=8)
+    rama(A, 4.5, RD, (-890, 842, 440), (-905, 830, 390), c="A-64", n="Grupo hidráulico ABS", pat=10)
+    rama(A, 4.5, RD, (-865, 838, 440), (-868, 826, 390), c="A-65", n="Grupo hidráulico ABS", pat=2)
+    rama(A, 4, BD, (-800, 655, 590), (-770, 668, 618), c="A-67", n="Unión con el arnés de control", pat=12)
     rama(A, 3.5, BD, (-800, 670, 600), (-782, 690, 628), c="A-66", n="Interruptor del capó", pat=2)
     # frente: baja por dentro de cada faro y cruza tras el refuerzo del paragolpes
     FD, FI = (-1172, 420, 372), (-1172, -420, 372)
@@ -122,7 +159,7 @@ def delantero():
     for s, lo, hi in ((1, "A-61", "A-77"), (-1, "A-41", "A-76")):
         L = (-905, s * 505, 520)
         rama(A, 5, (-880, s * 382, 505), (-890, s * 430, 515), L)
-        rama(A, 3.5, L, (-900, s * 610, 545), (-925, s * 668, 530), (-960, s * 674, 512), c=lo, n="Faro, luz baja", pat=3)
+        rama(A, 3.5, L, (-900, s * 610, 545), (-925, s * 668, 530), (-960, s * 674, 512), c=lo, n="Faro, luz baja", pat=2)
         rama(A, 3.5, L, (-900, s * 545, 545), (-925, s * 562, 530), (-960, s * 564, 512), c=hi, n="Faro, luz alta", pat=2)
     rama(A, 4.5, (-800, 430, 525), (-850, 350, 510), (-868, 300, 478), (-862, 262, 440), c="A-55", n="Motor del ventilador del radiador", pat=4)
     rama(A, 3, (-880, 382, 505), (-930, 350, 485), (-960, 345, 470), c="A-56", n="Nivel de refrigerante", pat=2)
@@ -135,9 +172,9 @@ def delantero():
     PI = [t1(612, 440, 200), (175, -700, 600), (150, -768, 600), (60, -806, 575), (-150, -836, 560), (-330, -846, 560), (-480, -850, 555), (-640, -848, 545), (-740, -832, 540), (-785, -775, 545)]
     BI = (-790, -560, 535)
     rama(A, 11, *PI, (-790, -700, 548), BI, (-800, -430, 525), (-880, -382, 505), (-985, -382, 490), (-1025, -380, 430), (-1110, -395, 395), FI)
-    for k, (x, z) in enumerate(((235, 600), (235, 584), (235, 568)), 1):
-        rama(A, 5, (175, -700, 600), (195, -700, z), (x - 10, -704, z), c=f"C-0{k}", n="Unión con carrocería izquierdo", pat=(14, 10, 8)[k - 1])
-    rama(A, 6, (175, -700, 600), (180, -690, 560), (205, -688, 545), c="C-68", n="Bloque de conexiones", pat=2)
+    for k, (x, z) in enumerate(((235, 600), (235, 584)), 1):
+        rama(A, 5, (175, -700, 600), (195, -700, z), (x - 10, -704, z), c=f"C-0{k}", n="Unión con carrocería izquierdo", pat=(8, 19)[k - 1])
+    rama(A, 6, (175, -700, 600), (180, -690, 560), (205, -688, 545), c="C-68", n="Bloque de conexiones", pat=1)
     rama(A, 5, (180, -690, 560), (195, -705, 530), (205, -715, 525), c="C-69", n="Bloque de conexiones", pat=8)
     rama(A, 5, (180, -690, 560), (190, -690, 520), (205, -688, 508), c="C-70", n="Bloque de conexiones", pat=4)
     TI = (-385, -640, 600)
@@ -150,15 +187,15 @@ def delantero():
     rama(A, 2.5, (-462, -758, 428), (-440, -760, 380), (-380, -740, 310), (-320, -715, 230), (-300, -690, 200), c="ABS", n="Sensor en la rueda", clase="sensor")
     rama(A, 3, (-640, -848, 545), (-660, -830, 510), (-645, -812, 480), c="4", n="Masa 4", clase="masa")
     RI = (-880, -852, 515)
-    rama(A, 6, (-740, -832, 540), (-800, -850, 526), RI, (-990, -854, 495), (-1040, -850, 480), c="A-39", n="Luz delantera izq.", pat=4)
+    rama(A, 6, (-740, -832, 540), (-800, -850, 526), RI, (-990, -854, 495), (-1040, -850, 480), c="A-39", n="Luz delantera izq.", pat=3)
     rama(A, 3.5, RI, (-930, -850, 450), (-960, -845, 405), c="A-38", n="Sensor de choque izq.", pat=2)
     CI = (-740, -600, 550)
     rama(A, 6, BI, (-775, -590, 545), CI, (-690, -640, 550), (-660, -640, 553))
     rama(A, 4, CI, (-600, -575, 560), (-520, -560, 585), (-502, -545, 600), c="A-28", n="Bomba de vacío del control de crucero", pat=4)
-    rama(A, 3.5, CI, (-740, -655, 590), (-730, -676, 612), c="A-35", n="Presostato doble", pat=4)
-    rama(A, 3.5, CI, (-705, -640, 575), (-674, -652, 585), c="A-36", n="Caja de relés del aire", pat=6)
+    rama(A, 3.5, CI, (-740, -655, 590), (-730, -676, 612), c="A-35", n="Presostato doble", pat=2)
+    rama(A, 3.5, CI, (-705, -640, 575), (-674, -652, 585), c="A-36", n="Caja de relés del aire", pat=10)
     rama(A, 3.5, CI, (-705, -615, 575), (-674, -626, 585), c="A-37", n="Caja de relés del aire", pat=4)
-    rama(A, 3, BI, (-800, -610, 580), (-778, -628, 618), c="A-40", n="Interruptor de la luz de inspección", pat=2)
+    rama(A, 3, BI, (-800, -610, 580), (-778, -628, 618), c="A-40", n="Interruptor de la luz de inspección", pat=1)
     for k, n in enumerate(("A-31X Relé del ventilador del condensador (HI)", "A-33X Relé del compresor", "A-34X Relé del ventilador del condensador (LO)")):
         aparato(n, (-652 + 28 * k, -640, 622), (24, 34, 26))
     for k, c in enumerate(("A-45", "A-46")):
@@ -167,8 +204,8 @@ def delantero():
     AL = (-800, -375, 480)
     rama(A, 6, (-800, -430, 525), (-805, -395, 505), AL)
     rama(A, 4, AL, m(-190, 385, 235), m(-105, 372, 215), m(-96, 355, 175), m(-120, 348, 159), c="B-17", n="Alternador", clase="masa")
-    rama(A, 4, AL, m(-190, 392, 205), m(-100, 385, 180), m(-92, 350, 140), m(-108, 331, 130), c="B-18", n="Alternador", pat=4)
-    rama(A, 3, AL, (-815, -385, 400), (-800, -372, 320), m(-241, 303, 0), c="B-20", n="Embrague del compresor", pat=1)
+    rama(A, 4, AL, m(-190, 392, 205), m(-100, 385, 180), m(-92, 350, 140), m(-108, 331, 130), c="B-18", n="Alternador", pat=2)
+    rama(A, 3, AL, (-815, -385, 400), (-800, -372, 320), m(-241, 303, 0), c="B-20", n="Embrague del compresor", pat=6)
 
 
 def control():
@@ -185,20 +222,19 @@ def control():
     rama(A, 13, (35, 520, 505), (90, 585, 440), F, (140, 540, 288), (165, 300, 284), (190, 0, 284), (215, -90, 292))
     E0 = (250, -95, 330)
     rama(A, 10, (215, -90, 292), E0, (290, -85, 360))
-    for k, (c, z, pat) in enumerate((("C-52", 392, 26), ("C-53", 356, 22), ("C-54", 320, 22))):
+    for k, (c, z, pat) in enumerate((("C-52", 392, 26), ("C-53", 356, 22), ("C-54", 320, 16))):
         rama(A, 7, E0, (270, -100, (z + 330) / 2), (305, -72, z), (322, -44, z), c=c, n="Computadora del motor", pat=pat)
     rama(A, 5, (215, -90, 292), (235, -170, 360), (260, -184, 440), t2(152, 550, 275), c="C-14", n="Unión con el tablero", pat=14)
-    rama(A, 5, (90, 585, 440), (140, 625, 440), (190, 640, 455), c="C-29", n="Unión con carrocería izquierdo", pat=20)
-    rama(A, 5, (90, 585, 440), (140, 628, 430), (190, 640, 432), c="C-30", n="Unión con carrocería izquierdo", pat=12)
-    rama(A, 5, F, (140, 628, 380), (190, 640, 408), c="C-36", n="Unión con carrocería derecho", pat=6)
-    rama(A, 4, (90, 585, 440), (150, 640, 500), (205, 672, 545), t3(740, 425, 238), c="C-88", n="Unión con el arnés delantero", pat=8)
+    rama(A, 5, (90, 585, 440), (140, 625, 440), (190, 640, 455), c="C-29", n="Unión con carrocería izquierdo", pat=19)
+    rama(A, 5, (90, 585, 440), (140, 628, 430), (190, 640, 432), c="C-30", n="Unión con carrocería izquierdo", pat=6)
+    rama(A, 5, F, (140, 628, 380), (190, 640, 408), c="C-36", n="Unión con carrocería derecho", pat=7)
     rama(A, 4, (190, 0, 284), (230, 90, 300), (255, 125, 350), t2(370, 610, 275), c="C-44", n="Relé MFI", pat=8)
     rama(A, 3, (190, 0, 284), (225, 80, 270), (240, 100, 245), c="6", n="Masa 6", clase="masa")
     # vano, lado del salpicadero
     S = (-215, 456, 650)
     rama(A, 4, S, (-230, 500, 700), (-260, 545, 712), c="A-13", n="Amortiguador electrónico del. der.", pat=6)
     rama(A, 3, S, (-160, 490, 668), (-130, 520, 660), c="A-14", n="Nivel del limpiaparabrisas", pat=2)
-    rama(A, 4, S, (-150, 440, 668), (-112, 425, 660), c="A-15", n="Motor del limpiaparabrisas", pat=5)
+    rama(A, 4, S, (-150, 440, 668), (-112, 425, 660), c="A-15", n="Motor del limpiaparabrisas", pat=4)
     for k, n in enumerate(("Conector de revoluciones", "Prueba de la bomba de gasolina", "Ajuste del encendido")):
         rama(A, 2.5, (-330, 451, 645), (-335 - 14 * k, 440, 668), (-338 - 14 * k, 410 - 22 * k, 676), c=f"A-{16 + k}", n=n, pat=1)
     rama(A, 3, (-385, 448, 625), (-420, 425, 625), (-432, 400, 622), c="A-19", n="Motor del lavaparabrisas", pat=2)
@@ -216,15 +252,15 @@ def control():
     rama(A, 7, T0, m(320, 110, 212), B, m(268, 215, 205))
     rama(A, 3.5, m(268, 215, 205), m(255, 255, 175), m(232, 270, 163), c="B-14", n="Bobina de encendido", pat=4)
     rama(A, 3, m(268, 215, 205), m(262, 250, 235), m(240, 262, 246), c="B-15", n="Condensador", pat=1)
-    rama(A, 3.5, m(268, 215, 205), m(262, 272, 210), m(244, 276, 212), c="B-21", n="Transistor de potencia", pat=8)
+    rama(A, 3.5, m(268, 215, 205), m(262, 272, 210), m(244, 276, 212), c="B-21", n="Transistor de potencia", pat=6)
     rama(A, 3.5, m(268, 215, 205), m(260, 262, 195), m(244, 262, 196), c="B-22", n="Transistor de potencia", pat=3)
     P = m(292, -90, 402)
     rama(A, 7, T1, m(312, -20, 385), P)
     rama(A, 4, P, m(288, -160, 420), m(262, -196, 408), m(244, -200, 398), c="B-05", n="Sensor de la mariposa", pat=4)
     rama(A, 4, P, m(300, -174, 360), m(300, -205, 285), m(288, -250, 272), m(279, -264, 288), c="B-35", n="Motor de ralentí", pat=6)
-    rama(A, 4, P, m(280, -45, 395), m(268, -20, 392), c="B-06", n="Unión con el arnés de presión de aceite", pat=2)
+    rama(A, 4, P, m(280, -45, 395), m(268, -20, 392), c="B-06", n="Unión con el arnés de presión de aceite", pat=3)
     rama(A, 4, T1, m(300, 70, 350), m(280, 90, 356), m(262, 88, 355), c="B-07", n="Unión con el arnés de inyectores", pat=4)
-    rama(A, 3, T0, m(255, 70, 285), m(204, 48, 285), m(194, 44, 250), m(150, 26, 240), m(60, 14, 238), m(42, 4, 238), c="B-08", n="Sensor de golpeteo", pat=1)
+    rama(A, 3, T0, m(255, 70, 285), m(204, 48, 285), m(194, 44, 250), m(150, 26, 240), m(60, 14, 238), m(42, 4, 238), c="B-08", n="Sensor de golpeteo", pat=2)
     # por el valle al lado de la distribución: levas, cigüeñal, aceite; y por detrás del pleno, admisión variable y dirección
     V = m(-256, 20, 262)
     rama(A, 4.5, m(150, 26, 240), m(60, 30, 238), m(-60, 30, 240), m(-140, 26, 254), m(-205, 12, 258), V)
@@ -234,7 +270,7 @@ def control():
     D = m(-150, -345, 432)
     rama(A, 5, P, m(270, -210, 470), m(170, -335, 440), m(60, -350, 425), m(-60, -348, 428), D)
     rama(A, 3.5, D, m(-190, -366, 415), m(-206, -368, 390), c="B-09", n="Motor de admisión variable", pat=4)
-    rama(A, 3.5, D, m(-218, -352, 420), m(-240, -345, 392), c="B-10", n="Sensor de admisión variable", pat=4)
+    rama(A, 3.5, D, m(-218, -352, 420), m(-240, -345, 392), c="B-10", n="Sensor de admisión variable", pat=2)
     H = m(-272, -335, 370)
     rama(A, 4, D, m(-205, -345, 432), m(-255, -345, 412), H)
     rama(A, 3, H, m(-268, -326, 310), m(-226, -312, 292), c="B-40", n="Sensor de levas", pat=3)
@@ -270,16 +306,16 @@ def izquierdo():
     K = (225, -650, 592)
     L = [K, (300, -600, 592), (X + 4, -520, 640), (X, -270, 650), (X, 0, 650), (X, 300, 650), (X + 2, 520, 638), (300, 610, 592), (240, 660, 560)]
     rama(A, 14, *L)
-    rama(A, 5, (240, 660, 560), (235, 675, 520), t2(765, 535, 245), c="C-34", n="Unión con carrocería derecho", pat=16)
+    rama(A, 5, (240, 660, 560), (235, 675, 520), t2(765, 535, 245), c="C-34", n="Unión con carrocería derecho", pat=14)
     rama(A, 5, (300, 610, 592), (240, 640, 540), (222, 646, 470), c="C-29b", n="", pat=0)
     rama(A, 4, (240, 660, 560), (236, 684, 480), (230, 690, 436), c="C-35", n="Luz de pies der.", pat=2)
-    rama(A, 5, (240, 660, 560), (235, 675, 440), (215, 688, 360), c="C-37", n="Módulo del control de crucero", pat=14)
-    for c, px, py, x, n, p in (("C-08", 718, 420, 330, "Diodo del cinturón", 2), ("C-09", 738, 420, 330, "Diodo del cinturón", 2), ("C-12", 855, 416, 330, "Diodo de la alarma", 2)):
+    rama(A, 5, (240, 660, 560), (235, 675, 440), (215, 688, 360), c="C-37", n="Módulo del control de crucero", pat=26)
+    for c, px, py, x, n, p in (("C-08", 718, 420, 330, "Diodo del cinturón", 3), ("C-09", 738, 420, 330, "Diodo del cinturón", 2), ("C-12", 855, 416, 330, "Diodo de la alarma", 2)):
         q = t1(px, py, x)
         rama(A, 3, (X, q[1] - 30, 650), (X + 18, q[1] - 14, 646), (X + 30, q[1], 630), c=c, n=n, pat=p)
     # columna, pedales y módulos: (código, lámina 50/52, profundidad)
-    for c, px, py, x, n, p, r in (("C-10", 812, 462, 455, "Mandos de la columna", 14, 5), ("C-11", 840, 466, 460, "Mandos de la columna", 10, 5), ("C-60", 893, 466, 450, "Sensor de giro del volante", 4, 3),
-                                  ("C-58", 806, 486, 420, "Llave puesta", 4, 3), ("C-59", 790, 488, 400, "Llave de contacto", 6, 5), ("C-61", 755, 517, 215, "Luz de freno", 4, 3), ("C-62", 748, 505, 215, "Luz de freno", 2, 3),
+    for c, px, py, x, n, p, r in (("C-10", 812, 462, 455, "Mandos de la columna", 16, 5), ("C-11", 840, 466, 460, "Mandos de la columna", 11, 5), ("C-60", 893, 466, 450, "Sensor de giro del volante", 4, 3),
+                                  ("C-58", 806, 486, 420, "Llave puesta", 6, 3), ("C-59", 790, 488, 400, "Llave de contacto", 6, 5), ("C-61", 755, 517, 215, "Luz de freno", 4, 3), ("C-62", 748, 505, 215, "Luz de freno", 2, 3),
                                   ("C-63", 718, 500, 205, "Pedal del embrague, crucero", 2, 3), ("C-64", 703, 500, 205, "Pedal del embrague, alarma", 2, 3)):
         q = t1(px, py, x)
         rama(A, r, (X, q[1] + 50, 650), (X + (12 if x > X else -18), q[1] + 26, 628), ((x + X) / 2, q[1] + 6, q[2] + 30), q, c=c, n=n, pat=p)
@@ -289,15 +325,13 @@ def izquierdo():
     rama(A, 3, K, (180, -690, 520), (150, -695, 440), (130, -700, 410), c="C-67", n="Luz de pies izq.", pat=2)
     for k, (c, z, y, n) in enumerate((("C-71", 556, -702, "Bloque de conexiones, arnés adaptador"), ("C-72", 520, -702, "Relé de la bocina de alarma"), ("C-73", 470, -702, "Relé del soplador"),
                                       ("C-74", 545, -684, "Bloque de conexiones, arnés del techo"), ("C-76", 572, -700, "Bloque de conexiones"))):
-        rama(A, 3.5, K, (268, -676, 588), (285, y, z + 12), (262, y, z), c=c, n=n, pat=(16, 10, 6, 4, 4)[k])
+        rama(A, 3.5, K, (268, -676, 588), (285, y, z + 12), (262, y, z), c=c, n=n, pat=(16, 4, 4, 4, 4)[k])
     for k, (c, z, y) in enumerate((("C-77", 505, -684), ("C-78", 490, -704), ("C-80", 455, -684), ("C-81", 450, -704), ("C-82", 530, -690), ("C-83", 480, -690))):
-        rama(A, 3.5, K, (200, -660, 580), (186, y + 6, z + 10), (204, y, z), c=c, n="Bloque de conexiones", pat=(16, 8, 10, 8, 4, 14)[k])
-    for k, n in enumerate(("C-04X Relé de cierre de puertas", "C-06X Relé de la luneta", "C-07X Relé de elevalunas")):
+        rama(A, 3.5, K, (200, -660, 580), (186, y + 6, z + 10), (204, y, z), c=c, n="Bloque de conexiones", pat=(16, 14, 6, 10, 8, 12)[k])
+    for k, n in enumerate(("C-04X Relé de cierre de puertas", "C-05X Relé de la luneta", "C-07X Relé de elevalunas")):
         aparato(n, (302, -664 + 24 * k, 560), (24, 20, 40))
     # aire, radio y consola
-    for c, px, py, x, n, p, r in (("C-16", 232, 482, 470, "Panel del aire", 14, 4), ("C-17", 256, 482, 470, "Panel del aire", 10, 4), ("C-18", 277, 480, 470, "Interruptor del aire", 6, 3), ("C-19", 303, 482, 470, "Interruptor del soplador", 6, 4),
-                                  ("C-20", 323, 480, 470, "Luz del panel de calefacción", 2, 2.5), ("C-23", 413, 462, 260, "Transistor del soplador", 3, 3), ("C-24", 437, 448, 260, "Resistencia del soplador", 4, 3.5),
-                                  ("C-27", 657, 476, 250, "Sensor de entrada de aire", 2, 2.5)):
+    for c, px, py, x, n, p, r in (("C-16", 232, 482, 470, "Panel del aire", 16, 4), ("C-17", 256, 482, 470, "Panel del aire", 12, 4), ("C-23", 413, 462, 260, "Transistor del soplador", 4, 3), ("C-27", 657, 476, 250, "Sensor de entrada de aire", 2, 2.5)):
         q = t2(px, py, x)
         rama(A, r, (X, q[1] - 30, 650), (X + (16 if x > X else -12), q[1] - 14, 630), ((x + X) / 2, q[1], q[2] + 26), q, c=c, n=n, pat=p)
     W = (285, 145, 560)
@@ -305,46 +339,45 @@ def izquierdo():
     for c, q, n, p in (("C-21", (330, 10, 520), "Compuerta de mezcla", 6), ("C-22", (330, 25, 500), "Compuerta de modo", 6)):
         rama(A, 3, W, (290, 90, 530), q, c=c, n=n, pat=p)
     for k, c in enumerate(("C-49", "C-50", "C-51")):
-        rama(A, 4, W, (330, 120 - 20 * k, 505), (350, 30 - 30 * k, 498), (378, 25 - 35 * k, 482), c=c, n="Módulo del aire automático", pat=(26, 16, 12)[k])
+        rama(A, 4, W, (330, 120 - 20 * k, 505), (350, 30 - 30 * k, 498), (378, 25 - 35 * k, 482), c=c, n="Módulo del aire automático", pat=(20, 20, 16)[k])
     for c, px, n in (("C-43", 432, "Temperatura del refrigerante (aire)"), ("C-42", 455, "Termosensor del aire")):
         rama(A, 3, (272, 150, 480), (240, 180, 470), t2(px, 534, 215), c=c, n=n, pat=2)
-    for c, px, py, n, p in (("C-28", 703, 540, "Compuerta de toma de aire", 6), ("C-38", 670, 547, "Motor del soplador", 2), ("C-39", 648, 547, "Relé del soplador (HI)", 4), ("C-40", 513, 574, "Control de bloqueo del compresor", 10)):
+    for c, px, py, n, p in (("C-28", 703, 540, "Compuerta de toma de aire", 2), ("C-38", 670, 547, "Motor del soplador", 2), ("C-39", 648, 547, "Relé del soplador (HI)", 4), ("C-40", 513, 574, "Control de bloqueo del compresor", 16)):
         q = t2(px, py, 200)
         rama(A, 3.5, (300, 610, 592) if px > 600 else (X, 280, 650), (245, q[1] + (15 if px > 600 else -20), 580), (215, q[1], q[2] + 28), q, c=c, n=n, pat=p)
-    rama(A, 6, (X, -190, 650), (300, -170, 600), t2(165, 540, 285), c="C-15", n="Unión con el tablero", pat=14)
-    rama(A, 4, (300, -170, 600), (318, -168, 500), (312, -160, 440), t3(160, 545, 300), c="C-56", n="Relé de arranque de la alarma", pat=5)
-    rama(A, 3.5, (300, -170, 600), (272, -150, 520), (268, -150, 470), t3(160, 523, 270), c="C-84", n="Relé del control de crucero", pat=6)
+    rama(A, 6, (X, -190, 650), (300, -170, 600), t2(165, 540, 285), c="C-15", n="Unión con el tablero", pat=13)
+    rama(A, 4, (300, -170, 600), (318, -168, 500), (312, -160, 440), t3(160, 545, 300), c="C-56", n="Relé de arranque de la alarma", pat=4)
+    rama(A, 3.5, (300, -170, 600), (272, -150, 520), (268, -150, 470), t3(160, 523, 270), c="C-84", n="Relé del control de crucero", pat=4)
     rama(A, 4, (300, -170, 600), (340, -205, 540), (352, -212, 480), t3(118, 517, 350), c="C-79", n="Conector de diagnóstico", pat=16)
-    rama(A, 3, (X, -430, 650), (350, -450, 630), t1(768, 458, 385), c="C-85", n="Reserva para micrófono", pat=2)
-    rama(A, 5, (240, 660, 560), (262, 668, 535), t3(737, 478, 262), c="C-89", n="Unión con carrocería derecho", pat=12)
+    rama(A, 5, (240, 660, 560), (262, 668, 535), t3(737, 478, 262), c="C-89", n="Unión con carrocería derecho", pat=14)
     # tablero -> piso -> cola
     B0 = (115, -688, 300)
     rama(A, 13, K, (170, -690, 560), (125, -692, 440), B0, (150, -682, 170), *estribo(-1))
-    rama(A, 4, B0, (150, -690, 330), (165, -690, 345), c="E-30", n="Destellador", pat=3)
-    rama(A, 3, B0, (112, -675, 250), (128, -668, 232), c="E-31", n="Diodo del MFI", pat=2)
-    rama(A, 5, (125, -692, 440), (160, -704, 480), (195, -718, 505), (225, -744, 508), c="E-32", n="Unión con la puerta izq.", pat=20)
+    rama(A, 4, B0, (150, -690, 330), (165, -690, 345), c="E-30", n="Destellador", pat=14)
+    rama(A, 3, B0, (112, -675, 250), (128, -668, 232), c="E-31", n="Diodo del MFI", pat=4)
+    rama(A, 5, (125, -692, 440), (160, -704, 480), (195, -718, 505), (225, -744, 508), c="E-32", n="Unión con la puerta izq.", pat=21)
     asientos(A, -1)
-    rama(A, 4, sobre(830, -672, 17), *[sobre(850, y, 8) for y in (-620, -560, -500)], sobre(900, -470, 20), c="E-27", n="Asiento eléctrico", pat=4)
+    rama(A, 4, sobre(830, -672, 17), *[sobre(850, y, 8) for y in (-620, -560, -500)], sobre(900, -470, 20), c="E-27", n="Asiento eléctrico", pat=6)
     rama(A, 4, sobre(830, -672, 17), *[sobre(835, y, 8) for y in (-610, -540, -470)], sobre(850, -400, 15), c="E-28", n="Sensor G de la suspensión", pat=3)
     Q = [(1400, -664, 318), (1480, -650, 345), (1580, -560, 362), (1700, -455, 420), (1850, -450, 560), (2020, -388, 690), (2150, -375, 712), (2300, -400, 700), (2450, -470, 640), (2650, -550, 580), (2820, -560, 545)]
     costado(A, Q, -1)
-    rama(A, 4, Q[2], (1600, -590, 380), (1640, -600, 430), c="E-17", n="Apagado automático de luces", pat=6)
+    rama(A, 4, Q[2], (1600, -590, 380), (1640, -600, 430), c="E-17", n="Apagado automático de luces", pat=8)
     rama(A, 4, Q[2], (1625, -575, 380), (1690, -560, 470), c="E-18", n="Relé del limpialuneta", pat=6)
-    rama(A, 4, Q[2], (1610, -600, 400), (1650, -625, 500), c="E-37", n="Módulo del mando a distancia", pat=12)
-    rama(A, 4, Q[2], (1630, -585, 400), (1700, -590, 520), c="E-38", n="Relé 2 de cierre de puertas", pat=6)
+    rama(A, 4, Q[2], (1610, -600, 400), (1650, -625, 500), c="E-37", n="Módulo del mando a distancia", pat=20)
+    rama(A, 4, Q[2], (1630, -585, 400), (1700, -590, 520), c="E-38", n="Relé 2 de cierre de puertas", pat=8)
     U = (1960, -470, 700)
-    rama(A, 6, Q[4], (1900, -470, 640), U, (1880, -560, 740), (1850, -590, 800), c="F-34", n="Unión con el portón", pat=8)
+    rama(A, 6, Q[4], (1900, -470, 640), U, (1880, -560, 740), (1850, -590, 800), c="F-34", n="Unión con el portón", pat=11)
     rama(A, 5, U, (1905, -565, 730), (1885, -596, 790), c="F-35", n="Unión con el portón", pat=2)
-    rama(A, 4, Q[8], (2480, -560, 620), (2540, -640, 600), c="F-31", n="Módulo de la antena", pat=8)
-    rama(A, 4, Q[8], (2500, -500, 600), (2560, -560, 520), c="F-40", n="Cambiador de CD", pat=8)
+    rama(A, 4, Q[8], (2480, -560, 620), (2540, -640, 600), c="F-31", n="Módulo de la antena", pat=6)
+    rama(A, 4, Q[8], (2500, -500, 600), (2560, -560, 520), c="F-40", n="Cambiador de CD", pat=2)
     C0 = (2850, -420, 545)
-    rama(A, 10, Q[-1], (2840, -500, 545), C0, (2868, -250, 548), (2866, -110, 555), (2850, -80, 590), c="F-19", n="Unión con carrocería derecho", pat=16)
-    rama(A, 6, (2866, -110, 555), (2850, -90, 560), (2842, -70, 565), c="F-20", n="Unión con carrocería derecho", pat=18)
-    rama(A, 5, Q[-1], (2850, -610, 600), (2885, -690, 640), c="F-30", n="Luz trasera izq.", pat=6)
+    rama(A, 10, Q[-1], (2840, -500, 545), C0, (2868, -250, 548), (2866, -110, 555), (2850, -80, 590), c="F-19", n="Unión con carrocería derecho", pat=9)
+    rama(A, 6, (2866, -110, 555), (2850, -90, 560), (2842, -70, 565), c="F-20", n="Unión con carrocería derecho", pat=15)
+    rama(A, 5, Q[-1], (2850, -610, 600), (2885, -690, 640), c="F-30", n="Luz trasera izq.", pat=5)
     rama(A, 4, C0, (2880, -330, 590), (2888, -300, 625), c="F-25", n="Luz de marcha atrás izq.", pat=2)
     rama(A, 3, (2868, -250, 548), (2875, -190, 600), (2880, -110, 640), c="F-24", n="Interruptor del portón", pat=2)
-    rama(A, 3, (2868, -250, 548), (2872, -175, 590), (2875, -85, 625), c="F-23", n="Cerradura del portón", pat=3)
-    rama(A, 3, (2866, -110, 555), (2860, -40, 640), (2870, 0, 672), c="F-22", n="Luz del maletero, interruptor", pat=2)
+    rama(A, 3, (2868, -250, 548), (2872, -175, 590), (2875, -85, 625), c="F-23", n="Cerradura del portón", pat=2)
+    rama(A, 3, (2866, -110, 555), (2860, -40, 640), (2870, 0, 672), c="F-22", n="Luz del maletero, interruptor", pat=1)
     rama(A, 3, (2866, -110, 555), (2872, -50, 530), (2878, 12, 520), c="10", n="Masa 10", clase="masa")
 
 
@@ -357,9 +390,9 @@ def asientos(A, s):
     """Lo que se repite a cada lado del piso: masa, cinturones, interruptor de puerta y rueda trasera."""
     L, i = ("izq.", 0) if s < 0 else ("der.", 1)
     rama(A, 3, sobre(650, s * 672, 17), sobre(690, s * 640, 25), sobre(752, s * 610, 5), c=("9", "7")[i], n=f"Masa {(9, 7)[i]}", clase="masa")
-    rama(A, 3.5, sobre(970, s * 672, 17), *[sobre(975, s * y, 13) for y in (600, 520, 440, 360)], sobre(970, s * 280, 45), c=("E-26", "E-24")[i], n=f"Interruptor del cinturón {L}", pat=2)
+    rama(A, 3.5, sobre(970, s * 672, 17), *[sobre(975, s * y, 13) for y in (600, 520, 440, 360)], sobre(970, s * 280, 45), c=("E-26", "E-24")[i], n=f"Interruptor del cinturón {L}", pat=(4, 2)[i])
     rama(A, 3.5, (1400, s * 664, 318), (1440, s * 675, 350), (1490, s * 685, 380), c=("E-20", "E-14")[i], n=f"Solenoide del cinturón {L}", pat=2)
-    rama(A, 3.5, (1400, s * 664, 318), (1430, s * 680, 380), (1500, s * 695, 450), (1560, s * 706, 470), c=("E-21", "E-15")[i], n=f"Interruptor de puerta {L}", pat=1)
+    rama(A, 3.5, (1400, s * 664, 318), (1430, s * 680, 380), (1500, s * 695, 450), (1560, s * 706, 470), c=("E-21", "E-15")[i], n=f"Interruptor de puerta {L}", pat=2)
 
 
 def costado(A, Q, s):
@@ -380,26 +413,26 @@ def derecho():
     rama(A, 6, (222, 690, 470), (205, 695, 480), K)
     rama(A, 5, K, (185, 690, 440), (200, 662, 425), c="C-36b", n="", pat=0)
     rama(A, 12, K, (125, 692, 400), (115, 688, 300), (150, 682, 170), *estribo(1))
-    rama(A, 5, K, (165, 704, 490), (195, 718, 505), (225, 744, 508), c="E-01", n="Unión con la puerta der.", pat=16)
+    rama(A, 5, K, (165, 704, 490), (195, 718, 505), (225, 744, 508), c="E-01", n="Unión con la puerta der.", pat=21)
     asientos(A, 1)
-    rama(A, 4, sobre(830, 672, 17), sobre(840, 600, 8), sobre(850, 530, 8), sobre(870, 470, 18), c="E-39", n="Amplificador", pat=14)
+    rama(A, 4, sobre(830, 672, 17), sobre(840, 600, 8), sobre(850, 530, 8), sobre(870, 470, 18), c="E-39", n="Amplificador", pat=18)
     Q = [(1400, 664, 318), (1480, 650, 345), (1580, 560, 362), (1700, 455, 420), (1850, 450, 560), (2020, 388, 690), (2150, 375, 712), (2300, 400, 700), (2450, 470, 640), (2650, 550, 580), (2820, 560, 545)]
     costado(A, Q, 1)
-    rama(A, 6, Q[2], (1620, 590, 430), (1650, 585, 545), (1676, 588, 562), c="E-12", n="Módulo ABS", pat=36)
+    rama(A, 6, Q[2], (1620, 590, 430), (1650, 585, 545), (1676, 588, 562), c="E-12", n="Módulo ABS", pat=35)
     rama(A, 3, Q[2], (1600, 600, 340), (1610, 630, 360), c="8", n="Masa 8", clase="masa")
     rama(A, 3, Q[7], (2330, 470, 730), (2360, 560, 745), c="F-08", n="Luz del maletero", pat=2)
     rama(A, 3.5, Q[7], (2380, 480, 700), (2430, 570, 690), c="F-09", n="Resistencia del ABS", pat=2)
     rama(A, 5, Q[9], (2640, 520, 560), (2655, 500, 580), c="F-12", n="Módulo de la suspensión", pat=16)
     rama(A, 5, Q[9], (2620, 520, 565), (2605, 500, 580), c="F-13", n="Módulo de la suspensión", pat=12)
-    rama(A, 5, Q[-1], (2850, 610, 600), (2885, 690, 640), c="F-10", n="Luz trasera der.", pat=6)
+    rama(A, 5, Q[-1], (2850, 610, 600), (2885, 690, 640), c="F-10", n="Luz trasera der.", pat=5)
     C0 = (2850, 420, 545)
     rama(A, 10, Q[-1], (2840, 500, 545), C0, (2868, 200, 548), (2866, 20, 560), (2850, -40, 590))
     rama(A, 4, C0, (2880, 330, 590), (2888, 300, 625), c="F-11", n="Luz de marcha atrás der.", pat=2)
     rama(A, 3, Q[-1], (2790, 550, 515), (2750, 560, 505), c="F-15", n="Bomba del lavaluneta", pat=2)
     rama(A, 4, Q[8], (2480, 420, 560), (2510, 380, 525), c="F-14", n="Unión con el arnés del tanque", pat=6)
     T = "Tanque y matrícula"
-    rama(T, 4, (2513, 374, 512), (2525, 350, 470), (2520, 330, 440), (2470, 260, 425), c="F-16", n="Tanque de gasolina", pat=5)
-    rama(A, 4, C0, (2860, 400, 510), (2866, 380, 488), c="F-18", n="Unión con el arnés de la matrícula", pat=2)
+    rama(T, 4, (2513, 374, 512), (2525, 350, 470), (2520, 330, 440), (2470, 260, 425), c="F-16", n="Tanque de gasolina", pat=6)
+    rama(A, 4, C0, (2860, 400, 510), (2866, 380, 488), c="F-18", n="Unión con el arnés de la matrícula", pat=3)
     M = (3040, 330, 470)
     rama(T, 4, (2870, 376, 476), (2900, 370, 455), (2990, 350, 452), M, (3050, 260, 485))
     rama(T, 2.5, (3050, 260, 485), (3052, 180, 500), (3052, 130, 505), c="F-17", n="Luz de matrícula der.", pat=2)
@@ -411,14 +444,14 @@ def tablero():
     a = (300, -690, 520)
     T = [a, (345, -700, 640), (385, -672, 735), (420, -590, 770), (440, -470, 788), (445, -330, 790), (440, -190, 785), (425, 0, 780), (415, 200, 778), (410, 400, 775), (400, 580, 765), (370, 680, 715), (330, 690, 620), (300, 680, 560)]
     rama(A, 11, *T)
-    for k, (c, n, p) in enumerate((("D-41", "Unión con carrocería izquierdo", 4), ("D-42", "Unión con carrocería izquierdo", 18), ("D-43", "Unión con carrocería izquierdo", 14), ("D-44", "Unión con el arnés adaptador", 16), ("D-45", "Unión con el arnés delantero", 10))):
+    for k, (c, n, p) in enumerate((("D-41", "Unión con carrocería izquierdo", 4), ("D-42", "Unión con carrocería izquierdo", 22), ("D-43", "Unión con carrocería izquierdo", 10), ("D-44", "Unión con el arnés adaptador", 16), ("D-45", "Unión con el arnés delantero", 15))):
         rama(A, 4, a, (290, -680, 470), (272, -640 - 4 * k, 450 - 24 * k), (258, -620, 440 - 26 * k), c=c, n=n, pat=p)
-    for c, i, q, n, p, r in (("D-01", 3, (470, -560, 690), "Interruptor de antinieblas", 8, 3), ("D-02", 2, (395, -640, 772), "Altavoz delantero izq.", 2, 3), ("D-03", 4, (452, -455, 730), "Tablero de instrumentos", 17, 4),
-                             ("D-04", 5, (452, -370, 745), "Tablero de instrumentos", 16, 4), ("D-05", 5, (452, -285, 735), "Tablero de instrumentos", 14, 4), ("D-06", 6, (485, -185, 680), "Luneta térmica y suspensión", 12, 3.5),
-                             ("D-08", 6, (500, -75, 645), "Luces de emergencia", 10, 3.5), ("D-09", 7, (445, 0, 735), "Relojes centrales", 10, 4), ("D-11", 8, (440, 300, 650), "Luz de la guantera", 2, 2.5),
-                             ("D-12", 9, (380, 430, 786), "Sensor de luz", 2, 2.5), ("D-13", 10, (395, 640, 772), "Altavoz delantero der.", 2, 3), ("D-14", 11, (445, 500, 640), "Interruptor de la guantera", 2, 2.5),
-                             ("D-15", 12, (285, 652, 600), "Unión con el arnés de control", 8, 4), ("D-16", 12, (285, 652, 575), "Unión con carrocería derecho", 10, 4),
-                             ("D-37", 6, (495, -205, 610), "Limpialuneta", 8, 3.5), ("D-39", 3, (490, -545, 640), "Espejos", 10, 3), ("D-40", 3, (490, -590, 640), "Reóstato", 3, 3)):
+    for c, i, q, n, p, r in (("D-01", 3, (470, -560, 690), "Interruptor de antinieblas", 10, 3), ("D-02", 2, (395, -640, 772), "Altavoz delantero izq.", 3, 3), ("D-03", 4, (452, -455, 730), "Tablero de instrumentos", 17, 4),
+                             ("D-04", 5, (452, -370, 745), "Tablero de instrumentos", 17, 4), ("D-05", 5, (452, -285, 735), "Tablero de instrumentos", 17, 4), ("D-06", 6, (485, -185, 680), "Luneta térmica y suspensión", 12, 3.5),
+                             ("D-08", 6, (500, -75, 645), "Luces de emergencia", 10, 3.5), ("D-09", 7, (445, 0, 735), "Relojes centrales", 8, 4), ("D-11", 8, (440, 300, 650), "Luz de la guantera", 2, 2.5),
+                             ("D-12", 9, (380, 430, 786), "Sensor de luz", 2, 2.5), ("D-13", 10, (395, 640, 772), "Altavoz delantero der.", 3, 3), ("D-14", 11, (445, 500, 640), "Interruptor de la guantera", 1, 2.5),
+                             ("D-15", 12, (285, 652, 600), "Unión con el arnés de control", 10, 4), ("D-16", 12, (285, 652, 575), "Unión con carrocería derecho", 9, 4),
+                             ("D-37", 6, (495, -205, 610), "Limpialuneta", 8, 3.5), ("D-39", 3, (490, -545, 640), "Espejos", 9, 3), ("D-40", 3, (490, -590, 640), "Reóstato", 4, 3)):
         p0 = T[i]
         k = tuple(.6 * p0[j] + .4 * q[j] + (12, 0, -6)[j] for j in range(3))
         rama(A, r, p0, k, q, c=c, n=n, pat=p)
@@ -430,20 +463,27 @@ def consola():
     C = [(250, -150, 470), (290, -138, 330), (350, -128, 250), *[sobre(x, y, 11, 400) for x, y in ((480, -95), (565, -90), (650, -88), (740, -82), (830, -76), (915, -76), (1000, -78), (1080, -84))]]
     rama(A, 7, *C)
     rama("Carrocería izquierdo", 6, (300, -170, 600), (270, -165, 540), (250, -150, 470), (290, -140, 420), c="D-47", n="Unión con el arnés del radio", pat=14)
-    for c, i, q, n, p in (("D-34", 1, (398, -30, 402), "Radio", 14), ("D-35", 1, (398, 20, 402), "Radio", 10), ("D-36", 1, (398, 55, 402), "Radio", 6), ("D-32", 3, (520, 60, 330), "Control de crucero", 6), ("D-33", 2, (400, 70, 260), "Zumbador del cinturón", 6),
+    for c, i, q, n, p in (("D-36", 1, (398, 55, 402), "Radio", 6), ("D-32", 3, (520, 60, 330), "Control de crucero", 6), ("D-33", 2, (400, 70, 260), "Zumbador del cinturón", 2),
                           ("D-30", 3, (570, 40, 280), "Toma de accesorios", 1), ("D-31", 3, (575, 62, 285), "Toma de accesorios", 1), ("D-17", 5, (700, 0, 270), "Luz del cenicero", 2), ("D-18", 6, (740, 40, 268), "Encendedor", 1),
-                          ("D-19", 6, (745, 58, 272), "Encendedor", 1), ("D-20", 6, (735, 75, 280), "Luz del encendedor", 2), ("D-21", 7, (850, 45, 290), "Interruptor del asiento", 10), ("D-22", 8, (915, 40, 262), "Unión con carrocería izquierdo", 10),
-                          ("D-27", 8, (960, 30, 205), "Sensor G del ABS", 3), ("D-28", 7, (800, -95, 235), "Freno de mano", 1)):
+                          ("D-19", 6, (745, 58, 272), "Encendedor", 1), ("D-20", 6, (735, 75, 280), "Luz del encendedor", 2), ("D-21", 7, (850, 45, 290), "Interruptor del asiento", 9), ("D-22", 8, (915, 40, 262), "Unión con carrocería izquierdo", 7),
+                          ("D-28", 7, (800, -95, 235), "Freno de mano", 1)):
         p0 = C[i]
         rama(A, 3, p0, tuple((p0[j] + q[j]) / 2 + (0, 0, 14)[j] for j in range(3)), q, c=c, n=n, pat=p)
+    # cables ya hechos del radio, sin conector numerado: DIN al amplificador y al cambiador de CD, y antena. Salidas y llegadas, del manual; el recorrido es de vista.
+    D = "Audio"
+    rama(D, 2.8, (398, 40, 395), (352, 70, 330), (355, 95, 230), *[sobre(x, y, 9, 400) for x, y in ((480, 118), (600, 122), (740, 150), (800, 260), (830, 380))], sobre(850, 440, 20), n="Cable DIN al amplificador")
+    izq = [(x, y + 20, z + 6) for x, y, z in estribo(-1) if x > 880]
+    cola = [(1480, -628, 352), (1580, -540, 370), (1700, -435, 428), (1850, -428, 566), (2020, -366, 696), (2150, -353, 718), (2300, -378, 706), (2450, -448, 646)]
+    for k, (r, y, n, fin) in enumerate(((2.8, -20, "Cable DIN al cambiador de CD", (2535, -545, 545)), (2.2, -45, "Cable de antena", (2520, -630, 625)))):
+        rama(D, r, (398, y, 395), (352, -70 - 12 * k, 330), (350, -100 - 8 * k, 230), *[sobre(x, yy - 9 * k, 9, 400) for x, yy in ((470, -130), (600, -140), (720, -160), (800, -300), (850, -480), (880, -610))], *[(a, b + 8 * k, c + 2) for a, b, c in izq + cola], fin, n=n)
     B = "Bolsas de aire"
     aparato("Módulo de las bolsas de aire", (1235, 0, 228), (170, 130, 45))
     S = [(470, -372, 620), (420, -345, 560), (330, -270, 440), (300, -205, 320), (330, -165, 215), *[sobre(x, y, 9, 400) for x, y in ((440, -122), (560, -118), (700, -114), (830, -110), (960, -108), (1060, -104))], (1125, -60, 222)]
-    rama(B, 5, *S, c="D-23", n="Módulo de las bolsas de aire", pat=6)
+    rama(B, 5, *S, c="D-23", n="Módulo de las bolsas de aire", pat=14)
     rama(B, 4, S[2], (290, -200, 455), (238, -120, 432), (232, 0, 424), (238, 110, 455), (275, 170, 520), t3(423, 432, 300), c="C-86", n="Bolsa de aire del pasajero", pat=2)
-    rama(B, 4, S[0], (485, -365, 640), (500, -360, 662), c="C-57", n="Muelle del volante", pat=3)
-    rama(B, 3.5, S[-2], (1105, -80, 232), (1138, -25, 224), c="D-24", n="Módulo de las bolsas de aire", pat=14)
-    rama(B, 3.5, S[-2], (1095, -80, 245), (1138, 15, 238), c="D-26", n="Módulo de las bolsas de aire", pat=4)
+    rama(B, 4, S[0], (485, -365, 640), (500, -360, 662), c="C-57", n="Muelle del volante", pat=4)
+    rama(B, 3.5, S[-2], (1105, -80, 232), (1138, -25, 224), c="D-24", n="Módulo de las bolsas de aire", pat=2)
+    rama(B, 3.5, S[-2], (1095, -80, 245), (1138, 15, 238), c="D-26", n="Módulo de las bolsas de aire", pat=2)
 
 
 def puertas():
@@ -454,23 +494,23 @@ def puertas():
         q = lambda *a: f(pu(*a))
         H = q(345, 690, 808)
         rama(A, 8, f((238, -746, 508)), f((255, -785, 508)), q(325, 683, 808), H)
-        rama(A, 4, H, q(345, 655, 808), q(385, 655, 800), q(391, 622, 782), c=cod["espejo"], n=f"Espejo {L}", pat=6)
+        rama(A, 4, H, q(345, 655, 808), q(385, 655, 800), q(391, 622, 782), c=cod["espejo"], n=f"Espejo {L}", pat=5)
         rama(A, 4, H, q(342, 730, 808), q(375, 743, 800), q(412, 742, 776), q(418, 718, 776), c=cod["altavoz"], n=f"Altavoz de la puerta {L}", pat=2)
         rama(A, 7, H, q(360, 662, 808), q(420, 685, 795), q(500, 681, 782), q(590, 690, 782))
-        rama(A, 4, q(390, 670, 782), q(420, 652, 776), q(441, 647, 776), c=cod["mando"], n=f"Mando del elevalunas {L}", pat=14 if s < 0 else 8)
+        rama(A, 4, q(390, 670, 782), q(420, 652, 776), q(441, 647, 776), c=cod["mando"], n=f"Mando del elevalunas {L}", pat=9)
         rama(A, 4, q(590, 690, 782), q(585, 700, 780), q(565, 705, 776), c=cod["motor"], n=f"Motor del elevalunas {L}", pat=2)
         rama(A, 5, q(590, 690, 782), q(650, 694, 782), q(740, 698, 782), q(752, 690, 815))
         rama(A, 3, q(650, 694, 782), q(652, 745, 780), q(672, 748, 776), q(675, 732, 776), c=cod["luz"], n=f"Luz de la puerta {L}", pat=2)
-        rama(A, 3, q(752, 690, 815), q(757, 676, 822), q(764, 668, 826), c=cod["llave"], n=f"Interruptor de la llave {L}", pat=2)
+        rama(A, 3, q(752, 690, 815), q(757, 676, 822), q(764, 668, 826), c=cod["llave"], n=f"Interruptor de la llave {L}", pat=3)
         rama(A, 3.5, q(752, 690, 815), q(745, 742, 815), q(758, 742, 818), q(763, 716, 818), c=cod["pestillo"], n=f"Seguro eléctrico {L}", pat=4)
 
 
 def techo():
     A = "Techo"
     R = [(272, -690, 600), (300, -700, 700), (345, -690, 755), (470, -634, 826), (640, -578, 918), (800, -528, 1000), (870, -500, 1035), (890, -380, 1048), (880, -150, 1056), (878, 0, 1058), (880, 180, 1056), (888, 330, 1050)]
-    rama(A, 5, *R, (884, 380, 1036), c="E-07", n="Luz del espejo de cortesía der.", pat=2)
-    rama(A, 3, R[7], (885, -350, 1040), (872, -330, 1030), c="E-02", n="Luz del espejo de cortesía izq.", pat=2)
-    rama(A, 3, R[9], (900, 15, 1048), (922, 20, 1040), c="E-05", n="Luz de techo", pat=3)
+    rama(A, 5, *R, (884, 380, 1036), c="E-07", n="Luz del espejo de cortesía der.", pat=1)
+    rama(A, 3, R[7], (885, -350, 1040), (872, -330, 1030), c="E-02", n="Luz del espejo de cortesía izq.", pat=1)
+    rama(A, 3, R[9], (900, 15, 1048), (922, 20, 1040), c="E-05", n="Luz de techo", pat=2)
 
 
 def porton():
@@ -482,7 +522,7 @@ def porton():
     rama(A, 5, (1880, -601, 802), (1840, -596, 860), (1790, -582, 920), U[2])
     rama(A, 3, U[4], (1610, -350, 1040), (1600, -250, 1038), c="F-01", n="Temperatura interior", pat=2)
     rama(A, 4, z(1900, -492), z(1960, -470, 34), z(1990, -440, 22), c="F-02", n="Luneta térmica (+)", pat=1)
-    rama(A, 4, z(2790, -60), z(2780, 0, 45), z(2760, 30, 55), c="F-03", n="Motor del limpialuneta", pat=4)
+    rama(A, 4, z(2790, -60), z(2780, 0, 45), z(2760, 30, 55), c="F-03", n="Motor del limpialuneta", pat=3)
     rama(A, 3, z(2800, -250), z(2830, -200, 26), z(2850, -170, 20), c="11", n="Masa 11", clase="masa")
     rama(A, 3.5, z(2790, -60), z(2850, 40), z(2880, 200), z(2890, 260, 24), c="F-04", n="Tercera luz de freno", pat=2)
     rama(A, 3.5, z(2790, -60), z(2790, 150), z(2760, 400), z(2700, 500), z(2600, 545), z(2500, 530, 22), c="F-05", n="Luneta térmica (−)", pat=1)
@@ -490,17 +530,17 @@ def porton():
 
 # códigos de las láminas 42 a 58 que este coche no lleva, o que ya trae el motor
 NO_LLEVA = {
-    "turbo, tracción total o dirección a las cuatro ruedas": "A-23 A-30 A-51 A-69 A-70 A-71 A-72 A-78 B-28 C-87 D-10 E-13",
-    "suspensión, alerón o escape activos del VR-4": "A-57 D-29 D-38 F-26 F-27 F-28 F-29",
+    "turbo, tracción total o dirección a las cuatro ruedas": "A-23 A-30 A-51 A-69 A-70 A-71 A-72 A-78 B-28 C-87 C-88 D-10 D-27 E-13",
+    "suspensión, alerón o escape activos del VR-4": "A-57 C-03 D-29 D-38 F-26 F-27 F-28 F-29",
     "caja automática": "A-52 A-53 A-54 C-45 C-46 C-47 C-48",
     "California": "A-21 A-22 B-16 B-19 B-44 B-45 C-90",
     "convertible": "A-79 C-91 D-48 D-49 D-50 E-40 E-41 E-42 E-43 E-44 E-50 E-51",
-    "otros años": "A-44 B-03 B-04 B-46 C-13 C-92 C-93 C-94 C-95 D-25 D-51 D-52 D-53 F-36 F-37 F-38 F-39",
-    "aire acondicionado manual": "C-25 C-26 C-41",
+    "otros años": "A-44 B-03 B-04 B-46 C-06 C-13 C-85 C-92 C-93 C-94 C-95 D-25 D-34 D-35 D-51 D-52 D-53 F-36 F-37 F-38 F-39",
+    "aire acondicionado manual": "C-18 C-19 C-20 C-24 C-25 C-26 C-41",
     "techo corredizo, opcional": "E-45 E-46 E-47 E-48 E-49",
     "arnés del teléfono, opcional": "D-46",
     "inyectores: los trae el motor": "B-11 B-12 B-13 B-31 B-32 B-33",
-    "sin conector o sin nombre en la lista": "A-08 A-32 A-42 A-59 A-60 A-74 A-75 B-26 B-27 B-39 B-42 B-43 C-05 C-75 D-07 E-36",
+    "sin conector o sin nombre en la lista": "A-08 A-32 A-42 A-59 A-60 A-74 A-75 B-26 B-27 B-39 B-42 B-43 C-75 D-07 E-36",
 }
 
 
@@ -510,9 +550,13 @@ def define():
         h()
     vistos = [c for _, _, _, c, _, p, _ in RAMAS if c and p and c not in ("ABS",)]
     assert len(vistos) == len(set(vistos)), {c for c in vistos if vistos.count(c) > 1}
+    for _, _, _, c, _, p, clase in RAMAS:
+        if c and p and clase == "enchufe" and "-" in c:
+            assert p == len(CONECTORES[c.rstrip("b")][0]), (c, p, "huecos en el manual:", len(CONECTORES[c.rstrip("b")][0]))
     hay = {c.rstrip("b") for c in vistos if "-" in c} | {n[:4] for n in APARATOS if n[4:5] == "X"}
     fuera = {c for t in NO_LLEVA.values() for c in t.split()}
     todos = {f"{l}-{i:02d}" for l, n in dict(A=79, B=46, C=95, D=53, E=51, F=40).items() for i in range(1, n + 1)}
+    assert {c[:4] for c in CONECTORES} <= hay, {c[:4] for c in CONECTORES} - hay
     assert not hay & fuera and hay | fuera == todos, (hay & fuera, todos ^ (hay | fuera))
 
 
@@ -646,14 +690,11 @@ def bloque(o, ejes, medidas, bisel=1.0):
     return pts @ ejes + o, c
 
 
-HILOS = ["#c22a22", "#e9e6dc", "#2d5fb5", "#2f8f45", "#e0b81f", "#1c1c1e", "#d8701c", "#8a5a34", "#8d8f94", "#d873a3"]
-
-
 class Montones(dict):
     """Junta mallas por (objeto, material)."""
     def pon(self, clave, forma, *medidas):
         v, c = forma(*medidas)
-        V, C = self.setdefault(clave, ([], []))
+        V, C = self.setdefault(clave[:2], ([], []))
         n = sum(len(x) for x in V)
         V.append(v)
         C.extend([[i + n for i in f] for f in c])
@@ -663,7 +704,7 @@ class Montones(dict):
 
 
 class Exactos:
-    """Lo mismo que `Montones`, en sólidos exactos: {rama: [(material, sólido)]}."""
+    """Lo mismo que `Montones`, en sólidos exactos: {rama: [(material, sólido, nombre del cable)]}."""
     def __init__(self):
         self.s = {}
 
@@ -688,10 +729,10 @@ class Exactos:
                     t = np.array(tuple(tramos[-1] % 1))
                 eje = cad.Wire(tramos)
             x = cad.sweep(cad.Plane(p[0], z_dir=eje % 0) * (cad.RegularPolygon(float(r), 6) if n == [6] and len(p) == 2 else cad.Circle(float(r))), path=eje)
-        self.s.setdefault(self.k, []).append((clave[1], x))
+        self.s.setdefault(self.k, []).append((clave[1], x, *clave[2:]))
 
     def alveolos(self, centros, ejes, lado):
-        """Funde las dos cajas del enchufe y le abre un alveolo por hilo en la boca."""
+        """Funde las dos cajas del enchufe y le abre los huecos del manual en la boca."""
         import build123d as cad
         a, b, *resto = self.s[self.k]
         x = a[1] + b[1]
@@ -717,30 +758,34 @@ def terminal(M, arnes, p, r, c, pat, clase, k):
         M.pon((arnes, "metal"), tubo, np.array([p[-1] - w * 1.2, p[-1] + w * 1.2]), R, 28)
         M.pon((arnes, "metal"), tubo, np.array([p[-1] + w * 1.1, p[-1] + w * (R * .55 + 1)]), R * .62, 6)
         return 0
-    filas = 1 if pat <= 3 else 2
-    col = math.ceil(pat / filas)
+    u, w = -u, -w       # la traba y la raya de cada hilo, hacia arriba
+    huecos, col, filas, hilos = CONECTORES[c.rstrip("b")]
     paso = 3.4 if pat > 8 else 4.4
     A, H, L = col * paso + 5, filas * paso * 1.25 + 5, 24
     o = p[-1]
     M.pon((arnes, "enchufe"), bloque, o + t * L * .32, (t, u, w), (L * .64, A, H), 1.2)
     M.pon((arnes, "enchufe"), bloque, o + t * L * .78, (t, u, w), (L * .5, A + 3, H + 3), 1.4)
     M.pon((arnes, "traba"), bloque, o + t * L * .5 + w * (H / 2 + 1.4), (t, u, w), (L * .62, min(A * .45, 9), 2.4), .6)
-    M.alveolos([o + t * L * 1.03 + u * (i % col - (col - 1) / 2) * paso + w * (i // col - (filas - 1) / 2) * paso * 1.25 for i in range(pat)], (t, u, w), paso * .62)
-    # hilos: del final de la funda a cada patilla
+    M.alveolos([o + t * L * 1.03 + u * (x - (col - 1) / 2) * paso + w * ((filas - 1) / 2 - y) * paso * 1.25 for x, y in huecos], (t, u, w), paso * .62)
+    # hilos: del final de la funda a cada patilla que lleva cable en los diagramas
     n = max(3, round(45 / np.linalg.norm(p[-1] - p[-2])))
     n = min(n, len(p) // 2)
     a = p[-n - 1]
     ta = p[-n] - p[-n - 2]
     ta /= np.linalg.norm(ta)
     d = np.linalg.norm(o - a)
-    for i in range(pat):
-        fila, x = divmod(i, col)
-        fin = o + u * (x - (col - 1) / 2) * paso + w * (fila - (filas - 1) / 2) * paso * 1.25
-        g = 2.4 * i
-        ini = a + (u * math.cos(g) + w * math.sin(g)) * r * .55 * math.sqrt((i + .5) / pat)
+    for j, (i, (pin, mm, base, raya)) in enumerate(sorted(hilos.items())):
+        x, y = huecos[i]
+        fin = o + u * (x - (col - 1) / 2) * paso + w * ((filas - 1) / 2 - y) * paso * 1.25
+        g = 2.4 * j
+        ini = a + (u * math.cos(g) + w * math.sin(g)) * r * .55 * math.sqrt((j + .5) / len(hilos))
         s = np.linspace(0, 1, 9)[:, None]
         q = (1 - s) ** 3 * ini + 3 * s * (1 - s) ** 2 * (ini + ta * d * .4) + 3 * s ** 2 * (1 - s) * (fin - t * d * .4) + s ** 3 * fin
-        M.pon((arnes, HILOS[(i * 3 + k) % len(HILOS)]), tubo, q, 1.15, 6)
+        R = FORRO[mm] / 2
+        nombre = f"pin {pin}, {mm:g} mm2 {COLOR[base][0]}" + (f" con raya {COLOR[raya][0]}" if raya else "")
+        M.pon((arnes, COLOR[base][1], nombre), tubo, q, R, 8)
+        if raya:
+            M.pon((arnes, COLOR[raya][1], nombre + ", raya"), tubo, q + w * R * .72, R * .42, 6)
     return n
 
 
@@ -998,7 +1043,7 @@ def exporta(sal):
     builds3d.llevar(sal / "project", piezas, "Cableado 3000GT SL 1994")
 
     fijo = {"enchufe": "#d8d5cb", "traba": "#2a2c30", "metal": "#c9c8c4"}
-    que = {"traba": "traba", "metal": "terminal"} | dict(zip(HILOS, ("hilo rojo", "hilo blanco", "hilo azul", "hilo verde", "hilo amarillo", "hilo negro", "hilo naranja", "hilo marron", "hilo gris", "hilo rosa")))
+    que = {"traba": "traba", "metal": "terminal"}
     limpio = lambda t: builds3d.unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
 
     def hoja(x, nombre, tono):
@@ -1010,7 +1055,7 @@ def exporta(sal):
     pasos = {}
     for k, l in X.s.items():
         a, _, _, c, n, *_ = RAMAS[k]
-        pasos.setdefault("enchufes " + a, []).append(cad.Compound(label=limpio(f"{c} {n}".strip()), children=[hoja(x, f"{c} {n}" if m_ == "enchufe" or m_ == "metal" and i == 0 else f"{c} {que[m_]}", fijo.get(m_, m_)) for i, (m_, x) in enumerate(l)]))
+        pasos.setdefault("enchufes " + a, []).append(cad.Compound(label=limpio(f"{c} {n}".strip()), children=[hoja(x, f"{c} {n}" if m_ == "enchufe" or m_ == "metal" and i == 0 else f"{c} {cable[0] if cable else que[m_]}", fijo.get(m_, m_)) for i, (m_, x, *cable) in enumerate(l)]))
     for n, (o, (a, b, h)) in APARATOS.items():
         X.k = n
         X.pon(("", "caja"), bloque, o, np.eye(3), (a, b, h), 3)
