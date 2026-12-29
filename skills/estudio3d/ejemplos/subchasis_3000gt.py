@@ -433,8 +433,7 @@ def trasero():
         P = lambda b: [(2030, b, 142), (2030, b, 176), (2038, b, 184), (2038, b, 236)]
         perfil("_frente", [P(s * 297 + d) for d in (-w, -w + 5, w - 5, w)], r=4, suave=False, g=3, grupo="chapa", paso=12, agujeros=[(2038, s * 297, 212, 5.6)])
         for i, d in enumerate((-w, w)):
-            punta = 262 if d * s < 0 else 278
-            panel(f"_costado{i}", [(2031, 142), (2094, 142), (2098, 214), (2088, punta - 8), (2078, punta), (2040, 237), (2039, 184), (2031, 176)], lambda x, z, b=s * 297 + d: np.c_[x, np.full(len(x), b), z], g=3, paso=16)
+            panel(f"_costado{i}", [(2031, 142), (2094, 142), (2098, 214), (2088, 254), (2078, 262), (2040, 237), (2039, 184), (2031, 176)], lambda x, z, b=s * 297 + d: np.c_[x, np.full(len(x), b), z], g=3, paso=16)
         une(f"Torreta de la barra estabilizadora {L}", "_frente", "_costado0", "_costado1")
         gira(f"Tuerca de la torreta {L}", (2041, s * 297, 212), anillo(5.6, 11, 0, 10), "acero", "x", 6)
         for i, d in enumerate((-w, w)):

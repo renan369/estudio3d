@@ -1180,9 +1180,10 @@ def exporta(sal):
     """Diseño de 3D Builds: mallas aligeradas, y lo menudo de los dos lados en una sola pieza (caben 512 archivos)."""
     import builds3d
     grupos = {}
-    for n, (mat, _, mallas) in PIEZAS.items():
+    for n, (mat, conj, mallas) in PIEZAS.items():
         menuda = sum(len(c) for m in mallas for c in m[1]) < 30_000
-        grupos.setdefault(n.replace(" izq.", "").replace(" der.", "") if menuda else n, [mat, []])[1].extend(mallas)
+        junta = n if not menuda else f"Subchasis, {conj}: {mat}" if n in SUBPIEZAS else n.replace(" izq.", "").replace(" der.", "")
+        grupos.setdefault(junta, [mat, []])[1].extend(mallas)
     e.nueva()
     mats, objs = materiales(), {}
     for n, (mat, mallas) in grupos.items():
