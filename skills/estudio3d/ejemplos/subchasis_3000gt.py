@@ -280,7 +280,7 @@ def travesano_2():
         ala = paso_suave((x + 190) / 55) * paso_suave((a - 335) / 45)
         z = 45 + arco(y) + 15 * paso_suave((x + 190) / 35) * (1 - ala) + (34 - 28 * paso_suave((x + 64) / 42)) * ala
         brazo = paso_suave((a - 442) / 32) * paso_suave((x + 352) / 26) * paso_suave((-128 - x) / 50)     # hueco por donde entra el brazo inferior
-        z = np.maximum(z + (190 - z) * brazo, z + (104 - z) * muesca(x, y))
+        z = np.maximum(z + (206 - z) * brazo, z + (104 - z) * muesca(x, y))
         return z + (212 - z) * junto(x, y)
     # muesca de delante: el soporte del brazo inferior cuelga del canto de la chapa y el buje cabe dentro
     muesca = lambda x, y: paso_suave((np.abs(y) - 366) / 26) * paso_suave((496 - np.abs(y)) / 22) * paso_suave((-286 - x) / 32)
@@ -327,7 +327,7 @@ def travesano_2():
         aro_soldado(f"Cordón del collar trasero {L}", -90, s * 454.5, 128, 35.8)
         # soporte del brazo inferior: dos orejas y un puente, con el tornillo a lo largo del auto
         U = lambda y, h: [(-404, y, h), (-404, y, 98), (-338, y, 98), (-338, y, h)]
-        perfil(f"Soporte del brazo inferior {L}", [U(s * q, h) for q, h in ((384, 48), (396, 42), (430, 36), (452, 42), (462, 58))], r=8, suave=False, g=4, grupo="chapa", paso=14,
+        perfil(f"Soporte del brazo inferior {L}", [U(s * q, h) for q, h in ((384, 48), (396, 42), (430, 36), (446, 42), (454, 58))], r=8, suave=False, g=4, grupo="chapa", paso=14,
                agujeros=[(-404, s * 430, 67, 6.8), (-338, s * 430, 67, 6.8)])
         for i, x in enumerate((-407, -335)):
             gira(f"Refuerzo de la oreja {i + 1} {L}", (x, s * 430, 67), anillo(6.8, 17, -1.6, 1.6), "chapa", "x")
