@@ -5,7 +5,7 @@ description: Diseña en 3D realista por código (Blender + CAD) y calcula físic
 
 # Diseño 3D realista
 
-Módulo: `scripts/estudio3d.py`. Leer sus docstrings antes de usarlo. Ejemplos: `ejemplos/`.
+Módulo: `scripts/estudio3d.py`. Leer sus docstrings antes de usarlo. Ejemplos: `ejemplos/`; en ella, un coche entero hecho con su manual: `completo_6g72.py` (motor), `carroceria_3000gt.py` (chasis) y `cables_3000gt.py` (cableado).
 
 Ejecutar siempre con `~/.venv3d/bin/python`. Si no existe:
 

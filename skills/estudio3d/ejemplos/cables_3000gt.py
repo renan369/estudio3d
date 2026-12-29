@@ -5,7 +5,8 @@ Recorridos y conectores: «Service Manual 3000GT 1992-1996, volumen 2» (www.3sg
 lámina con la torre y los faros, o el travesaño del tablero, como escala (`vd`, `vi`, `t1`, `t2`); en el resto, el sitio es de vista. Son estimados
 la altura, los diámetros de los arneses, el tamaño de los enchufes y las cajas. El color de la funda es para distinguir los arneses: los de verdad son negros.
 Huecos de cada conector y color, raya y grosor de cada cable: `conectores_3000gt.txt`, leído en los diagramas eléctricos del mismo manual.
-Fuera, por no llevarlo este coche: lo marcado Turbo, A/T, California, Convertible u otros años, y el techo corredizo (opcional; el chasis no lo tiene).
+Fuera, por no llevarlo este coche: lo marcado Turbo, A/T, California, Convertible u otros años (también el techo corredizo, que el manual trae desde 1995).
+Dentro del asiento eléctrico y del volante, los cables y los enchufes son los de los diagramas, y el sitio de cada pieza y el recorrido, estimados.
 
 Mismos ejes y mm que `chasis_3000gt`: x hacia atrás, +y a la derecha del coche, z arriba.
 
@@ -75,7 +76,7 @@ def der(p):
 
 # ---------- arneses ----------
 TONO = {"Delantero": "#ff7a1a", "Control del motor": "#19b7ff", "Batería": "#ff2b2b", "Bujías": "#c86bff", "Carrocería izquierdo": "#35d05a", "Carrocería derecho": "#ffd21f",
-        "Tablero": "#ff4fa3", "Consola": "#a7e34b", "Bolsas de aire": "#fff27a", "Puertas": "#2fe0c8", "Techo": "#c9b6ff", "Portón": "#ff9d8a", "Audio": "#7c8cff", "Capó": "#ff7a1a", "Tanque y matrícula": "#d9b38c"}
+        "Tablero": "#ff4fa3", "Consola": "#a7e34b", "Bolsas de aire": "#fff27a", "Puertas": "#2fe0c8", "Techo": "#c9b6ff", "Portón": "#ff9d8a", "Audio": "#7c8cff", "Asiento": "#e8a0d8", "Volante": "#f4f4f0", "Capó": "#ff7a1a", "Tanque y matrícula": "#d9b38c"}
 COLOR = {"B": ("negro", "#1c1c1e"), "BR": ("marron", "#7a4a28"), "G": ("verde", "#2f8f45"), "GR": ("gris", "#8d8f94"), "L": ("azul", "#2d5fb5"), "LG": ("verde claro", "#8fd45a"), "O": ("naranja", "#e0701c"),
          "P": ("rosa", "#e58ab0"), "R": ("rojo", "#c22a22"), "SB": ("celeste", "#6fc3e8"), "V": ("violeta", "#7d4fa8"), "W": ("blanco", "#e9e6dc"), "Y": ("amarillo", "#e8c21f")}
 FORRO = {.3: 1.8, .5: 2, .75: 2.1, .85: 2.2, 1.25: 2.5, 2: 2.9, 3: 3.5, 5: 4.4}   # mm² -> diámetro con aislante, en mm (cable de coche corriente)
@@ -471,11 +472,14 @@ def consola():
         rama(A, 3, p0, tuple((p0[j] + q[j]) / 2 + (0, 0, 14)[j] for j in range(3)), q, c=c, n=n, pat=p)
     # cables ya hechos del radio, sin conector numerado: DIN al amplificador y al cambiador de CD, y antena. Salidas y llegadas, del manual; el recorrido es de vista.
     D = "Audio"
-    rama(D, 2.8, (398, 40, 395), (352, 70, 330), (355, 95, 230), *[sobre(x, y, 9, 400) for x, y in ((480, 118), (600, 122), (740, 150), (800, 260), (830, 380))], sobre(850, 440, 20), n="Cable DIN al amplificador")
+    rama(D, 2.8, (398, 40, 395), (352, 70, 330), (355, 95, 230), *[sobre(x, y, 9, 400) for x, y in ((480, 118), (600, 122), (740, 150), (800, 260), (830, 380))], sobre(850, 440, 20), c="DIN", n="Cable del radio al amplificador", clase="din")
     izq = [(x, y + 20, z + 6) for x, y, z in estribo(-1) if x > 880]
     cola = [(1480, -628, 352), (1580, -540, 370), (1700, -435, 428), (1850, -428, 566), (2020, -366, 696), (2150, -353, 718), (2300, -378, 706), (2450, -448, 646)]
-    for k, (r, y, n, fin) in enumerate(((2.8, -20, "Cable DIN al cambiador de CD", (2535, -545, 545)), (2.2, -45, "Cable de antena", (2520, -630, 625)))):
-        rama(D, r, (398, y, 395), (352, -70 - 12 * k, 330), (350, -100 - 8 * k, 230), *[sobre(x, yy - 9 * k, 9, 400) for x, yy in ((470, -130), (600, -140), (720, -160), (800, -300), (850, -480), (880, -610))], *[(a, b + 8 * k, c + 2) for a, b, c in izq + cola], fin, n=n)
+    for k, (r, y, n, fin) in enumerate(((2.8, -20, "Cable del radio al cambiador de CD", (2535, -545, 545)), (2.2, -45, "Cable del radio a la antena", (2520, -630, 625)))):
+        rama(D, r, (398, y, 395), (352, -70 - 12 * k, 330), (350, -100 - 8 * k, 230), *[sobre(x, yy - 9 * k, 9, 400) for x, yy in ((470, -130), (600, -140), (720, -160), (800, -300), (850, -480), (880, -610))], *[(a, b + 8 * k, c + 2) for a, b, c in izq + cola], fin, c=("DIN", "ANT")[k], n=n, clase=("din", "antena")[k])
+    aparato("Amplificador del radio", (*sobre(930, 465, 0)[:2], sobre(930, 465, 24)[2]), (90, 170, 38))
+    aparato("Cambiador de CD", (2570, -545, 585), (150, 60, 90))
+    volante()
     B = "Bolsas de aire"
     aparato("Módulo de las bolsas de aire", (1235, 0, 228), (170, 130, 45))
     S = [(470, -372, 620), (420, -345, 560), (330, -270, 440), (300, -205, 320), (330, -165, 215), *[sobre(x, y, 9, 400) for x, y in ((440, -122), (560, -118), (700, -114), (830, -110), (960, -108), (1060, -104))], (1125, -60, 222)]
@@ -484,6 +488,41 @@ def consola():
     rama(B, 4, S[0], (485, -365, 640), (500, -360, 662), c="C-57", n="Muelle del volante", pat=4)
     rama(B, 3.5, S[-2], (1105, -80, 232), (1138, -25, 224), c="D-24", n="Módulo de las bolsas de aire", pat=2)
     rama(B, 3.5, S[-2], (1095, -80, 245), (1138, 15, 238), c="D-26", n="Módulo de las bolsas de aire", pat=2)
+
+
+def volante():
+    """Del muelle, en el buje, a los mandos del radio y del crucero, la bocina y la bolsa del conductor."""
+    A, C = "Volante", (628, -360, 712)
+    aparato("Muelle del volante", (600, -360, 700), (18, 76, 40))
+    for c, q, n, p in (("VO1", (640, -442, 722), "Mandos del radio", 6), ("VO2", (640, -278, 722), "Mando de crucero", 2), ("VO3", (636, -330, 660), "Bocina", 1), ("VO4", (646, -385, 742), "Bolsa de aire del conductor", 2)):
+        k = tuple((C[j] + q[j]) / 2 for j in range(3))
+        rama(A, 2, (612, -360, 702), C, k, q, c=c, n=n, pat=p)
+
+
+def asiento():
+    """Cableado propio del asiento eléctrico del conductor, del conector del piso (E-27) a los motores."""
+    A = "Asiento"
+    P = lambda x, y, h: sobre(x, y, h, 400)
+    z = P(1000, -470, 95)[2]
+    M = {"AS5": ("Motor de deslizamiento", (800, -330, z), 2), "AS6": ("Motor de altura delantera", (800, -560, z), 2), "AS7": ("Motor de altura trasera", (1170, -560, z), 2),
+         "AS2": ("Motor del apoyo lateral", (1290, -440, z + 230), 2), "AS3": ("Motor del apoyo lumbar", (1280, -360, z + 160), 2), "AS8": ("Final de carrera del deslizamiento", (900, -300, z), 3), "AS9": ("Finales de carrera de la altura", (1010, -300, z), 6)}
+    for c, (n, (x, y, h), p) in M.items():
+        aparato(n, (x - 48 if x < 850 else x + 45, y, h), (56, 44, 44) if n.startswith("Motor") else (50, 34, 22))
+    aparato("Mando del asiento", (960, -634, z + 45), (120, 22, 45))
+    N = (960, -470, z - 5)
+    rama(A, 5, P(925, -470, 22), (945, -470, z - 40), N, (960, -540, z + 5), (960, -596, z + 40), c="AS4", n="Mando del asiento", pat=14)
+    rama(A, 4, N, (880, -465, z), (850, -450, z))
+    for c, i in (("AS5", (850, -450, z)), ("AS6", (850, -450, z)), ("AS8", N), ("AS9", N)):
+        n, q, p = M[c]
+        d = 1 if q[0] < 850 else -1
+        rama(A, 2.5, i, ((i[0] + q[0]) / 2 + 10 * d, (i[1] + q[1]) / 2, z + 6), (q[0] + 30 * d, q[1], z), q, c=c, n=n, pat=p)
+    rama(A, 4, N, (1040, -475, z), (1090, -480, z))
+    rama(A, 2.5, (1090, -480, z), (1125, -530, z + 4), M["AS7"][1], c="AS7", n=M["AS7"][0], pat=2)
+    rama(A, 3, (1090, -480, z), (1130, -440, z), (1170, -405, z + 5), c="AS1", n="Unión con el respaldo", pat=4)
+    R = (1240, -400, z + 60)
+    rama(A, 3, (1196, -405, z + 5), (1222, -402, z + 20), R)
+    for c, q in (("AS2", (1252, -425, z + 170)), ("AS3", (1250, -378, z + 115))):
+        rama(A, 2.5, R, q, M[c][1], c=c, n=M[c][0], pat=2)
 
 
 def puertas():
@@ -525,6 +564,9 @@ def porton():
     rama(A, 4, z(2790, -60), z(2780, 0, 45), z(2760, 30, 55), c="F-03", n="Motor del limpialuneta", pat=3)
     rama(A, 3, z(2800, -250), z(2830, -200, 26), z(2850, -170, 20), c="11", n="Masa 11", clase="masa")
     rama(A, 3.5, z(2790, -60), z(2850, 40), z(2880, 200), z(2890, 260, 24), c="F-04", n="Tercera luz de freno", pat=2)
+    D = "Audio"       # de la antena impresa en la luneta al amplificador del radio: el manual da las dos puntas; el camino por la bisagra derecha es estimado
+    rama(D, 2.2, z(1960, 440, 22), z(1900, 475, 30), z(1760, 455), (1700, 370, 1070), (1640, 360, 1072), (1625, 425, 1055), (1660, 500, 1030), (1730, 560, 965), (1800, 590, 880), (1845, 596, 812), (1880, 560, 745), (1930, 470, 700),
+         (1850, 428, 566), (1700, 435, 428), (1580, 540, 370), (1480, 628, 352), *[(x, y - 20, h + 6) for x, y, h in reversed(estribo(1)) if x > 860], sobre(850, 600, 10), sobre(846, 540, 10), sobre(852, 505, 20), c="ANT", n="Cable de la antena de la luneta al amplificador", clase="antena")
     rama(A, 3.5, z(2790, -60), z(2790, 150), z(2760, 400), z(2700, 500), z(2600, 545), z(2500, 530, 22), c="F-05", n="Luneta térmica (−)", pat=1)
 
 
@@ -537,7 +579,7 @@ NO_LLEVA = {
     "convertible": "A-79 C-91 D-48 D-49 D-50 E-40 E-41 E-42 E-43 E-44 E-50 E-51",
     "otros años": "A-44 B-03 B-04 B-46 C-06 C-13 C-85 C-92 C-93 C-94 C-95 D-25 D-34 D-35 D-51 D-52 D-53 F-36 F-37 F-38 F-39",
     "aire acondicionado manual": "C-18 C-19 C-20 C-24 C-25 C-26 C-41",
-    "techo corredizo, opcional": "E-45 E-46 E-47 E-48 E-49",
+    "techo corredizo, desde 1995": "E-45 E-46 E-47 E-48 E-49",
     "arnés del teléfono, opcional": "D-46",
     "inyectores: los trae el motor": "B-11 B-12 B-13 B-31 B-32 B-33",
     "sin conector o sin nombre en la lista": "A-08 A-32 A-42 A-59 A-60 A-74 A-75 B-26 B-27 B-39 B-42 B-43 C-75 D-07 E-36",
@@ -546,17 +588,17 @@ NO_LLEVA = {
 
 def define():
     RAMAS.clear(), APARATOS.clear()
-    for h in (delantero, control, bateria, izquierdo, derecho, tablero, consola, puertas, techo, porton):
+    for h in (delantero, control, bateria, izquierdo, derecho, tablero, consola, asiento, puertas, techo, porton):
         h()
-    vistos = [c for _, _, _, c, _, p, _ in RAMAS if c and p and c not in ("ABS",)]
+    vistos = [c for _, _, _, c, _, p, _ in RAMAS if c and p and c not in ("ABS", "DIN", "ANT")]
     assert len(vistos) == len(set(vistos)), {c for c in vistos if vistos.count(c) > 1}
     for _, _, _, c, _, p, clase in RAMAS:
-        if c and p and clase == "enchufe" and "-" in c:
+        if c and p and clase == "enchufe":
             assert p == len(CONECTORES[c.rstrip("b")][0]), (c, p, "huecos en el manual:", len(CONECTORES[c.rstrip("b")][0]))
     hay = {c.rstrip("b") for c in vistos if "-" in c} | {n[:4] for n in APARATOS if n[4:5] == "X"}
     fuera = {c for t in NO_LLEVA.values() for c in t.split()}
     todos = {f"{l}-{i:02d}" for l, n in dict(A=79, B=46, C=95, D=53, E=51, F=40).items() for i in range(1, n + 1)}
-    assert {c[:4] for c in CONECTORES} <= hay, {c[:4] for c in CONECTORES} - hay
+    assert {c[:4] for c in CONECTORES} <= hay | set(vistos), {c[:4] for c in CONECTORES} - hay - set(vistos)
     assert not hay & fuera and hay | fuera == todos, (hay & fuera, todos ^ (hay | fuera))
 
 
@@ -751,6 +793,14 @@ def terminal(M, arnes, p, r, c, pat, clase, k):
     if clase == "sensor":
         M.pon((arnes, "enchufe"), tubo, np.array([p[-1] - t * 8, p[-1] + t * 22]), 7, 20)
         M.pon((arnes, "metal"), tubo, np.array([p[-1] + t * 21, p[-1] + t * 27]), 5, 20)
+        return 0
+    if clase in ("din", "antena"):      # clavija redonda en cada punta del cable; el manual no la dibuja: forma estimada
+        R, L = (6.6, 10) if clase == "din" else (4.4, 14)
+        for o, d in ((p[-1], t), (p[0], (p[0] - p[2]) / np.linalg.norm(p[0] - p[2]))):
+            M.pon((arnes, "enchufe"), tubo, np.array([o - d * 16, o + d * 6]), R + 1, 20)
+            M.pon((arnes, "metal"), tubo, np.array([o + d * 5, o + d * (6 + L)]), R, 20)
+            if clase == "antena":
+                M.pon((arnes, "metal"), tubo, np.array([o + d * (5 + L), o + d * (16 + L)]), 1.6, 12)
         return 0
     if clase == "masa":      # ojal: casquillo, pala y tornillo
         R = max(r * 1.7, 6)
@@ -1121,7 +1171,7 @@ def main(sal, muestras=160, *vistas):
                 h = ojo - p
                 h /= np.linalg.norm(h)
                 return tapan.arbol.ray_cast(p + h * 22, h, 1e5)[0] is None
-            rotula(ruta, cam, [(c, p[-1], TONO[a]) for a, r, p, c, pat, clase, k in trazos if c and pat and c != "ABS" and not c.endswith("b") and c.startswith(rot) and not a.startswith(fuera or ("·",))], visible)
+            rotula(ruta, cam, [(c, p[-1], TONO[a]) for a, r, p, c, pat, clase, k in trazos if c and pat and c not in ("ABS", "DIN", "ANT") and not c.endswith("b") and c.startswith(rot) and not a.startswith(fuera or ("·",))], visible)
         bpy.data.objects.remove(marca)
 
 
