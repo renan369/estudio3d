@@ -12,9 +12,11 @@ import numpy as np
 import trimesh
 
 import exterior_6g72 as ext
+from culata_6g72 import camino
 from electrico_6g72 import flujo_gasolina
 from fluidos_6g72 import circuito, recorrido
 from pagina_6g72 import malla
+from realce_6g72 import realza
 
 TOPE = dict(bloque=26000, culata=24000, multiple_inferior=12000, pleno=11000, tapa_valvulas=11000, tapa_valvulas_2=11000, escape=8000, escape_2=8000, ciguenal=14000,
             ciguenal_bruto=12000, tornillos=6000, tornillos_exterior=8000, correa=9000, volante=6000, piston=6000, biela=6000, carter=9000, muelles_embrague=2500,
@@ -94,6 +96,10 @@ def main(proyecto, viejo, salida, *stl):
     # primero lo que se mueve, luego lo de dentro, las tapas y el banco: la página lo monta según llega
     piezas.sort(key=lambda p: (p["tipo"] in ("fija", "culata", "tapas", "taque"), ["dentro", "tapa", "banco"].index(p["capa"]) if p.get("capa") in ("tapa", "banco") else 0))
     datos.pop("piezas")
+    c = datos["centro"]
+    realza(piezas, [[-1, 0, 0, 2 * c], [0, -1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])
+    # eje de los conductos del cilindro que se ve en corte, desde el centro del cilindro y en los ejes de la culata
+    datos["conductos"] = {str(l): np.round(np.array(camino(0, 1, l), float), 1).tolist() for l in (-1, 1)}
     datos.update(flujo=recorrido(), gasolina=flujo_gasolina(), agua=circuito(), cuantas=len(piezas))
     assert {"piston", "biela", "gira", "llave", "ventilador", "pinon_arranque"} <= {p["tipo"] for p in piezas}
     texto = lambda x: json.dumps(x, separators=(",", ":"), ensure_ascii=False)

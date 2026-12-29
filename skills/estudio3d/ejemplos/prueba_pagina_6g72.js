@@ -1,0 +1,20 @@
+// Abre la página en un teléfono simulado y comprueba los tres modos. Uso: node prueba_pagina_6g72.js carpeta_de_la_pagina
+const {chromium,devices}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
+const D=path.resolve(process.argv[2]),TIPO={'.html':'text/html','.js':'text/javascript','.wav':'audio/wav','.json':'application/json'};
+const s=http.createServer((q,r)=>{const f=path.join(D,q.url==='/'?'index.html':path.basename(q.url));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':TIPO[path.extname(f)]});fs.createReadStream(f).pipe(r)}).listen(0,async()=>{
+ const b=await chromium.launch();try{
+  const p=await(await b.newContext({...devices['iPhone 13'],reducedMotion:'reduce'})).newPage(),fallos=[];p.on('pageerror',e=>fallos.push(e.message));p.on('console',m=>m.type()==='error'&&fallos.push(m.text().slice(0,300)));
+  const total=JSON.parse(fs.readFileSync(D+'/motor.json')).piezas.length;await p.goto('http://localhost:'+s.address().port);await p.waitForFunction(n=>window.motor&&motor.todas.length===n,total,{timeout:60000});await p.waitForTimeout(500);
+  const r=await p.evaluate(()=>{const $=i=>document.getElementById(i),r={};
+   motor.cambia('ciclo');r.tiempos=[90,270,400,630].map(x=>{motor.ve(x);motor.avanza(.02);return $('que').textContent.slice(0,13)});
+   r.bar=[90,350,375,630].map(x=>{motor.ve(x);motor.avanza(.02);return parseFloat($('bar').textContent.replace(/[^\d.]/g,''))});
+   motor.cambia('piezas');r.lista=$('lista').querySelectorAll('button').length;
+   $('busca').value='ciguenal';$('busca').dispatchEvent(new Event('input'));r.busca=$('lista').querySelectorAll('button').length;
+   r.vistas=['piston','valvula'].map(n=>{$('busca').value='';$('busca').dispatchEvent(new Event('input'));const t=n==='piston'?'Pistón':'Válvula de admisión';[...$('lista').querySelectorAll('button')].find(b=>b.textContent.startsWith(t)).click();
+    const v=motor.todas.filter(([o])=>o.quiere);let copias=0;const m=v[0][0].instanceMatrix;for(let i=0;i<m.count;i++)copias+=Math.hypot(...m.array.slice(i*16,i*16+3))>0;return[v.length,copias]});
+   motor.cambia('motor');r.vuelve=motor.todas.filter(([o])=>o.quiere).length;
+   // al volver, ninguna copia se quedó encogida ni escondida
+   r.encogidas=motor.todas.filter(([o,p])=>{const m=o.instanceMatrix.array,k=o.geometry.attributes.position.array instanceof Float32Array?1:p.paso[0];for(let i=0;i<o.count;i++)if(Math.abs(Math.hypot(...m.slice(i*16,i*16+3))/k-1)>.02)return true}).map(([,p])=>p.n||p.tipo);return r});
+  assert.deepStrictEqual(r.tiempos.map(t=>t[0]),['1','2','3','4']);assert(r.bar[0]<1&&r.bar[1]>10&&r.bar[2]>50&&r.bar[3]<2,r.bar);
+  assert(r.lista>200&&r.busca>3&&r.busca<20,[r.lista,r.busca]);assert.deepStrictEqual(r.vistas,[[1,1],[1,1]]);assert(r.vuelve>=total-1);assert.deepStrictEqual(r.encogidas,[]);assert.deepStrictEqual(fallos,[]);console.log('bien',JSON.stringify(r));
+ }catch(e){console.error(e.message);process.exitCode=1}finally{await b.close();s.close()}});

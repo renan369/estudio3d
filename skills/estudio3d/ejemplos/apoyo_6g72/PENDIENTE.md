@@ -243,3 +243,11 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - 3D Builds: la mariposa ya se abre (junta `abre_mariposa`, de 0 a 74 grados); culatas con la última pieza corregida.
 - `poses.js` espera a que la página cargue todas las piezas; antes sacaba solo las primeras.
 - Sigue estimado: cuerpo y patas del compresor, fondo del alternador, válvula PCV, inyector por dentro, bomba de dirección, bobinas, recorrido de cables y mangueras.
+
+## Vigésima segunda tanda: página más realista, pieza a pieza y combustión
+
+- `realce_6g72.py`: parte los cantos vivos y guarda en cada punto la luz ambiente que le llega (embree). Lo llama `enciende_6g72.py`.
+- `pagina_6g72.html`: tres modos (Motor, Combustión, Piezas), acabados con grano por tipo de material, sombras y colores de la pieza real; en «Ver el agua» siguen los colores de enseñar.
+- Combustión: cilindro 1 cortado por el eje de sus válvulas. La presión sale de `fisica_6g72.js` a pedal a fondo; el movimiento del pistón y las válvulas es el del modelo. El gas, la llama y las motas son ilustrativos.
+- Comprobación: `node prueba_pagina_6g72.js carpeta`.
+- Sin probar en un teléfono de verdad. El visor aparte no cambia.
