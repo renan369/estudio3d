@@ -92,6 +92,23 @@ def recorrido():
     return lineas
 
 
+def circuito():
+    """Líneas por donde corre el anticongelante: radiador, manguera de abajo, termostato, tubo del valle, bomba, bloque, culatas y manguera de arriba. Dentro del bloque y de las culatas, aproximado."""
+    _, _, y, z1, z2 = e.RADIADOR
+    sube, baja = z2 - 22, z1 + 22
+    entra = [(e.BOCA, y, baja)] + e.BAJA[::-1] + [(228, 40, 217), (200, 0, 187), (-112, 0, 187), (-160, -11.9, 186.3), (-215, -11.9, 186.3)]
+    lineas = [entra, e.ALTA + [(e.BOCA, y, sube)]]
+    for l in (1, -1):
+        t = np.array(b.matriz(l), float)
+        t[:, 3] += t[:, 2] * (b.CULATA + b.JUNTA)
+        pon = lambda q: [tuple(np.round(t[:, :3] @ np.array(k, float) + t[:, 3], 1).tolist()) for k in q]
+        for lado in (52, -52):
+            lineas.append([entra[-1]] + pon([(-170, 0, -45), (-150, lado, -45), (150, lado, -45), (150, lado * 0.5, 30), (185, 0, 40)]) + [e.ALTA[0]])
+    for x0 in (260, 120, -40, -200):
+        lineas.append([(e.BOCA, y, sube), (x0, y, sube), (x0, y, baja), (e.BOCA, y, baja)])
+    return [[tuple(float(round(c, 1)) for c in p) for p in li] for li in lineas]
+
+
 def anticongelante(relleno):
     camisas = une([k for k in b.cortes()["agua_fundida"] if k.volume() > 1e5]) - b.bloque()[0]
     tubo = x.curva([(-184, -11.9, 186.3), (-160, -11.9, 186.3), (-136, -6, 186.6), (-112, 0, 187), (200, 0, 187)], 5)

@@ -16,7 +16,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 h1{position:absolute;left:16px;top:12px;margin:0;font-size:24px;line-height:1.05;font-weight:700;pointer-events:none}
 h1 small{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-top:4px;line-height:1.3}
 #letrero{position:absolute;right:16px;top:14px;margin:0;padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--soft);font-weight:700}#letrero.on{background:var(--red);border-color:var(--red);color:light-dark(#fff,#1b1b1d)}
-#carga{position:absolute;left:16px;right:16px;bottom:40%;text-align:center}
+#carga{position:absolute;left:16px;right:16px;bottom:12px;text-align:center;pointer-events:none}#carga p{margin:0 0 4px}
+#relojes{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0;text-align:center}#relojes div{border-radius:6px;padding:4px 2px;background:var(--bg)}#relojes dt{font-size:13px;color:var(--soft)}#relojes dd{margin:0;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}#relojes .mal{background:var(--red)}#relojes .mal *{color:light-dark(#fff,#1b1b1d)}
+.dos{grid-column:1/-1;max-width:760px;width:100%;justify-self:center;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #carga progress{width:min(320px,100%);accent-color:var(--red)}
 #mandos{background:var(--panel);border-top:1px solid var(--line);padding:10px 16px max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;justify-content:center}
 #cil{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0;padding:0;list-style:none;text-align:center;font-size:13px;line-height:1.2}
@@ -27,33 +29,37 @@ h1 small{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-t
 #rueda:active{cursor:grabbing}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #lado{display:grid;gap:10px;justify-self:end;width:100%;max-width:460px}
-#lado p{margin:0}
+#lado p{margin:0}#pista{min-height:2.7em}
 #grados{font-size:32px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 #pista{color:var(--soft);font-size:15px}
 button,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px;width:100%}
 #vel{font-size:15px;color:var(--soft);display:grid;grid-template-columns:1fr auto}#rpm{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--red)}button:disabled{opacity:.5}#play.on{background:var(--red);color:light-dark(#fff,#1b1b1d);border-color:var(--red)}
 #play{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-@media(min-width:700px){#mandos{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}#cil{grid-column:3;grid-row:1;max-width:460px;width:100%}#cil li{padding:14px 2px;font-size:16px}#lado,#rueda{grid-row:1}#lado{grid-column:1}#rueda{grid-column:2}h1{font-size:32px}h1 small{font-size:16px}}
+@media(min-width:700px){#mandos{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}#relojes{grid-row:1;max-width:760px;width:100%;justify-self:center}#cil{grid-column:3;grid-row:2;max-width:460px;width:100%}#cil li{padding:14px 2px;font-size:16px}#lado,#rueda{grid-row:2}#lado{grid-column:1}#rueda{grid-column:2}h1{font-size:32px}h1 small{font-size:16px}}
 </style></head><body>
 <main id="vista"><canvas id="lienzo" aria-label="Motor en 3D"></canvas>
 <h1>Motor 6G72<small>3000GT SL 1994, sin turbo</small></h1>
 <p id="letrero" role="status">Apagado</p>
-<div id="carga" role="status"><p id="aviso">Cargando el motor, unos 12 MB…</p><progress id="barra" max="1" value="0"></progress></div></main>
+<div id="carga" role="status"><p id="aviso">Cargando el motor…</p><progress id="barra" max="1" value="0"></progress></div></main>
 <section id="mandos" aria-label="Mandos">
+<dl id="relojes"><div><dt>Vueltas/min</dt><dd id="r_rpm">0</dd></div><div><dt>Par, N·m</dt><dd id="r_par">0</dd></div><div><dt>Agua, °C</dt><dd id="r_agua">25</dd></div><div><dt>Aceite, kPa</dt><dd id="r_ac">0</dd></div></dl>
 <ol id="cil" aria-label="Tiempo de cada cilindro"></ol>
 <div id="lado"><p><span id="grados">0°</span> <span id="vueltas">del cigüeñal</span></p>
 <p id="pista">Gira el volante con el dedo</p>
 <button id="play" disabled>Enciende el motor</button>
-<label id="vel" for="rpm">Velocidad <output id="rpmtxt">90 vueltas/min</output><input id="rpm" type="range" min="20" max="200" value="90"></label>
-<select id="ver" aria-label="Qué se ve"><option value="clara">Transparente</option><option value="aceite">Ver el aceite</option><option value="gasolina">Ver la gasolina</option><option value="nada">Solo lo móvil</option><option value="todo">Completo</option></select></div>
+<label id="vel" for="rpm">Acelerador <output id="rpmtxt">10 %</output><input id="rpm" type="range" min="0" max="100" value="10"></label>
+</div>
 <svg id="rueda" viewBox="-100 -100 200 200" role="slider" tabindex="0" aria-label="Volante: gira el cigüeñal" aria-valuemin="0" aria-valuemax="720" aria-valuenow="0"><g id="disco"></g></svg>
+<div class="dos"><select id="ver" aria-label="Qué se ve"><option value="clara">Transparente</option><option value="aceite">Ver el aceite</option><option value="agua">Ver el agua</option><option value="gasolina">Ver la gasolina</option><option value="nada">Solo lo móvil</option><option value="todo">Completo</option></select>
+<select id="falla" aria-label="Probar una avería"><option value="">Sin averías</option><option value="agua">Quitar el agua</option><option value="tapado">Tapar el radiador</option><option value="aceite">Quitar el aceite</option></select></div>
 </section>
 <script>addEventListener('error',e=>{const a=document.getElementById('aviso');if(a)a.textContent='Este teléfono no pudo mostrar el 3D. Mándale esto a Claude: '+(e.message||'faltó un archivo')},true)</script>
-<script src="three.min.js"></script><script src="OrbitControls.js"></script>
+<script src="three.min.js"></script><script src="OrbitControls.js"></script><script src="fisica_6g72.js"></script>
 <script>{
-const $=i=>document.getElementById(i),R=Math.PI/180,TOTAL=9000000,quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $=i=>document.getElementById(i),R=Math.PI/180,quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // g: grados de cigüeñal desde el PMS de encendido del cilindro 1; el ciclo completo son 720
-let nitidez=2,g=40,lit=0,rpm=0,vel=0,agarre=null,sucio=true,D=null;
+const fis=new Fisica.Motor(),LENTO=25,PRISA=15; // el motor se ve 25 veces más lento de lo que gira y el calor corre 15 veces más rápido
+let nitidez=2,g=40,lit=0,vel=0,agarre=null,sucio=true,D=null;
 const NOMBRE=['Explosión','Escape','Admisión','Compresión'],COLOR=['#ff6a2a','#8a8f96','#3f8fe0','#f0c23a'].map(c=>new THREE.Color(c).convertSRGBToLinear());
 $('cil').innerHTML=[1,2,3,4,5,6].map(n=>`<li><b>${n}</b><span></span></li>`).join('');
 $('disco').innerHTML=`<circle r="95" fill="none" stroke="var(--ink)" stroke-width="7" stroke-dasharray="2.7 2.727"/><circle r="91" fill="#77746f"/><circle r="79" fill="#d2d0ca"/><circle r="52" fill="#5c5a56"/>`+
@@ -79,10 +85,14 @@ const fase=(n,l)=>(l*30+120*(n-1)-g)*R;
 const altura=(n,l)=>{const d=fase(n,l)-l*30*R;return D.manivela*Math.cos(d)+Math.sqrt(D.biela**2-(D.manivela*Math.sin(d))**2)};
 
 function monta(p){
- const q=bytes(p.v,Uint16Array),v=new Float32Array(q.length);for(let i=0;i<q.length;i++)v[i]=p.min[i%3]+q[i]*p.paso[i%3];
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(v,3));geo.setIndex(new T.BufferAttribute(bytes(p.f,p.bits===16?Uint16Array:Uint32Array),1));geo.computeVertexNormals();
+ const q=bytes(p.v,Uint16Array),N=q.length/3,v=new Float32Array(q.length);for(let i=0;i<q.length;i++)v[i]=p.min[i%3]+q[i]*p.paso[i%3];
+ const geo=new T.BufferGeometry(),blanda=p.tipo==='torsion'||p.tipo==='cable';geo.setAttribute('position',new T.BufferAttribute(v,3));geo.setIndex(new T.BufferAttribute(bytes(p.f,p.bits===16?Uint16Array:Uint32Array),1));geo.computeVertexNormals();geo.computeBoundingSphere();p.v=p.f=null;
+ const bola=geo.boundingSphere.clone(),talla=M4();
+ if(!blanda){ // a la tarjeta van 12 bytes por punto en vez de 24: posición en enteros, que la matriz devuelve a mm, y normal en un byte por eje
+  const u=new Uint16Array(N*4),b=new Int8Array(N*4),n=geo.attributes.normal.array;for(let i=0;i<N;i++)for(let k=0;k<3;k++){u[i*4+k]=q[i*3+k];b[i*4+k]=Math.round(n[i*3+k]*127)}
+  geo.setAttribute('position',new T.BufferAttribute(u,4));geo.setAttribute('normal',new T.BufferAttribute(b,4,true));talla.set(p.paso[0],0,0,p.min[0],0,p.paso[1],0,p.min[1],0,0,p.paso[2],p.min[2],0,0,0,1)}
  const mat=new T.MeshStandardMaterial({color:new T.Color(p.color).convertSRGBToLinear(),metalness:.55,roughness:.42,side:T.DoubleSide});
- const media=M4().set(-1,0,0,2*D.centro,0,-1,0,0,0,0,1,0,0,0,0,1),pos=[];      // la otra bancada es la misma, girada media vuelta
+ const media=M4().set(-1,0,0,2*D.centro,0,-1,0,0,0,0,1,0,0,0,0,1);let pos=[];      // la otra bancada es la misma, girada media vuelta
  const bancos=[1,-1].map(l=>({l,...D.banco[l],m:de(D.banco[l].culata)}));
  if(p.tipo==='fija'&&!p.dos)pos.push(()=>M4());
  if(p.tipo==='culata')pos.push(()=>M4(),()=>media);
@@ -98,7 +108,7 @@ function monta(p){
   if(p.tipo==='biela')pos.push(()=>{const h=altura(n,l),y=D.manivela*Math.sin(fase(n,l)),z=D.manivela*Math.cos(fase(n,l));
    return por(mueve(D.centro+c-l*D.desfase,y,z),gx(-Math.atan2(h*l*.5-y,h*Math.cos(30*R)-z)))})}
  if(p.tipo==='mariposa')pos.push(()=>por(mueve(...p.eje),M4().makeRotationY(abre),mueve(...p.eje.map(k=>-k))));
- if(p.tipo==='torsion'||p.tipo==='cable'){pos.push(()=>M4());blandas.push({geo,p,v:v.slice(),de:NaN})}
+ if(blanda){pos.push(()=>M4());blandas.push({geo,p,v:v.slice(),de:NaN})}
  for(const b of bancos){
   if(p.tipo==='arbol'&&p.l===b.l)pos.push(()=>por(b.m,mueve(...p.eje),gx(b.l*g/2*R)));
   if(p.v_l)for(const[c,n]of b.n)for(const s of[-1,1]){
@@ -107,14 +117,26 @@ function monta(p){
    if(p.tipo==='valvula')pos.push(()=>{const k=-tabla(p.v_l,a(),0);return por(b.m,x,mueve(0,e[1]*k,e[2]*k))});
    if(p.tipo==='muelle')pos.push(()=>por(b.m,x,mueve(...p.base),gx(-p.eje*R),M4().makeScale(1,1,1-tabla(p.v_l,a(),0)/D.muelle)));
    if(p.tipo==='balancin')pos.push(()=>por(b.m,x,mueve(...p.pivote),gx(tabla(p.v_l,a(),1))))}}
- const o=new T.InstancedMesh(geo,mat,pos.length);o.frustumCulled=false;pos.forEach((f,i)=>o.setMatrixAt(i,f()));esc.add(o);
+ const o=new T.InstancedMesh(geo,mat,pos.length);o.frustumCulled=false;const fijo=['fija','taque','culata','tapas'].includes(p.tipo);
+ // esfera que encierra todas las copias en cualquier postura: sirve para saber si la pieza sale en pantalla
+ const caja=new T.Box3(),s=new T.Sphere(),g0=g;for(g=g0;g<g0+(fijo?1:720);g+=60)for(const f of pos)caja.union(s.copy(bola).applyMatrix4(f()).getBoundingBox(new T.Box3()));g=g0;o.bola=caja.getBoundingSphere(new T.Sphere());o.bola.radius+=fijo?2:60;
+ o.pesa=geo.index.array.byteLength+Object.values(geo.attributes).reduce((a,b)=>a+b.array.byteLength,0);o.dentro=false;o.visto=0;o.visible=false;
+ pos=pos.map(f=>()=>f().multiply(talla));pos.forEach((f,i)=>o.setMatrixAt(i,f()));esc.add(o);
  todas.push([o,p]);if(p.n==='piston')pistones.push(o);
- if(p.tipo!=='fija'&&p.tipo!=='taque')vivas.push([o,pos]);
+ if(!fijo)vivas.push([o,pos]);
 }
 const FUERA=/^(mazo|cable|manguera|tubos_escape|panal|anticongelante|sonda|bujia|protector|escape|alternador|correa_(alt|dir)|soporte_(alt|dir|tensora|delantero)|esparragos_soporte|compresor|bomba_dir|polea_(comp|loca|tensora|dir)|arranque|marco|tubos_gas|lineas|retorno_gas|tuberias|abrazaderas_gas|soporte_filtro_gas|cables_iny|conectores_iny|resonador|valvula_pcv|embolo_pcv)/;
 const GAS=/^(inyectores|nucleo_iny|bobinas_iny|gomas_iny|enchufes_iny|conectores_iny|cables_iny|sujetadores|rieles|regulador|tubos_gas|lineas|retorno_gas|tuberias|abrazaderas_gas|filtro_gas|soporte_filtro_gas|manguera_vac|deposito$|bomba_gas)/;
-function viste(){const v=$('ver').value,gas=v==='gasolina',oleo=v==='aceite'||gas;for(const[o,p]of todas){o.visible=gas?GAS.test(p.n)||p.capa!=='banco'&&!FUERA.test(p.n)&&!/^(aceite|anticong)/.test(p.n):oleo?p.capa!=='banco'&&!FUERA.test(p.n):v!=='nada'||p.tipo!=='fija';const c=oleo?gas||!/^aceite/.test(p.n):v==='clara'&&p.capa!=='dentro'&&!!p.capa;const mov=p.tipo!=='fija';
- Object.assign(o.material,{transparent:c&&!mov,opacity:c&&!mov?(gas&&GAS.test(p.n)?.42:oleo?.05:p.capa==='tapa'?.06:.3):1,depthWrite:!c||mov});o.renderOrder=c&&!mov?1:0;o.material.needsUpdate=true}sucio=true}
+// Memoria de la tarjeta: lo que no sale en pantalla se descarga (al momento si se ocultó, a los 2 s si solo quedó fuera de cámara) y lo que vuelve entra poco a poco, sin pasar de SUBE por cuadro
+const SUBE=1.5e6,tronco=new T.Frustum(),ojo=new T.Matrix4();let enTarjeta=0;
+function pagina(){tronco.setFromProjectionMatrix(ojo.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));let cupo=SUBE;
+ for(const[o]of todas){const ve=o.quiere&&tronco.intersectsSphere(o.bola);if(ve)o.visto=reloj;
+  if(ve&&!o.dentro){if(cupo<=0){sucio=true;o.visible=false;continue}cupo-=o.pesa;o.dentro=true;enTarjeta+=o.pesa}
+  else if(o.dentro&&!ve&&(!o.quiere||reloj-o.visto>2)){o.geometry.dispose();o.dentro=false;enTarjeta-=o.pesa}
+  o.visible=ve}}
+const AGUA=/^(manguera_(alta|baja|cruz)|panal|radiador|anticongelante|manguera_reserva|deposito_reserva)/;
+function viste(desde=0){const v=$('ver').value,gas=v==='gasolina',oleo=v==='aceite'||gas||v==='agua';for(const[o,p]of todas.slice(desde)){o.quiere=v==='agua'?AGUA.test(p.n)||p.capa!=='banco'&&!FUERA.test(p.n)&&!/^aceite/.test(p.n):gas?GAS.test(p.n)||p.capa!=='banco'&&!FUERA.test(p.n)&&!/^(aceite|anticong)/.test(p.n):oleo?p.capa!=='banco'&&!FUERA.test(p.n):v!=='nada'||p.tipo!=='fija';const c=oleo?v!=='aceite'||!/^aceite/.test(p.n):v==='clara'&&p.capa!=='dentro'&&!!p.capa;const mov=p.tipo!=='fija';
+ Object.assign(o.material,{transparent:c&&!mov,opacity:c&&!mov?(gas&&GAS.test(p.n)?.42:v==='agua'&&AGUA.test(p.n)?.16:oleo?.05:p.capa==='tapa'?.06:.3):1,depthWrite:!c||mov});o.renderOrder=c&&!mov?1:0;o.material.needsUpdate=true}sucio=true}
 const blandas=[],T0=254*R,RC=34.4,LARGO=52,CANAL=[34.4, 34.7, 34.7, 34.1, 33.4, 32.4, 31.4, 29.9, 28.8, 27.8, 26.8, 25.0, 25]; // el alma se separa de la leva a 254°, a 34,4 mm del eje, y entra en la funda 52 mm después; CANAL: radio del alma en la leva cada 7°
 function dobla({p,geo,v},a){const o=geo.attributes.position,[ex,ey,ez]=p.eje;
  let y0=1e9,y1=-1e9;if(p.tipo==='torsion')for(let i=1;i<v.length;i+=3){y0=Math.min(y0,v[i]);y1=Math.max(y1,v[i])}
@@ -141,58 +163,83 @@ const vigia=new ResizeObserver(mide);vigia.observe($('vista'));
 let antes=0,ultimo=null,oido=false;
 // el sonido va en <audio>, que suena aunque el iPhone esté en silencio; el teléfono solo lo permite tras un toque
 const son={arranque:new Audio('arranque.wav'),marcha:new Audio('marcha.wav')};son.marcha.loop=true;for(const a of Object.values(son))a.preload='auto';
-const lleva=()=>{son.marcha.playbackRate=.75+$('rpm').value/360};
+const lleva=()=>{const q=.72+Math.min(7000,fis.rpm)/9000;if(Math.abs(q-son.marcha.playbackRate)>.015)son.marcha.playbackRate=q};
 function suena(){ // arranca los dos dentro del toque y calla el que no toca
  lleva();son.marcha.muted=lit!==2;son.arranque.muted=lit!==1;if(lit===1)son.arranque.currentTime=0;
  return Promise.all([son.marcha.play(),son.arranque.play()]).then(()=>{oido=true;if(lit)$('play').textContent='Apaga el motor';else calla()},e=>{oido=false;if(e.name!=='NotAllowedError'&&e.name!=='AbortError')$('pista').textContent='Este teléfono no pudo poner el sonido ('+e.name+')'})}
 const calla=()=>{for(const a of Object.values(son))a.pause()};
 let desde=0,lento=.03;const BOCAS=[[450, -236, -212], [450, 286, -212]]; // puntas de los dos tubos de escape
-const parar=()=>{lit=0;$('play').textContent='Enciende el motor';$('play').className='';$('pista').textContent='Gira el volante con el dedo';letrero('Apagado');calla();sucio=true;ultimo=null};
+const parar=()=>{lit=0;$('play').textContent=fis.gripado?'Repara el motor':'Enciende el motor';$('play').className='';$('pista').textContent='Gira el volante con el dedo';letrero(fis.gripado?'Bloqueado':'Apagado');calla();sucio=true;ultimo=null};
 const enciende=()=>{lit=1;vel=0;desde=0;$('play').textContent='Apaga el motor';$('play').className='on';$('pista').textContent='Arranque: su piñón mueve el volante';letrero('Arrancando…')};
 function letrero(t){$('letrero').textContent=t;$('letrero').className=t==='Apagado'?'':'on'}
-// humo de los dos escapes mientras el motor está encendido
+const vapor=[...Array(12)].map((_,i)=>({f:i/12,k:i%5-2})); // sale del tapón del radiador al hervir
 const nube=document.createElement('canvas');nube.width=nube.height=64;{const c=nube.getContext('2d'),q=c.createRadialGradient(32,32,2,32,32,32);q.addColorStop(0,'rgba(120,120,126,.8)');q.addColorStop(1,'rgba(120,120,126,0)');c.fillStyle=q;c.fillRect(0,0,64,64)}
-const humos=new T.CanvasTexture(nube),humo=[...Array(16)].map((_,i)=>{const o=new T.Sprite(new T.SpriteMaterial({map:humos,transparent:true,depthWrite:false}));o.visible=false;esc.add(o);return{o,f:i/16,b:BOCAS[i%2]}});
+const humos=new T.CanvasTexture(nube),humo=[...Array(16)].map((_,i)=>{const o=new T.Sprite(new T.SpriteMaterial({map:humos,transparent:true,depthWrite:false}));o.visible=false;esc.add(o);return{o,f:i/16,b:BOCAS[i%2]}}); // humo de los dos escapes
+for(const h of vapor){h.o=new T.Sprite(new T.SpriteMaterial({map:humos,color:'#fff',transparent:true,depthWrite:false}));h.o.visible=false;esc.add(h.o)}
 // gotas que siguen el recorrido: el aceite (colador, filtro, galería, taqués, levas y vuelta al cárter) y la gasolina (bomba, filtro, rieles, inyectores y retorno)
 const chorros=[];
 function gotea(lineas,color,vista){const PASO=26,rutas=[];let n=0;
  for(const l of lineas){const q=l.map(p=>new T.Vector3(...p)),d=[0];for(let i=1;i<q.length;i++)d.push(d[i-1]+q[i].distanceTo(q[i-1]));const k=Math.max(1,Math.round(d[d.length-1]/PASO));rutas.push({q,d,k});n+=k}
- const c=()=>new T.Color(color).convertSRGBToLinear(),o=new T.InstancedMesh(new T.SphereGeometry(3.4,10,8),new T.MeshStandardMaterial({color:c(),emissive:c(),emissiveIntensity:.55,roughness:.2}),n);o.frustumCulled=false;esc.add(o);chorros.push({o,rutas,vista})}
-let corrido=0;const lugar=new T.Vector3();
-function corre(){const v=$('ver').value;for(const{o,rutas,vista}of chorros){let i=0;for(const{q,d,k}of rutas){const L=d[d.length-1],s=L/k,x0=mod(corrido,s);for(let j=0;j<k;j++){const x=x0+j*s;let t=1;while(t<d.length-1&&d[t]<x)t++;lugar.lerpVectors(q[t-1],q[t],(x-d[t-1])/(d[t]-d[t-1]||1));o.setMatrixAt(i++,M4().makeTranslation(lugar.x,lugar.y,lugar.z))}}
- o.instanceMatrix.needsUpdate=true;o.visible=v===vista||v!=='nada'&&v!=='aceite'&&v!=='gasolina'}}
-let reloj=0;
+ const c=()=>new T.Color(color).convertSRGBToLinear(),o=new T.InstancedMesh(new T.SphereGeometry(3.4,10,8),new T.MeshStandardMaterial({color:c(),emissive:c(),emissiveIntensity:.55,roughness:.2}),n);o.frustumCulled=false;esc.add(o);chorros.push({o,rutas,vista,x:0})}
+const lugar=new T.Vector3(),una=new T.Matrix4(),FRIA=new T.Color('#2f86ff').convertSRGBToLinear(),HIRVIENDO=new T.Color('#ff2a12').convertSRGBToLinear();
+// cada fluido corre y se llena según la física: el aceite por su presión, el agua por la bomba y lo que queda, y su color por la temperatura
+function corre(dt){const v=$('ver').value,n=fis.rpm;for(const c of chorros){const{o,rutas,vista}=c;let i=0;
+ const lleno=vista==='aceite'?Math.min(1,fis.presion/60):vista==='agua'?fis.agua/8:1;c.x+=dt*Math.min(170,vista==='aceite'?fis.presion*.4:n/12);const corrido=c.x;
+ if(vista==='agua'){o.material.color.lerpColors(FRIA,HIRVIENDO,Math.min(1,Math.max(0,(fis.tAgua-40)/85)));o.material.emissive.copy(o.material.color)}for(const{q,d,k}of rutas){const L=d[d.length-1],s=L/k,x0=mod(corrido,s);for(let j=0;j<k;j++){const x=x0+j*s;let t=1;while(t<d.length-1&&d[t]<x)t++;lugar.lerpVectors(q[t-1],q[t],(x-d[t-1])/(d[t]-d[t-1]||1));const k_=i*.618%1<lleno?1:0;una.makeScale(k_,k_,k_).setPosition(lugar);o.setMatrixAt(i++,una)}}
+ o.instanceMatrix.needsUpdate=true;o.visible=v===vista||v!=='nada'&&v!=='aceite'&&v!=='gasolina'&&v!=='agua'}}
+let reloj=0,cuenta=0,cargando=true,dibujo=-1; // mientras carga se dibuja 3 veces por segundo, para no frenar la carga
+const CALIENTES=/^(culata|bloque|piston|segmentos)/;
+function tablero(){const pon=(i,v,mal)=>{$(i).textContent=v;$(i).parentNode.className=mal?'mal':''},a=fis.aviso;
+ pon('r_rpm',Math.round(fis.rpm/10)*10,fis.rpm>6500);pon('r_par',lit===2?Math.round(fis.par):0);pon('r_agua',fis.agua>.3?Math.round(fis.tAgua):'sin agua',fis.agua<=.3||fis.tAgua>110);pon('r_ac',Math.round(fis.presion),lit===2&&fis.presion<40);
+ if(lit===2){$('pista').textContent=a||`Metal a ${Math.round(fis.tMetal)} °C; el calor va ${PRISA} veces más rápido`}
+ const rojo=Math.min(1,Math.max(0,(fis.tMetal-115)/110));for(const[o,p]of todas)if(CALIENTES.test(p.n))o.material.emissive.setRGB(rojo*.55,rojo*.05,0); // el metal se enciende al pasar de 115 °C
+}
 function paso(t){requestAnimationFrame(paso);const real=(t-antes)/1000;antes=t;
  if(lit===2&&real<1){lento=lento*.9+real*.1;if(lento>.05&&nitidez>.8){nitidez*=.75;lento=.03;mide()}} // teléfono lento: menos puntos, más fluido
  avanza(Math.min(.25,real))}
 function avanza(dt){reloj+=dt;
- const va=lit&&(desde+=dt)>2;if(va&&lit===1){lit=2;$('pista').textContent='Motor encendido';letrero('Encendido');son.marcha.muted=false;son.arranque.pause()}
- const meta=lit?va?+$('rpm').value:16:0;rpm+=(meta-rpm)*Math.min(1,dt*(lit?4:2.5));if(!lit&&rpm<.3)rpm=0;
+ if(lit)desde+=dt;const pie=$('rpm').value/100;
+ // el arranque hace girar el motor y a los 1,5 s salta la chispa; desde ahí lo mueven las explosiones
+ if(!agarre&&D)fis.paso(dt,{pedal:lit===2?pie:.08*lit,llave:lit===2||lit===1&&desde>1.5,arranque:lit===1,prisa:PRISA});
+ if(lit===1&&fis.rpm>500){lit=2;$('pista').textContent='Motor encendido';letrero('Encendido');son.marcha.muted=false;son.arranque.pause()}
+ if(lit&&fis.gripado||lit===2&&!fis.w){parar();$('pista').textContent=fis.aviso||'El motor se paró'}
+ const va=lit===2,rpm=fis.rpm;if(va)lleva();
+ if((cuenta+=dt)>.15&&D){cuenta=0;tablero()}
  const k=Math.min(1,dt*8);llave+=((lit?1:0)-llave)*k;pinon+=((lit&&!va?1:0)-pinon)*k;if(lit===2)aspas+=300*dt;
- const pide=va?(+$('rpm').value-20)/180*74*R:0;if(Math.abs(pide-abre)>.002){abre+=(pide-abre)*k;ultimo=null}
- if(rpm)g+=rpm*6*dt;else if(!agarre&&Math.abs(vel)>2){g+=vel*dt;vel*=Math.exp(-dt*2.2)}
+ const pide=va?(pie*74*R):0;if(Math.abs(pide-abre)>.002){abre+=(pide-abre)*k;ultimo=null}
+ if(rpm&&!agarre)g+=fis.girado/LENTO;else if(!agarre&&Math.abs(vel)>2){g+=vel*dt;vel*=Math.exp(-dt*2.2)}
  esc.position.set(0,lit===2?1.5*Math.sin(reloj*90):0,lit===2?1.2*Math.sin(reloj*130):0); // el temblor del motor en marcha
  for(const h of humo){h.o.visible=lit===2;if(lit!==2)continue;h.f=(h.f+dt*.55)%1;h.o.position.set(h.b[0]+30+h.f*260,h.b[1],h.b[2]+h.f*h.f*170);h.o.scale.setScalar(50+h.f*170);h.o.material.opacity=.8*(1-h.f)}
- if(lit)sucio=true;
- if(chorros.length&&(rpm||sucio)){corrido+=dt*Math.min(160,rpm*2);corre()}
+ const hierve=fis.w>30&&(fis.hierve||!fis.junta)&&fis.agua>.05;for(const h of vapor){h.o.visible=hierve;if(!hierve)continue;h.f=(h.f+dt*.5)%1;h.o.position.set(h.f*60*h.k,-460+h.f*80,185+h.f*330);h.o.scale.setScalar(50+h.f*230);h.o.material.opacity=.9*(1-h.f);sucio=true}
+ if(lit||rpm)sucio=true;
+ if(chorros.length&&(rpm||sucio))corre(dt)
  if(!D)return;if(g!==ultimo){pinta();ultimo=g;sucio=true}
- if(sucio){ren.render(esc,cam);sucio=false}}
-$('rpm').addEventListener('input',()=>{$('rpmtxt').textContent=$('rpm').value+' vueltas/min';lleva()});
+ if(sucio&&!(cargando&&reloj-dibujo<.3)){sucio=false;dibujo=reloj;cam.updateMatrixWorld();pagina();ren.render(esc,cam)}}
+$('rpm').addEventListener('input',()=>{$('rpmtxt').textContent=$('rpm').value+' %'});
 // volante: el ángulo del dedo alrededor del centro mueve el cigüeñal grado a grado
 const ang=e=>{const b=$('rueda').getBoundingClientRect();return Math.atan2(e.clientY-b.top-b.height/2,e.clientX-b.left-b.width/2)/R};
-$('rueda').addEventListener('pointerdown',e=>{$('rueda').setPointerCapture(e.pointerId);parar();rpm=0;vel=0;agarre={a:ang(e),t:e.timeStamp};$('pista').textContent='Suéltalo con impulso y sigue girando'});
+$('rueda').addEventListener('pointerdown',e=>{$('rueda').setPointerCapture(e.pointerId);parar();fis.w=0;vel=0;agarre={a:ang(e),t:e.timeStamp};$('pista').textContent='Suéltalo con impulso y sigue girando'});
 $('rueda').addEventListener('pointermove',e=>{if(!agarre)return;const a=ang(e),d=mod(a-agarre.a+180,360)-180,dt=(e.timeStamp-agarre.t)/1000;g+=d;if(dt>0)vel=vel*.6+Math.max(-900,Math.min(900,d/dt))*.4;agarre={a,t:e.timeStamp}});
 for(const n of['pointerup','pointercancel'])$('rueda').addEventListener(n,e=>{if(agarre&&(quieto||e.timeStamp-agarre.t>90))vel=0;agarre=null});
-$('rueda').addEventListener('keydown',e=>{const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5,PageUp:30,PageDown:-30}[e.key];if(d){e.preventDefault();parar();rpm=0;vel=0;g+=d}});
-$('play').addEventListener('click',()=>{if(lit&&!oido)suena();else if(lit)parar();else{enciende();suena()}});
+$('rueda').addEventListener('keydown',e=>{const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5,PageUp:30,PageDown:-30}[e.key];if(d){e.preventDefault();parar();fis.w=0;vel=0;g+=d}});
+$('play').addEventListener('click',()=>{if(lit&&!oido)suena();else if(lit)parar();else if(fis.gripado){fis.repara();$('falla').value='';parar();$('pista').textContent='Motor reparado, frío y con sus líquidos';tablero()}else{enciende();suena()}});
+$('falla').addEventListener('change',()=>{const q=$('falla').value;fis.agua=q==='agua'?0:8;fis.aceite=q==='aceite'?0:4.3;fis.tapado=q==='tapado';sucio=true});
 for(const n of['touchend','click'])document.addEventListener(n,e=>{if(lit&&!oido&&!e.target.closest('#play'))suena()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&lit)parar()});
-$('ver').addEventListener('change',viste);
+$('ver').addEventListener('change',()=>viste());
 (async()=>{try{
  const r=await fetch('motor.json');if(!r.ok)throw new Error(r.status);
- const lector=r.body.getReader(),trozos=[];let n=0;for(;;){const{done,value}=await lector.read();if(done)break;trozos.push(value);n+=value.length;$('barra').value=Math.min(1,n/TOTAL)}
- D=JSON.parse(await new Blob(trozos).text());D.piezas.forEach(monta);gotea(D.flujo,'#ffb21e','aceite');gotea(D.gasolina,'#ff3b4e','gasolina');viste();$('carga').remove();$('play').disabled=false;if(!quieto){enciende();$('play').textContent='Pon el sonido';suena()} // el teléfono solo deja sonar tras un toque
+ // una pieza por renglón: se monta según llega, sin pasar de 8 ms por cuadro, y el texto se suelta enseguida
+ const lector=r.body.getReader(),letra=new TextDecoder();let resto='',t0=performance.now(),mando=false;
+ for(;;){const{done,value}=await lector.read();if(value)resto+=letra.decode(value,{stream:true});const L=resto.split('\n');resto=L.pop();
+  for(const l of L){
+   if(!D){D=JSON.parse(l+']}');gotea(D.flujo,'#ffb21e','aceite');gotea(D.gasolina,'#ff3b4e','gasolina');gotea(D.agua,'#2f86ff','agua')}
+   else if(l[0]==='{'){const p=JSON.parse(l.endsWith(',')?l.slice(0,-1):l);if(mando||p.tipo!=='fija'){}else{mando=true;$('play').disabled=false}monta(p);viste(todas.length-1);$('barra').value=todas.length/D.cuantas}
+   if(performance.now()-t0>8){await new Promise(requestAnimationFrame);t0=performance.now()}}
+  if(done)break}
+ if(todas.length!==D.cuantas)throw new Error('llegaron '+todas.length+' de '+D.cuantas+' piezas');
+ cargando=false;$('carga').remove();if(!quieto&&!lit){enciende();$('play').textContent='Pon el sonido';suena()} // el teléfono solo deja sonar tras un toque
 }catch(e){$('aviso').textContent='No se pudo cargar el motor. Recarga la página.';$('barra').remove();console.error(e)}})();
-window.motor={son,todas,avanza,parar,enciende,pon(x){parar();rpm=0;vel=0;g=x;pinta();ren.render(esc,cam)},altura,vivas,cam,orb,estado:()=>({lit,rpm,g,abre})};
+window.motor={son,todas,avanza,parar,enciende,pon(x){parar();fis.w=0;vel=0;g=x;pinta();for(let i=0;i<60;i++)pagina();ren.render(esc,cam)},altura,vivas,cam,orb,fis,estado:()=>({lit,rpm:fis.rpm,g,abre,enTarjeta,peso:todas.reduce((a,[o])=>a+o.pesa,0),piezas:todas.length})};
 requestAnimationFrame(paso);
 }</script></body></html>

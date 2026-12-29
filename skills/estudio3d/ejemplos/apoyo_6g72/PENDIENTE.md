@@ -212,3 +212,22 @@ Queda:
 - Tornillos de las poleas de leva, con rosca (`nue3.py levas`).
 - Fondo del cárter: no hay cota publicada. Del borde al fondo por fuera: 190 en 11E-6 y 183 en 11E-7. Se queda 190 (z = -200): con los 4,0 l del manual el aceite queda en z = -83 a -87, y el pie de biela barre hasta -82; con 183 lo tocaría. Error de unos 5 mm. Cuenta en `nivel_aceite.py`.
 - Nivel del aceite: de 4,3 a 4,0 l, porque los otros 0,3 van en el filtro.
+
+## Vigésima tanda: física, memoria y averías en la página de encender
+
+Pedido del usuario: auditar y optimizar la página, simular el tren con el par de las explosiones y el calor, con avería que bloquee el motor.
+
+- `fisica_6g72.js` (prueba: `node prueba_fisica_6g72.js`). Presión de cada cilindro grado a grado (Wiebe), par por los seis, inercia de pistones y bielas que cambia con el giro, aire por la mariposa, rozamiento, agua, aceite, metal y cojinetes. Las uniones son rígidas y con fórmula exacta (una sola variable, el giro del cigüeñal); no hace falta un motor de física general, que daría juego en las uniones.
+- Ajustado a 278 N·m a 4500 y 165 kW a 6000 (Edmunds, carspecs). Del manual: 700 al ralentí, termostato, tapón, luz del pistón y planitud límite de la culata (0,2 mm). Estimado: reparto del calor, masas térmicas, rigidez de la falda, presión de alivio del aceite, motor de arranque, freno de carga e inercia de la prensa.
+- Averías: sin agua o con el radiador tapado hierve, se comba la culata (pasa de 0,2 mm y se quema la junta) y se agarran los pistones; sin aceite se funden los cojinetes (232 °C). Queda bloqueado hasta «Repara el motor».
+- El motor se ve 25 veces más lento de lo que gira y el calor corre 15 veces más rápido.
+- Memoria (`apoyo_6g72/audita.js`, antes y después): JS 52 a 35-41 MB, tarjeta 26,4 a 16,0 MB. Las piezas se montan según llegan, primero las que se mueven; lo oculto se descarga al momento y lo que queda fuera de cámara, a los 2 s. Entra como mucho 1,5 MB por cuadro. Falta medir los cuadros por segundo en un teléfono real; aquí solo hay dibujo por programa.
+- Agua: recorrido nuevo (`fluidos_6g72.circuito`), con color por temperatura. Dentro del bloque y de las culatas, aproximado.
+- `choque_continuo.py`: válvula y pistón, 3,3 mm de mínimo; biela y bloque, 5,3; biela y cárter, más de 10.
+
+## Datos encontrados para lo estimado, sin pasar al modelo todavía
+
+- Alternador (ficha de repuesto, 6G72 DOHC, 110 A): polea de 65 con 6 canales, 55 entre orejas de un lado, 24 de la polea al cuerpo. El modelo: polea de 59 en la pista y 165 entre orejas. Por contrastar.
+- Compresor (Four Seasons): 69,09 entre tornillos y montaje tangente; poleas de 99 a 108 según el repuesto; 6 canales en el DOHC. El modelo: polea de 114 y tornillos a 54 x 100.
+- Tornillos medidos con calibre en un foro (https://www.3sgto.org/threads/14784-Nuts-amp-Bolts-reference-thread), coche con turbo, llave y largo: tapa de campana 71,6, 66 y cuatro de 48,6 (17); arranque 64,2 (14); volante 8 de 32,2 (14); poleas de leva 41,3 (17); cárter 16 de 18,2; mariposa 60 (10); pleno 2 de 90 y 3 de 50 (12); tubo de agua 24 y 19,4 (12); codo de agua 31 (12); caja del agua 35,8 (12); compresor 101 (12); bomba de dirección 33 (12); rodillo 41,7 (14); tapa baja de la correa 1 de 40,8 y 7 de 25,6 (10).
+- Sin dato publicado: sitio del sensor del cigüeñal, largo del alternador y del compresor, inyector, válvula PCV, bomba de dirección.

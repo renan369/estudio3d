@@ -13,7 +13,7 @@ import trimesh
 
 import exterior_6g72 as ext
 from electrico_6g72 import flujo_gasolina
-from fluidos_6g72 import recorrido
+from fluidos_6g72 import circuito, recorrido
 from pagina_6g72 import malla
 
 TOPE = dict(bloque=26000, culata=24000, multiple_inferior=12000, pleno=11000, tapa_valvulas=11000, tapa_valvulas_2=11000, escape=8000, escape_2=8000, ciguenal=14000,
@@ -91,9 +91,14 @@ def main(proyecto, viejo, salida, *stl):
         hechas[archivo] = p
         piezas.append(p)
         total += len(f)
-    datos["piezas"], datos["flujo"], datos["gasolina"] = piezas, recorrido(), flujo_gasolina()
+    # primero lo que se mueve, luego lo de dentro, las tapas y el banco: la página lo monta según llega
+    piezas.sort(key=lambda p: (p["tipo"] in ("fija", "culata", "tapas", "taque"), ["dentro", "tapa", "banco"].index(p["capa"]) if p.get("capa") in ("tapa", "banco") else 0))
+    datos.pop("piezas")
+    datos.update(flujo=recorrido(), gasolina=flujo_gasolina(), agua=circuito(), cuantas=len(piezas))
     assert {"piston", "biela", "gira", "llave", "ventilador", "pinon_arranque"} <= {p["tipo"] for p in piezas}
-    Path(salida, "motor.json").write_text(json.dumps(datos, separators=(",", ":"), ensure_ascii=False))
+    texto = lambda x: json.dumps(x, separators=(",", ":"), ensure_ascii=False)
+    # JSON normal, con una pieza por renglón para poder leerlo a trozos
+    Path(salida, "motor.json").write_text(texto(datos)[:-1] + ',"piezas":[\n' + ",\n".join(map(texto, piezas)) + "\n]}\n")
     print(len(piezas), "piezas", total, "triángulos", Path(salida, "motor.json").stat().st_size / 1e6, "MB")
     for p in piezas:
         if p["tipo"] == "gira":
