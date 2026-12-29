@@ -393,3 +393,12 @@ Trigésima séptima tanda, piezas nuevas:
 - Choques con el motor girando: solo los conocidos (roscas, dientes de correa, resortes y cable que no se deforman, tomas roscadas del aceite del turbo).
 - 3D Builds: `apoyo_6g72/potente_3d.py` añade resguardos tras la revisión de seguridad (medidas estimadas, sin calcular): pantallas de calor, cincho del tanque, fusible, patas atornilladas, aro del embrague, rejilla del ventilador y botón de parada.
 - Sigue faltando para un motor que se encienda de verdad: guardas de correas, escape al exterior, tanque a más de 1 m, desconectador de batería, base de acero, botella y válvulas del nitro, resistencia de bielas, embrague y caja. La página no lleva los resguardos.
+
+## Ronda 39: cuánto aguanta
+
+- `Fisica.resiste(curva)` y tabla «¿Aguanta?» en Piezas nuevas. Biela: fuerza máxima del ciclo entre el cuello medido en la malla (158 y 302 mm²); límites de 550 y 1080 MPa, estimados; sin fatiga ni golpeteo. Embrague: de fábrica patina cerca de 380 N·m (calculado).
+- Pieza 21: embrague Exedy 05800 (2136 libras, 40 % más que el original, 264 lb·pie, 225 mm: https://www.beefcakeracing.com/exedy-05800/). Se supone que las 2136 son libras; la página no dice la unidad. Colores y diafragma, estimados. Con los 15G a más de 530 N·m patina también.
+- Caja F5M33: no hay límite publicado; la tabla solo dice cuántas veces la fuerza de fábrica recibe. www.dsmtuners.com y www.realstreetperformance.com responden 403: no insistir.
+- Corregido: instalar piezas antes de terminar la carga sacaba «No se pudo cargar el motor».
+- La ronda 38 decía que al nitro le faltaban botella y válvulas: en la página ya están; en 3D Builds no hay nitro. Falta su válvula de alivio con salida al exterior.
+- Falta: tirantes de la caja de cambios (1 y 2 de 11E-102), que ya tienen dónde ir en la página de la caja.

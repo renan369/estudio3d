@@ -88,6 +88,15 @@ def volante():
     return {"volante_ligero": (m.translate((t.F, 0, 0)), ALUMINIO, "Volante ligero de aluminio", 14000, GIRA)}
 
 
+def embrague(lee):
+    """Exedy 05800: mismo tamaño que el de fábrica (225 mm y 20 estrías) y un 40 % más de fuerza en el plato; el diafragma más grueso y los colores, est."""
+    d, tapa = lee("diafragma"), lee("tapa_embrague")
+    solido = lambda m: mf.Manifold(mf.Mesh(np.asarray(m.vertices, np.float32), np.asarray(m.faces, np.uint32)))
+    d = solido(d)
+    return {"diafragma_reforzado": (d + d.translate((.5, 0, 0)) - solido(tapa), "#b9bcc0", "Diafragma reforzado del embrague", 6000, GIRA), "tapa_embrague_reforzada": (tapa, "#a8322b", "Tapa del embrague reforzado", 10000, GIRA),
+            "forros_reforzados": (lee("forros_embrague"), "#8a6a3c", "Forros orgánicos del embrague reforzado", 7400, GIRA)}
+
+
 def radiador():
     p = el.radiador(42.0)[0]
     x1, x2, y, z1, z2 = el.RADIADOR
@@ -163,7 +172,7 @@ def nitro():
 
 def piezas(busca, bajos):
     lee = lambda n: trimesh.load(busca(n), process=True)
-    return {"motor34": motor34(bajos), "bielas": bielas(), "juntas": juntas(lee("tornillos")), "volante": volante(), "radiador": radiador(), "enfriador": enfriador(lee("filtro_aceite")), "nitro": nitro()}
+    return {"motor34": motor34(bajos), "bielas": bielas(), "juntas": juntas(lee("tornillos")), "volante": volante(), "embrague": embrague(lee), "radiador": radiador(), "enfriador": enfriador(lee("filtro_aceite")), "nitro": nitro()}
 
 
 def main(motor, *carpetas):

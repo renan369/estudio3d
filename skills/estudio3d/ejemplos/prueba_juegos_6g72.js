@@ -14,7 +14,7 @@ function casos() {
   return L;
 }
 // los que se enseñan en la página: título, piezas, octanos y presión; se afinan chispa y mezcla y se les pide no golpetear y aguantar diez minutos a fondo
-const P = (...k) => Object.fromEntries(k.map(x => [x, true])), RESPIRO = ['escape', 'levas', 'culatas', 'polea'], AGUANTA = ['bielas', 'juntas', 'radiador', 'enfriador'];
+const P = (...k) => Object.fromEntries(k.map(x => [x, true])), RESPIRO = ['escape', 'levas', 'culatas', 'polea'], AGUANTA = ['bielas', 'juntas', 'radiador', 'enfriador', 'embrague'];
 const JUEGOS = [
   ['Lo que se atornilla', P('filtro', 'escape', 'colectores'), 91, 41], ['Sin turbo, completo', P('filtro', 'colectores', ...RESPIRO, 'pistones'), 91, 41], ['Sin turbo, de 3,3 litros', P('filtro', 'colectores', ...RESPIRO, 'pistones', 'motor34', 'bielas'), 93, 41], ['Óxido nitroso y E85, motor de fábrica', P('nitro', 'juntas'), 105, 41], ['Sin turbo, con E85', P('filtro', 'colectores', ...RESPIRO, 'pistones'), 105, 41],
   ['Turbo suave, pistones de fábrica', P('turbo', 'levas'), 100, 41], ['Turbo suave con E85', P('turbo'), 105, 41], ['Como el VR-4', P('turbo', 'bajos'), 91, 69], ['VR-4 que respira mejor', P('turbo', 'bajos', ...RESPIRO), 91, 69],

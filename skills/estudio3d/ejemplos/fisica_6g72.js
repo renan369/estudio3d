@@ -30,7 +30,7 @@ const EJE = { rpm: [800, 1500, 2500, 3500, 4500, 6000], carga: [.3, .5, .75, 1, 
 // Piezas de potencia: cuánto aire más deja entrar cada una según las vueltas. Colectores largos y escape libre, ajustados a los 10 y 20 hp en las ruedas que midió 3SX; filtro, al hp que cuenta la guía de 3SGTO; levas y culatas, est.
 const RESPIRA = { filtro: [[3000, 1], [6000, 1.006]], colectores: [[2500, 1], [4500, 1.02], [6000, 1.04], [7500, 1.07]], escape: [[2500, 1], [4500, 1.015], [6000, 1.03], [7500, 1.07]], culatas: [[2500, 1], [4500, 1.01], [6000, 1.025], [7500, 1.05]], levas: [[1000, .92], [2500, .96], [4500, 1], [6000, 1.04], [7000, 1.11], [7500, 1.17]] };
 // CHOCAN: las que no caben juntas; el turbo usa los colectores de fábrica y trae sus filtros
-const PARTES = [...Object.keys(RESPIRA), 'pistones', 'polea', 'inyectores', 'turbo', 'bajos', 'turbo2', 'inyectores2', 'bomba', 'nitro', 'motor34', 'bielas', 'juntas', 'volante', 'radiador', 'enfriador'], lleva = k => ecu.partes[k], sopla2 = () => lleva('turbo') || lleva('turbo2');
+const PARTES = [...Object.keys(RESPIRA), 'pistones', 'polea', 'inyectores', 'turbo', 'bajos', 'turbo2', 'inyectores2', 'bomba', 'nitro', 'motor34', 'bielas', 'juntas', 'volante', 'radiador', 'enfriador', 'embrague'], lleva = k => ecu.partes[k], sopla2 = () => lleva('turbo') || lleva('turbo2');
 const CHOCAN = { turbo: ['colectores', 'filtro', 'turbo2'], turbo2: ['colectores', 'filtro', 'turbo'], colectores: ['turbo', 'turbo2'], filtro: ['turbo', 'turbo2'], bajos: ['pistones'], pistones: ['bajos'], inyectores: ['inyectores2'], inyectores2: ['inyectores'] };
 // Óxido nitroso, juego de 75 hp con su propia gasolina: calor (W) que añade a fondo por encima de 3000 vueltas, para dar esos 75 hp al freno (est.)
 const nitro = (rpm, carga) => lleva('nitro') ? 132e3 * suave(carga, .85, .97) * suave(rpm, 2400, 3000) : 0;
@@ -269,7 +269,19 @@ class Motor {
       !this.junta ? 'Culata alabeada: se quemó la junta' : this.w > 30 && this.presion < 40 ? 'Sin presión de aceite' : this.luz < 0 ? 'Los pistones ya rozan el cilindro' : this.hierve ? 'El agua está hirviendo' : this.tMetal > 118 ? 'Demasiado caliente' : '';
   }
 }
+const aFondo = rpm => ATM + sopla_(rpm, 3.8e-5 * rpm);
 const falla = m => !!m.gripado;
-const API = { conTurbo: sopla2, PARTES, CHOCAN, aFondo: rpm => ATM + sopla_(rpm, 3.8e-5 * rpm), TOCA, vieja, fallos, enFrio, vicAbierta, EJE, LIMITE, lambda0, FABRICA, ajusta, pide, lambda, get ecu() { return ecu }, Motor, FONDO, PRESION, VUELTAS, CARGAS, VALVULA, ATM, mezcla, ciclo, avance, dura, x, xp, visco, get VCIL() { return VCIL }, get VCAM() { return VCIL / 9 }, get RADIO() { return RADIO }, BIELA };
+// Cuánto cargan las piezas a fondo frente a lo que aguantan. Es una cuenta quieta, sin fatiga ni golpeteo.
+// Biela: cuello más delgado del modelo (mm2) y límite elástico del acero (MPa), est.; 158 y 302 mm2 medidos en la malla.
+// Embrague: roce 0,3 (est.) por dos caras por radio medio (93,75 mm del modelo) por la fuerza del plato. Exedy 05800: 2136 libras, un 40 % más que el original, y 264 lb·pie anunciados.
+const CUELLO = [[158, 550], [302, 1080]], PLATO = 2136 * 4.448, patina = f => 2 * .3 * .09375 * f, EMBRAGUE = [{ seguro: .85 * patina(PLATO / 1.4), patina: patina(PLATO / 1.4) }, { seguro: 264 * 1.3558, patina: patina(PLATO) }];
+function resiste(curva) {
+  const [area, limite] = CUELLO[+!!lleva('bielas')], sitio_ = EMBRAGUE[+!!lleva('embrague')], c = { p: new Float32Array(720) }; let fuerza = 0, vueltas = 0;
+  for (const { rpm } of [...curva, { rpm: Math.min(7200, ecu.corte) }]) { mezcla(c, rpm, aFondo(rpm), true); const w = rpm * RAD;
+    for (let a = 0; a < 720; a++) { const s = Math.sin(a * R), cos = Math.cos(a * R), f = Math.abs((c.p[a] - ATM) * AREA - MALT * w * w * RADIO * (cos + RADIO / BIELA * (cos * cos - s * s))) / Math.sqrt(1 - (RADIO / BIELA * s) ** 2); if (f > fuerza) { fuerza = f; vueltas = rpm } } }
+  const par = Math.max(...curva.map(q => q.par)), esfuerzo = fuerza / area, juicio = (x, justo, roto) => x > roto ? 2 : x > justo ? 1 : 0;
+  return { biela: { fuerza, vueltas, esfuerzo, limite, nivel: juicio(esfuerzo, limite / 1.4, limite) }, embrague: { par, ...sitio_, nivel: juicio(par, sitio_.seguro, sitio_.patina) }, caja: { par, veces: par / 278 } };
+}
+const API = { resiste, conTurbo: sopla2, PARTES, CHOCAN, aFondo, TOCA, vieja, fallos, enFrio, vicAbierta, EJE, LIMITE, lambda0, FABRICA, ajusta, pide, lambda, get ecu() { return ecu }, Motor, FONDO, PRESION, VUELTAS, CARGAS, VALVULA, ATM, mezcla, ciclo, avance, dura, x, xp, visco, get VCIL() { return VCIL }, get VCAM() { return VCIL / 9 }, get RADIO() { return RADIO }, BIELA };
 if (typeof module !== 'undefined') module.exports = API; else raiz.Fisica = API;
 })(globalThis);      // también corre dentro del procesador de sonido, que no tiene ventana
