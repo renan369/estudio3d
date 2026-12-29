@@ -387,12 +387,12 @@ def agua_radiador(holgura=0.1):
     return m + une([cil(14 - holgura, 60 - holgura, n=48).rotate((90, 0, 0)).translate((xb, y, z)) for xb, z in ((BOCA_BAJA, z1 + 22), (BOCA, z2 - 22))])
 
 
-def radiador():
+def radiador(nucleo=25.4):
     x1, x2, y, z1, z2 = RADIADOR
     tan = lambda a, b: caja(x1 - 10, x2 + 10, y - 26, y + 26, a, b, 10)
     dep = tan(z1, z1 + 45) + tan(z2 - 45, z2) + caja(x1 - 12, x1 - 0.05, y - 20, y + 20, z1 + 10, z2 - 10, 3) + caja(x2 + 0.05, x2 + 12, y - 20, y + 20, z1 + 10, z2 - 10, 3)
-    tubos = une([caja(x, x + 3, y - 12.7, y + 12.7, z1 + 45.05, z2 - 45.05, 1.4) for x in range(x1 + 8, x2, 40)])
-    aletas = une([mf.Manifold.cube((x2 - x1 - 1, 24.4, 1)).translate((x1 + 0.5, y - 12.2, z)) for z in np.arange(z1 + 50, z2 - 47, 16)])
+    tubos = une([caja(x, x + 3, y - nucleo / 2, y + nucleo / 2, z1 + 45.05, z2 - 45.05, 1.4) for x in range(x1 + 8, x2, 40)])
+    aletas = une([mf.Manifold.cube((x2 - x1 - 1, nucleo - 1, 1)).translate((x1 + 0.5, y - nucleo / 2 + .5, z)) for z in np.arange(z1 + 50, z2 - 47, 16)])
     boca = lambda x, z: cil(17.5, 40, n=64).rotate((90, 0, 0)).translate((x, y - 20, z))
     dep += boca(BOCA, z2 - 22) + boca(BOCA_BAJA, z1 + 22) + caja(x1 + 20, x1 + 60, y - 20, y + 20, TABLA, z1 + 1, 4) + caja(x2 - 60, x2 - 20, y - 20, y + 20, TABLA, z1 + 1, 4)
     # cuello y tapón de presión con sus dos orejas, y la espiga del rebose

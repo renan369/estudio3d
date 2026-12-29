@@ -377,3 +377,12 @@ Trigésima sexta tanda, turbo:
 - Física: presión con retraso, tope de caudal 0,28 kg/s, calor del compresor, contrapresión, golpeteo y dos filas más de mapa. Con pistones de 8, inyectores de 360 y 69 kPa da 322 hp y 419 N·m; el VR-4 anunciaba 320 y 427. Las constantes del turbo son estimadas: se tocó el avance con carga, y se corrigió un fallo de chispa que contaba de más.
 - Estimados: cajas de los turbos, recorrido de tubos e intercambiador, retraso, silbido y enfriamiento del aceite.
 - Sin hacer: compresor mecánico y óxido nitroso; turbo único moderno; fuerza que aguantan la caja y el embrague.
+
+Trigésima séptima tanda, piezas nuevas:
+- La caja sale a su propia página (`enciende_6g72.py` escribe `caja.json`; la misma página la muestra sola con `solo: "caja"`). El motor queda con 260 piezas.
+- Pestaña «Piezas nuevas»: 20 mejoras con Instalar, tabla de antes y ahora, botón para ver el motor como estaba y 14 juegos probados.
+- `sl_6g72.py`: cigüeñal de 84 mm (3,3 litros), bielas forjadas, junta metálica y espárragos, volante ligero, radiador, enfriador de aceite y óxido nitroso de 75 hp. `turbo_6g72.py` y `mejoras_6g72.py`: turbos 15G, inyectores de 1000 y bomba grande.
+- `prueba_juegos_6g72.js`: 9728 combinaciones (con `solo`, únicamente los juegos). De 245 hp con lo que se atornilla a 571 con 15G, E85 y óxido nitroso. Todo calculado, sin dinamómetro.
+- `apoyo_6g72/potente_3d.py`: arma el 3D Builds con el juego de los 15G (511 archivos de 512, sin óxido nitroso ni cigüeñal largo).
+- Estimados: caudal de los 15G (dato del vendedor), óxido nitroso, efecto del radiador, del enfriador y de la junta, y formas de las piezas de tienda.
+- Sin hacer: compresor mecánico, embrague reforzado, diferencial autoblocante y bobinas (sin datos fiables); fuerza que aguantan bielas, caja y embrague; la caja en 3D Builds.

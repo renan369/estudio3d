@@ -26,6 +26,7 @@ TAPA = """bloque culata tapa_valvulas tapa_valvulas_2 bancada carter tapas_de_le
 rotulo_pleno letras_tapa emblema_tapa tornillos_exterior tornillos_cubiertas tirante_pleno tapones_agua junta esparragos tornillos rieles guia_varilla varilla tapon_aceite cojinetes cojinetes_bajos
 tornillos_bancada capuchones junta_tapa junta_tapa_2 aros_junta juntas_admision junta_escape junta_escape_2 tapones_galeria guias_y_tapones retenes retenes_2
 cuerpo_mariposa caja_ralenti motor_ralenti colador resonador tapon_carter soporte_sensor tornillos_soporte soporte_filtro casquillos_guia tubo_agua""".split()
+PAREDES = "campana_caja caja_cambios tapa_caja_cambios tornillos_caja herrajes_caja soporte_caja soportes_motor".split()
 BANCO = """manguera_alta manguera_baja manguera_reserva deposito_reserva radiador panal_radiador marco_ventilador ventilador caja_filtro filtro_aire patas_filtro deposito bomba_gasolina filtro_gasolina soporte_filtro_gasolina tuberias_gasolina bateria bornes_bateria computadora
 conector_computadora conector_ecu_c trabas_ecu rotulo_ecu caja_reles fusibles toma_vacio tablero bombin llave tablero_banco postes_banco""".split()
 TOPE.update(polea_admision_der=9000, polea_admision_izq=9000, polea_escape_der=9000, polea_escape_izq=9000, aceite=5000, aceite_presion=16000, anticongelante=14000)
@@ -119,12 +120,14 @@ def main(proyecto, viejo, salida, *stl):
     realza(piezas, media)
     # eje de los conductos del cilindro que se ve en corte, desde el centro del cilindro y en los ejes de la culata
     datos["conductos"] = {str(l): np.round(np.array(camino(0, 1, l), float), 1).tolist() for l in (-1, 1)}
-    datos.update(flujo=recorrido(), gasolina=flujo_gasolina(), agua=circuito(), cuantas=len(piezas))
+    datos.update(flujo=recorrido(), gasolina=flujo_gasolina(), agua=circuito())
     assert {"piston", "biela", "gira", "llave", "ventilador", "pinon_arranque"} <= {p["tipo"] for p in piezas}
     texto = lambda x: json.dumps(x, separators=(",", ":"), ensure_ascii=False)
+    # dos archivos, porque la caja va en su propia página: el motor, sin lo de dentro de la caja, y la caja con sus paredes
     # JSON normal, con una pieza por renglón para poder leerlo a trozos
-    Path(salida, "motor.json").write_text(texto(datos)[:-1] + ',"piezas":[\n' + ",\n".join(map(texto, piezas)) + "\n]}\n")
-    print(len(piezas), "piezas", total, "triángulos", Path(salida, "motor.json").stat().st_size / 1e6, "MB")
+    for archivo, L, mas in (("motor.json", [p for p in piezas if p["tipo"] != "caja"], {}), ("caja.json", [p for p in piezas if p["tipo"] == "caja" or p.get("n") in PAREDES], dict(solo="caja"))):
+        Path(salida, archivo).write_text(texto({**datos, **mas, "cuantas": len(L)})[:-1] + ',"piezas":[\n' + ",\n".join(map(texto, L)) + "\n]}\n")
+        print(archivo, len(L), "piezas", total, "triángulos en total", Path(salida, archivo).stat().st_size / 1e6, "MB")
     for p in piezas:
         if p["tipo"] == "gira":
             print(p["n"], p["eje"], p["razon"], p.get("local"))

@@ -18,6 +18,7 @@ import exterior_6g72 as x
 import motor_6g72_fundido as b
 import poleas_6g72 as po
 import tren_6g72 as t
+import sl_6g72
 import turbo_6g72
 from electrico_6g72 import TABLA, barra, caja, cil, en_x, hacia_x, manguera, torneado, une
 from pagina_6g72 import malla
@@ -34,6 +35,10 @@ QUITA = {
     "pistones": ["piston"], "culatas": ["culata"], "inyectores": ["inyectores", "enchufes_inyector"], "escape": [],
     "turbo": "tubos_escape sondas_lambda manguera_aire abrazaderas_aire resonador manguera_respiradero medidor_aire caja_filtro filtro_aire patas_filtro mazo cable_positivo cable_negativo tubos_direccion".split(), "bajos": ["piston"],
     "levas": ["muelle"] + [f"leva{k}_{n}_{s}" for k in ("", "b") for n in ("admision", "escape") for s in ("der", "izq")]}
+QUITA["turbo2"] = QUITA["turbo"] + ["compresores_turbo", "rotor_turbo_delantero", "rotor_turbo_trasero"]      # usa el resto del juego de los TD04-09B
+QUITA["inyectores2"], QUITA["bomba"] = QUITA["inyectores"], ["bomba_gasolina"]
+QUITA |= {"motor34": "ciguenal ciguenal_bruto piston segmentos_piston piston_alto piston_bajo".split(), "bielas": ["biela", "casquillos_biela"], "juntas": "junta aros_junta tornillos".split(), "volante": ["volante"],
+          "radiador": ["radiador", "panal_radiador"], "enfriador": ["filtro_aceite"], "nitro": []}
 BUJIA = 9.0                                # alto de la punta de la bujía sobre la culata, medido en el modelo
 CHICA = 62.0 / 75.0                        # radio de la polea chica entre el de fábrica, est.
 
@@ -231,6 +236,20 @@ def culatas(ruta):
     return {"culata_trabajada": (r, "#c1c0bb", "Culata trabajada", 24000, dict(dos=True))}
 
 
+def bomba():
+    """Walbro F90000267 (39 mm de diámetro) colgada de la tapa de fábrica, con su bolsa de filtro. Largo y soporte, est."""
+    x0, y0 = 530, -420
+    m = cil(46, 6, n=72).translate((x0, y0, -169.95)) + une([cil(5, 22, n=32).translate((x0 + d, y0, -164)) for d in (-18, 18)])
+    m += cil(5, 46, n=32).translate((x0 - 18, y0, -215)) + caja(x0 + 20.5, x0 + 23, y0 - 8, y0 + 8, -290, -169.9, .8) + une([cil(22, 5, n=72).translate((x0, y0, z)) for z in (-232, -276)])
+    m += cil(19.5, 65, n=72).translate((x0, y0, -284)) + cil(12, 6, n=48).translate((x0, y0, -219.5)) + manguera([(x0, y0, -216), (x0 - 3, y0, -206), (x0 - 14, y0, -204), (x0 - 18, y0, -196)], 4.5, 20, 6)
+    return {"bomba_grande": (m, "#8f949b", "Bomba de gasolina Walbro de 450 litros por hora", 6000), "colador_bomba": (caja(x0 - 20, x0 + 46, y0 - 22, y0 + 22, -300, -284.05, 6), "#e9e6dc", "Colador de la bomba", 1500)}
+
+
+def inyectores_mil():
+    p = x.inyeccion(.5 * (1000 / 210) ** .5)[0]
+    return {"inyectores_mil": (p["inyectores"][0], "#3a63b8", "Seis inyectores de 1000 cm³", 9000), "enchufes_inyectores_mil": (p["enchufes_inyector"][0], "#1f2126", "Enchufes de los inyectores de 1000 cm³", 5000)}
+
+
 def inyectores():
     p = x.inyeccion(.5 * (360 / 210) ** .5)[0]
     return {"inyectores_grandes": (p["inyectores"][0], "#a9a69f", "Seis inyectores de 360 cm³", 9000), "enchufes_inyectores_grandes": (p["enchufes_inyector"][0], "#2d6f8f", "Enchufes de los inyectores de 360 cm³", 5000)}
@@ -238,7 +257,7 @@ def inyectores():
 
 def todas(viejas, carpetas):
     busca = lambda n: next(Path(c) / f"{n}.stl" for c in carpetas if (Path(c) / f"{n}.stl").exists())
-    p = {"colectores": colectores(), "escape": escape(), "filtro": filtro(), "polea": polea(), "pistones": pistones(), "culatas": culatas(busca("culata")), "inyectores": inyectores(), "bajos": pistones_bajos(), "turbo": turbo_6g72.piezas()}
+    p = {"colectores": colectores(), "escape": escape(), "filtro": filtro(), "polea": polea(), "pistones": pistones(), "culatas": culatas(busca("culata")), "inyectores": inyectores(), "bajos": pistones_bajos(), "turbo": turbo_6g72.piezas(), "turbo2": turbo_6g72.grandes(), "inyectores2": inyectores_mil(), "bomba": bomba()} | sl_6g72.piezas(busca, pistones_bajos)
     p["levas"], tabla = levas(viejas)
     # sin las tuercas de las bajadas ni los tornillos de los protectores, que se van con ellos
     for n, sobra in (("tornillos_exterior", lambda c: abs(c[1]) > 235 and c[2] < 190), ("tornillos_banco", lambda c: 230 < abs(c[1]) < 290 and abs(c[0]) < 60 and -20 < c[2] < 45)):
@@ -258,7 +277,7 @@ def main(motor, salida, *carpetas):
         for n, (m, color, titulo, tope, *mas) in G.items():
             assert n not in viejas, n
             v, f = malla(m, tope)
-            q = dict(tipo="fija", n=n, t=titulo, m=k, capa="banco" if n in ("cunas_escape", "banco_escape") else viejas[QUITA[k][0]]["capa"] if QUITA[k] and QUITA[k][0] in viejas else "dentro", color=color or viejas["tablero_banco"]["color"], min=v.min(0).round(4).tolist(), paso=(np.ptp(v, 0) / 65535).tolist())
+            q = dict(tipo="fija", n=n, t=titulo, m=k, capa="banco" if n in ("cunas_escape", "banco_escape") or k == "nitro" else viejas[QUITA[k][0]]["capa"] if QUITA[k] and QUITA[k][0] in viejas else "dentro", color=color or viejas["tablero_banco"]["color"], min=v.min(0).round(4).tolist(), paso=(np.ptp(v, 0) / 65535).tolist())
             q.update(mas[0] if mas else {})
             guarda(q, v, f)
             nuevas.append(q)

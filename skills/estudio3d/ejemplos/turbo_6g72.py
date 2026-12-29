@@ -57,7 +57,7 @@ def rueda(a, l, r1, r2, largo, aspas, sentido):
     return hacia_x(m, sentido).translate((a, *EJE[l]))
 
 
-def turbo(l):
+def turbo(l, grande=False):
     X, Y, Z = LADO[l]
     y, z = EJE[l]
     t0, c0 = (180, 0) if l > 0 else (0, 180)
@@ -80,13 +80,15 @@ def turbo(l):
     comp += dirige(torneado([(0, 0), (17, 0), (17, 20), (20, 28), (20, 58), (0, 58)], 64), (a, ys, z), (0, 0, -1))
     comp -= caracol(a, l, c0, 38, 17, 7, 3) + dirige(cil(14, 80, n=64), (a, ys, z), (0, 0, -1)) + giro([(0, -40), (37.05, -40), (37.05, -24), (0, -24)], a, l) + giro([(0, -25), (38, -25), (38, -14.4), (25, -14.4), (25, -6), (18, 6), (17.8, 25), (24, 60), (0, 60)], a, l)
     comp -= giro([(24, -14.4), (39.5, -14.4), (39.5, -11), (24, -11)], a, l)
+    if grande:      # 15G: la misma caja, torneada por dentro para una rueda más ancha (radios, est.)
+        comp -= giro([(0, -14.4), (29, -14.4), (29, -6), (21.7, 4.5), (21.2, 25), (25, 60), (0, 60)], a, l)
     # actuador: cápsula, varilla y soporte
     yc, zc = y - l * 8, z + 78
     act = hacia_x(torneado([(0, 0), (17, 0), (21, 4), (23, 12), (23, 15), (21, 19), (14, 25), (0, 27)], 72), 1).translate((X + 56, y + l * 48, z + 44)) + barra(2.5, X - 20, X + 57, y + l * 48, z + 44, 24)
     act += caja(X - 22, X - 17, y + l * 48 - 5, y + l * 48 + 5, z + 8, z + 50, 1.5)
     act += mf.Manifold.batch_hull([caja(X + 78, X + 84, y + l * 48 - 8, y + l * 48 + 8, z + 30, z + 40, 2), caja(X + 78, X + 84, y + l * 34, y + l * 34 + 6, z + 22, z + 28, 2)])
     act -= comp + m + centro + palanca
-    rueda_c, rueda_t = rueda(X + XC - 13.5, l, 17.3, 24.5, 24, 12, 1), rueda(X + 11.5, l, 19.9, 23.6, 20, 11, -1)
+    rueda_c, rueda_t = rueda(X + XC - 13.5, l, *((20.6, 28) if grande else (17.3, 24.5)), 24, 14 if grande else 12, 1), rueda(X + 11.5, l, 19.9, 23.6, 20, 11, -1)
     eje = giro([(0, 11), (4, 11), (4, 82), (0, 82)], X, l, 32) + giro([(0, 104), (4.8, 104), (4.8, 109), (0, 109)], X, l, 6)
     comp -= collar
     return dict(turbina=m + palanca - collar, centro=centro - m - collar, collar=collar - centro, compresor=comp - centro - act, actuador=act, rotor=rueda_c + rueda_t + eje)
@@ -234,6 +236,14 @@ def piezas():
         P.update(q)
     P["empalmes_silicona"], P["abrazaderas_turbo"] = [(P[n][0] - P["compresores_turbo"][0], *P[n][1:]) for n in ("empalmes_silicona", "abrazaderas_turbo")]      # el rebaje que deja el caracol
     P["gomas_filtro_turbo"] = (P["gomas_filtro_turbo"][0] - P["compresores_turbo"][0], *P["gomas_filtro_turbo"][1:])
+    return P
+
+
+def grandes():
+    """Lo que cambia con los TD04-15G: las cajas de los compresores y los ejes con sus ruedas."""
+    t = {l: turbo(l, True) for l in (1, -1)}
+    P = dict(compresores_15g=(une([t[1]["compresor"], t[-1]["compresor"]]), "#d9dadc", "Compresores TD04-15G, torneados para la rueda grande", 14000))
+    P.update({f"rotor_15g_{n}": (t[l]["rotor"], "#c9a85a", f"Eje del turbo {n}, con la rueda 15G", 6000, dict(tipo="turbo", eje=[0, *EJE[l]])) for l, n in ((1, "delantero"), (-1, "trasero"))})
     return P
 
 
