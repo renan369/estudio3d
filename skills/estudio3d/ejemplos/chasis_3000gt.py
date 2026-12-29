@@ -690,10 +690,10 @@ def largueros_delanteros():
     for nom, y in (("exterior", 588), ("interior", 487)):
         s = 1 if nom == "exterior" else -1
         # contorno de la vista de lado de la lámina 1-13, a escala por el perno (x = -900) y el alto del larguero: el fondo es plano bajo el perno
-        panel("Placa del extremo " + nom, [(-1035, 56), (-1010, 48), (-978, 48), (-962, 57), (-946, 77), (-930, 95), (-912, 101.5), (-873, 101.5), (-853, 110), (-844, 130), (-844, 306), (-852, 315), (-917, 315), (-917, 378), (-1035, 378)],
+        panel("Placa del extremo " + nom, [(-1035, 56), (-1010, 48), (-978, 48), (-962, 57), (-946, 77), (-930, 97), (-912, 101.5), (-873, 101.5), (-853, 110), (-844, 130), (-844, 306), (-852, 315), (-917, 315), (-917, 378), (-1035, 378)],
               lambda x, z, y=y, s=s: np.c_[x, y + 0 * x, z], agujeros=[rr(-1010, 74, 24, 24), rr(-972, 88, 34, 14, None, 50), rr(-931, 329, 20, 34), circ(-928, 175, 4), circ(-900, 162, 4)],
               nervios=[(rr(-925, 255, 18, 95), -5)] + ([(rr(-1004, z, 36, 62 - 8 * i, 12), 6) for i, z in enumerate((270, 178))] if s > 0 else []), espejo=True, grupo="frente", paso=55)
-    perfil("Placa del extremo, cierre", [[(x, y, z) for x, z in ((-958, 68), (-930, 102), (-912, 108.5), (-862, 108.5), (-851, 128), (-851, 270))] for y in (490.5, 503, 572, 584.5)], r=8, agujeros=[(-900, 537.5, 108.5, 11)], espejo=True, grupo="frente", paso=45)
+    perfil("Placa del extremo, cierre", [[(x, y, z) for x, z in ((-962, 68), (-937, 102), (-912, 108.5), (-862, 108.5), (-851, 128), (-851, 270))] for y in (490.5, 503, 572, 584.5)], r=8, agujeros=[(-900, 537.5, 108.5, 11)], espejo=True, grupo="frente", paso=45)
     # caja que lleva el larguero hasta el estribo por delante del salpicadero (pieza 8/11 de las láminas)
     ys = np.array([494, 560, 640, 712.])
     xd = lambda z: x_dash(ys, np.full(4, float(z)))
