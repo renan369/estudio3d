@@ -499,7 +499,7 @@ def largueros_traseros():
     for nom, x in (("delantero", 2054), ("trasero", 2226)):
         t = float(S(x, xs, alto))
         perfil("asiento", [[(x + d, 402 - 36, t - 52), (x + d, 402 - 32, t - 24), (x + d, 402 + 32, t - 24), (x + d, 402 + 36, t - 52)] for d in (-28, 28)], r=6, espejo=True, grupo="refuerzo", paso=35, agujeros=[(x, 402, t - 24, 9)])
-        perfil("vástago", [[(x + 6 * np.cos(k), 402 + 6 * np.sin(k), z) for k in c] for z in (t - 20, 232)], r=.01, cerrada=True, espejo=True, grupo="refuerzo", paso=60)
+        perfil("vástago", [[(x + 5.4 * np.cos(k), 402 + 5.4 * np.sin(k), z) for k in c] for z in (t - 20, 214)], r=.01, cerrada=True, espejo=True, grupo="refuerzo", paso=60)
         for l in ("der.", "izq."):
             une(f"Perno {nom} de la suspensión trasera {l}", "asiento " + l, "vástago " + l)
     # soporte del brazo tirado, con el punto 6
@@ -598,10 +598,15 @@ def une(nombre, *otras):
     PIEZAS[nombre] = (np.concatenate(V), np.concatenate(F), g)
 
 
+def agujeros_de_perno(lado, sube=0):
+    """Paso de los pernos medio y trasero del bastidor por el fondo del larguero; el trasero lleva el casquillo hasta abajo."""
+    return [(x, float(larguero(x, lado)[0]), float(larguero(x, lado)[3]) + sube, r) for x, r in ((-318, 8), (-90, 13.5))]
+
+
 def refuerzos_del_larguero(lado):
     """Chapas de dentro del larguero, en su sitio según las secciones A a F de las láminas 1-13 y 1-14."""
-    def tira(nombre, x0, x1, forma, n=9):
-        perfil(f"{nombre} {lado}.", [forma(x, *map(float, larguero(x, lado))) for x in np.linspace(x0, x1, n)], lado=lado, r=5, grupo="refuerzo", paso=50)
+    def tira(nombre, x0, x1, forma, n=9, **k):
+        perfil(f"{nombre} {lado}.", [forma(x, *map(float, larguero(x, lado))) for x in np.linspace(x0, x1, n)], lado=lado, r=5, grupo="refuerzo", paso=50, **k)
     if lado == "izq":
         tira("Refuerzo exterior del larguero", -683, -365, lambda x, y, w, t, b: [(x, y + w / 2 - 2, t - 14), (x, y + w / 2 - 3, t - 32), (x, y + w / 2 - 11, t - 42),
              (x, y + w / 2 - 13, b + 38), (x, y + w / 2 - 6, b + 28), (x, y + w / 2 - 6, b + 12)])
@@ -610,7 +615,7 @@ def refuerzos_del_larguero(lado):
         tira("Refuerzo delantero del larguero", -714, -389, lambda x, y, w, t, b: [(x, y + .3 * w, t - 2), (x, y, t - 2), (x, y, t - 52), (x, y - w / 2 + 3, t - 58), (x, y - w / 2 + 5, b + 30),
              (x, y - w / 2 + 26, b + 26), (x, y - w / 2 + 30, b + 2), (x, y + .3 * w, b + 2)], 13)
     sube = lambda t, b: b + min(100, .6 * (t - b))
-    tira("Refuerzo trasero del larguero", -460 if lado == "izq" else -380, 66, lambda x, y, w, t, b: [(x, y + w / 2 - 5, sube(t, b)), (x, y + w / 2 - 8, b + 4), (x, y - w / 2 + 8, b + 4), (x, y - w / 2 + 5, sube(t, b))], 15)
+    tira("Refuerzo trasero del larguero", -460 if lado == "izq" else -380, 66, lambda x, y, w, t, b: [(x, y + w / 2 - 5, sube(t, b)), (x, y + w / 2 - 8, b + 4), (x, y - w / 2 + 8, b + 4), (x, y - w / 2 + 5, sube(t, b))], 15, agujeros=agujeros_de_perno(lado, 4))
     # tabique inclinado (E) y soporte del absorbedor (A)
     y, w, _, b = map(float, larguero(-205, lado))
     h = w / 2 - 11
@@ -619,15 +624,16 @@ def refuerzos_del_larguero(lado):
     h, k = w / 2 - 8, (t + b) / 2
     panel(f"Soporte del absorbedor {lado}.", rr(0, 0, 2 * h, t - b - 12, 8)(), lambda u, v: np.c_[-888 + 8 * np.clip((np.abs(u) - 20) / 14, 0, 1), y + u, k + v],
           agujeros=[rr(0, 0, 28, 24, 5)], lado=lado, grupo="refuerzo", paso=25)
-    # soportes de los tres pernos del travesaño de suspensión: brida y casquillo
-    for nom, x, z in (("delantero", -900, 172), ("medio", -318, 328), ("trasero", -90, 232)):
+    # los tres pernos del bastidor: brida, casquillo hasta el fondo y vástago (cortes D y F de la lámina 1-13; largo medido allí, unos 10 mm de error)
+    for nom, x, z, fondo in (("delantero", -900, 172, 103), ("medio", -318, 328, 257.8), ("trasero", -90, 232, 134.4)):
         y, w, _, b = map(float, larguero(x, lado))
         a = (100 if nom == "delantero" else w - 22) / 2
         y = 537.5 if nom == "delantero" else y
         perfil("brida", [[(x + d, y - a, z + 16), (x + d, y - a, z), (x + d, y + a, z), (x + d, y + a, z + 16)] for d in (-26, 26)], r=4, lado=lado, grupo="refuerzo", paso=40, agujeros=[(x, y, z, 8)])
         c = np.radians(np.arange(0, 360, 30))
-        perfil("casquillo", [[(x + 12 * np.cos(k), y + 12 * np.sin(k), q) for k in c] for q in (z - 1, z - 62)], r=.01, cerrada=True, lado=lado, grupo="refuerzo", paso=40)
-        une(f"Soporte del perno {nom} {lado}.", "brida", "casquillo")
+        perfil("casquillo", [[(x + 12 * np.cos(k), y + 12 * np.sin(k), q) for k in c] for q in (z - 1, fondo)], r=.01, cerrada=True, lado=lado, grupo="refuerzo", paso=40)
+        perfil("vástago", [[(x + 5.4 * np.cos(k), y + 5.4 * np.sin(k), q) for k in c] for q in (z + 4, fondo - 83)], r=.01, cerrada=True, lado=lado, grupo="refuerzo", paso=60)
+        une(f"Soporte del perno {nom} {lado}.", "brida", "casquillo", "vástago")
 
 
 # Larguero delantero: x, y, ancho; y por lado x, alto y bajo. El derecho hace un arco sobre el palier (láminas 1-13 y 1-14)
@@ -675,14 +681,14 @@ def largueros_delanteros():
                for x, y, w, t, b in ((x, *larguero(x, lado)) for x in xs)]
         cara = lambda x, z, r: (x, float(larguero(x, lado)[0] - larguero(x, lado)[1] / 2 + 2), z, r)   # cara de adentro; sitios por tres fotos
         perfil(f"Larguero delantero {lado}.", sec, lado=lado, r=9, grupo="estructura", paso=60,
-               agujeros=[punto(2), punto(5), punto(24 if lado == "der" else 25)] + [(x, float(larguero(x, lado)[0] + larguero(x, lado)[1] / 2 - 2), z, 5) for x, z in ((-470, 372), (-430, 388), (-430, 356), (-505, 362), (-470, 340))] + [cara(x, z, r) for x, z, r in ((-315, 336, 13), (-645, 344, 4), (-714, 365, 4), (-900, 337, 5)) + (((-503, 438, 4), (-409, 430, 4)) if lado == "der" else ())])
+               agujeros=agujeros_de_perno(lado) + [punto(2), punto(5), punto(24 if lado == "der" else 25)] + [(x, float(larguero(x, lado)[0] + larguero(x, lado)[1] / 2 - 2), z, 5) for x, z in ((-470, 372), (-430, 388), (-430, 356), (-505, 362), (-470, 340))] + [cara(x, z, r) for x, z, r in ((-315, 336, 13), (-645, 344, 4), (-714, 365, 4), (-900, 337, 5)) + (((-503, 438, 4), (-409, 430, 4)) if lado == "der" else ())])
         refuerzos_del_larguero(lado)
     for nom, y in (("exterior", 588), ("interior", 487)):
         s = 1 if nom == "exterior" else -1
-        panel("Placa del extremo " + nom, [(-1035, 62), (-1010, 48), (-950, 50), (-905, 100), (-868, 118), (-860, 290), (-905, 345), (-905, 378), (-1035, 378)],
-              lambda x, z, y=y, s=s: np.c_[x, y + 0 * x, z], agujeros=[rr(-1010, 74, 24, 24), rr(-972, 88, 34, 14, None, 50), rr(-925, 329, 20, 34), circ(-928, 175, 4), circ(-900, 162, 4)],
+        panel("Placa del extremo " + nom, [(-1035, 62), (-1010, 48), (-985, 49), (-970, 56), (-955, 83), (-938, 98), (-862, 98), (-850, 110), (-850, 310), (-862, 322), (-897, 322), (-905, 332), (-905, 378), (-1035, 378)],   # lámina 1-13: repisa plana sobre el casquillo del travesaño n.º 1
+              lambda x, z, y=y, s=s: np.c_[x, y + 0 * x, z], agujeros=[rr(-1010, 74, 24, 24), rr(-981, 88, 34, 14, None, 50), rr(-925, 329, 20, 34), circ(-928, 175, 4), circ(-900, 162, 4)],
               nervios=[(rr(-925, 255, 18, 95), -5)] + ([(rr(-1004, z, 36, 62 - 8 * i, 12), 6) for i, z in enumerate((270, 178))] if s > 0 else []), espejo=True, grupo="frente", paso=55)
-    perfil("Placa del extremo, cierre", [[(x, y, z) for x, z in ((-948, 58), (-909, 104), (-873, 121), (-865, 284))] for y in (486, 500, 575, 590)], r=14, espejo=True, grupo="frente", paso=45)
+    perfil("Placa del extremo, cierre", [[(x, y, z) for x, z in ((-966, 60), (-952, 86), (-938, 102), (-856, 102), (-856, 284))] for y in (486, 500, 575, 590)], r=14, espejo=True, grupo="frente", paso=45, agujeros=[(-900, 537.5, 102, 8)])
     # caja que lleva el larguero hasta el estribo por delante del salpicadero (pieza 8/11 de las láminas)
     ys = np.array([494, 560, 640, 712.])
     xd = lambda z: x_dash(ys, np.full(4, float(z)))
@@ -964,9 +970,8 @@ def salpicadero():
     perfil("Travesaño del salpicadero", [U(y, x, z) for y, x, z in ((-380, 40, 88), (-300, 0, 142), (-235, -22, 175), (-150, -48, 214), (150, -48, 214), (235, -22, 175), (300, 0, 142), (380, 40, 88))], suave=False,
            grupo="estructura", agujeros=[circ(380, 122, 14)], nervios=[(rr(400, 60, 230, 34, 10), -5)] + [(rr(400 + s * 235, 60, 60, 30, 8), 5) for s in (1, -1)])
     k = np.radians(np.arange(0, 360, 30))
-    for i, (x, y, z) in enumerate(((-25, 235, 170), (-8, 408, 112), (-330, 566, 272))):   # láminas 4-4 y 4-8; sitio y largo estimados
-        perfil(f"perno {i}", [[(x + r * np.cos(a), y + r * np.sin(a), z + h) for a in k] for r, h in ((13, 0), (13, -5), (6, -5.5), (6, -58), (4.5, -61))], r=.01, cerrada=True, suave=False, espejo=True, grupo="refuerzo", paso=30)
-    une("Pernos del bastidor delantero", *[f"perno {i} {l}" for i in range(3) for l in ("der.", "izq.")])
+    x, y, z = -25, 235, 170   # láminas 4-4 y 4-8; sitio y largo estimados. Los otros pernos que se ven allí son los del larguero
+    perfil("Pernos del bastidor delantero", [[(x + r * np.cos(a), y + r * np.sin(a), z + h) for a in k] for r, h in ((13, 0), (13, -5), (6, -5.5), (6, -58), (4.5, -61))], r=.01, cerrada=True, suave=False, espejo=True, grupo="refuerzo", paso=30)
     perfil("Refuerzo del soporte del escape", [[(6, y, 188), (24, y, 188), (76, y, 186), (94, y, 250), (116, y, 252)] for y in (-105, -40, 40, 105)], r=6, grupo="refuerzo", paso=40, agujeros=[circ(105 + s * 60, 45, 6) for s in (1, -1)])
     panel("Soporte del reposapiés", rr(-655, 235, 74, 170, 10)(), lambda y, z: np.c_[x_dash(y, z) + 3 + 20 * np.clip((30 - np.abs(y + 655)) / 10, 0, 1), y, z], grupo="refuerzo", paso=25, agujeros=[circ(-655, 235 + s * 55, 7) for s in (1, -1)],
           lineas=[[(y, 151), (y, 319)] for y in (-685, -675, -635, -625)])
@@ -1347,8 +1352,8 @@ def soldaduras():
         suelda("frente", pieza, delante, [(-1030, 330), (-1030, 112)], a="tal cual")
         suelda("frente", pieza, 8, [(-1022, 352), (-945, 352), (-910, 366)], a="tal cual")
     suelda("frente", "Placa del extremo exterior", 3, [(-1022, 372), (-960, 372)], a="tal cual")
-    suelda("frente", "Placa del extremo exterior", 4, [(-867, 276), (-876, 126)], a="tal cual")
-    suelda("frente", "Placa del extremo exterior", 7, [(-912, 106), (-948, 60), (-990, 55), (-1027, 64), (-1027, 100)], a="tal cual")
+    suelda("frente", "Placa del extremo exterior", 4, [(-857, 276), (-857, 126)], a="tal cual")
+    suelda("frente", "Placa del extremo exterior", 7, [(-905, 106), (-936, 106), (-961, 86), (-976, 61), (-990, 56), (-1027, 64), (-1027, 100)], a="tal cual")
     for l in ("der.", "izq."):
         suelda("frente", f"Caja del faro {l}", 8, [(-829, 556), (-829, 790)], a="tal cual")
         suelda("frente", f"Caja del faro {l}", 5, [(-1010, 415), (-880, 415)], a="tal cual")

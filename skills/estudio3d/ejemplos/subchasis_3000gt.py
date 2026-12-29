@@ -23,8 +23,8 @@ from chasis_3000gt import PIEZAS, S, circ, panel, perfil, redondea, rr, ranura, 
 
 # Anclajes: x, |y|, z donde asienta el casquillo. Los delanteros son los tres pernos por lado del larguero; los traseros, los dos del suyo
 c.CUERDA = .12   # más fino que el chasis: aquí se mira de cerca
-DEL_1, DEL_B, DEL_A = (-900, 537.5, 100), (-318, 508, 250), (-90, 454.5, 134)
-TRAS = [(2054, 402, 303), (2226, 402, 303)]
+DEL_1, DEL_B, DEL_A = (-900, 537.5, 101.1), *((x, float(c.larguero(x, "der")[0]), z) for x, z in ((-318, 252.1), (-90, 134.1)))
+TRAS = [(2054, 402, 306.5), (2226, 402, 308)]
 CONJUNTO = {}   # nombre de pieza -> (conjunto, orden de despiece)
 paso_suave = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
 
@@ -51,7 +51,7 @@ def normales(p):
     return n * np.sign((p[:, 0] * q[:, 1] - q[:, 0] * p[:, 1]).sum())
 
 
-def embutida(nombre, contorno, zt, zb, abre=6, labio=13, r=9, agujeros=(), nervios=(), huecos_abajo=(), fondo=True, g=2.6, paso=26, puntos=34):
+def embutida(nombre, contorno, zt, zb, abre=6, labio=13, r=9, agujeros=(), nervios=(), huecos_abajo=(), huecos_labio=(), fondo=True, g=2.6, paso=26, puntos=34):
     """Caja de chapa: tapa z = zt(x, y), falda hasta zb(x, y) abierta `abre` mm, labio hacia fuera, fondo soldado y sus puntos de soldadura."""
     p = suaviza(contorno)
     n = normales(p)
@@ -63,7 +63,7 @@ def embutida(nombre, contorno, zt, zb, abre=6, labio=13, r=9, agujeros=(), nervi
     borde = abajo + n * labio
     secciones = [np.r_[np.c_[a, h], np.c_[b, i], np.c_[d, j], np.c_[f, j]] for a, h, b, i, d, f, j in zip(
         dentro[:, None], zt(*dentro.T)[:, None], p[:, None], zt(*p.T)[:, None], abajo[:, None], borde[:, None], zb(*abajo.T)[:, None])]
-    perfil("falda", secciones + secciones[:1], r=r, suave=False, paso=paso, g=g)
+    perfil("falda", secciones + secciones[:1], r=r, suave=False, paso=paso, g=g, agujeros=[(x, y, float(zb(np.array([x]), np.array([y]))[0]), k) for x, y, k in huecos_labio])
     panel("tapa", dentro, lambda x, y: np.c_[x, y, zt(x, y)], agujeros, nervios, paso=paso, g=g)
     partes = ["falda", "tapa"]
     if fondo:
@@ -74,8 +74,19 @@ def embutida(nombre, contorno, zt, zb, abre=6, labio=13, r=9, agujeros=(), nervi
         # solo donde el labio va casi plano y es ancho
         m = np.c_[abajo + n * labio * .5, zb(*borde.T)[:, None] + g / 2]
         llano = (np.abs(np.roll(m[:, 2], -2) - np.roll(m[:, 2], 2)) < 6) & (labio[:, 0] > 5)
-        puntea("Puntos de " + nombre.lower(), [q for q, v in zip(m[::round(puntos / 9)], llano[::round(puntos / 9)]) if v])
+        puntea("Puntos de " + nombre.lower(), [q for q, v in zip(m[::round(puntos / 9)], llano[::round(puntos / 9)]) if v and all(np.hypot(q[0] - x, q[1] - y) > k + 5 for x, y, k in huecos_labio)])
     return borde
+
+
+def abraza(nombre, x, y, r=35, hasta=48):
+    """Amolda la chapa a un collar vertical en (x, y): lo que cae dentro de `hasta` mm del eje se corre hacia fuera hasta librar `r`."""
+    V, F, g = PIEZAS[nombre]
+    d = V[:, :2] - (x, y)
+    q = np.linalg.norm(d, axis=1)
+    k = q < hasta
+    V = V.copy()
+    V[k, :2] = (x, y) + d[k] / q[k, None] * (r + q[k, None] * (hasta - r) / hasta)
+    PIEZAS[nombre] = V, F, g
 
 
 def malla_de(nombre, V, F, grupo):
@@ -199,10 +210,10 @@ def travesano_1():
     """Travesaño n.º 1, el de delante: contorno de la planta 01F0017."""
     planta = [(-537, -932, -870), (-490, -940, -867), (-330, -950, -861), (-262, -959, -865), (-140, -975, -853), (-86, -987, -855), (8, -997, -872), (90, -997, -890), (210, -985, -890), (360, -971, -859), (455, -950, -867), (537, -932, -870)]
     y = np.array([-q[0] for q in planta], float)
-    y[[0, -1]] = 509, -509      # acaba contra el collar
+    y[[0, -1]] = 512, -512      # acaba contra el collar
     cont = [(q[1], b) for q, b in zip(planta, y)] + [(q[2], b) for q, b in zip(planta[::-1], y[::-1])]
     T = lambda y: S(np.abs(y), [0, 140, 195, 300, 400, 470, 560], [105, 105, 86, 70, 72, 80, 84])
-    B = lambda x, y: S(np.abs(y), [0, 220, 330, 430, 500, 560], [32, 30, 30, 38, 46, 50])
+    B = lambda x, y: S(np.abs(y), [0, 220, 330, 430, 485, 500], [32, 30, 30, 38, 54, 58])
     eje = lambda y: S(np.abs(y), [0, 150, 300, 560], [-925, -925, -908, -901])
 
     def zt(x, y):
@@ -211,7 +222,7 @@ def travesano_1():
     fin = lambda y: paso_suave((500 - np.abs(y)) / 14)
     stop = [(-938 + a, 36 + b) for a in (0, 44) for b in (-38, 38)]
     embutida("Travesaño n.º 1", cont, zt, B, abre=lambda x, y: 5 * fin(y), labio=lambda x, y: .5 + 10.5 * fin(y), r=9, g=2.3,
-             agujeros=[circ(x, y, 6.3) for x, y in stop] + [rr(-930, s * 135, 17, 44, None, 12 * s) for s in (1, -1)] + [circ(-905, s * 405, 7) for s in (1, -1)],
+             agujeros=[circ(x, y, 6.3) for x, y in stop] + [rr(-930, s * 135, 17, 44, None, 12 * s) for s in (1, -1)] + [circ(x, s * y, 7) for s in (1, -1) for x, y in ((-905, 405), (-908, 310))],
              nervios=[(rr(-932, 36, 58, 108, 12), 3)],
              huecos_abajo=[circ(-908, s * 310, 7) for s in (1, -1)] + [rr(-925, y, 26, 60) for y in (-180, 0, 180)])
     for i, (x, y) in enumerate(stop):
@@ -222,8 +233,9 @@ def travesano_1():
                agujeros=[(-838, y, 101, 6.5)])
         tubo(f"Cordón de la oreja {i + 1}", [(-863, y - 21, 62), (-863, y - 21, 90)], 2.2, "soldadura", .22)
     for s in (1, -1):
-        casquillo(f"delantero {lado(s)}", -900, s * 537.5, 100, 9, alto=40)
-        aro_soldado(f"Cordón del collar delantero {lado(s)}", -900, s * 537.5, 84, 35.5, *((15, 165) if s < 0 else (195, 345)))
+        abraza("Travesaño n.º 1", DEL_1[0], s * DEL_1[1])
+        casquillo(f"delantero {lado(s)}", DEL_1[0], s * DEL_1[1], DEL_1[2], 9, alto=40)
+        aro_soldado(f"Cordón del collar delantero {lado(s)}", -900, s * 537.5, 77, 36.5, *((15, 165) if s < 0 else (195, 345)))
         # refuerzo del tornillo de los largueros: caja con dos cartelas
         gira(f"Buje del travesaño n.º 1 {lado(s)}", (-908, s * 310, 0), anillo(6.8, 13, 31, 75), "chapa")
         for i, d in enumerate((-19, 19)):
@@ -249,23 +261,30 @@ def travesano_2():
         z = T * (1 - k) + (124 - 38 * paso_suave((x + 64) / 42)) * k - 70 * h * (1 - k)
         return z + 4 * paso_suave((58 - np.hypot(x + 90, a - 454.5)) / 10) * paso_suave((-60 - x) / 20)
 
-    def zb(x, y):
+    def fondo(x, y):
         a = np.abs(y)
         ala = paso_suave((x + 190) / 55) * paso_suave((a - 335) / 45)
-        z = 45 + arco(y) + 15 * paso_suave((x + 175) / 35) * (1 - ala) + (34 - 28 * paso_suave((x + 64) / 42)) * ala
+        z = 45 + arco(y) + 15 * paso_suave((x + 190) / 35) * (1 - ala) + (34 - 28 * paso_suave((x + 64) / 42)) * ala
         brazo = paso_suave((a - 442) / 32) * paso_suave((x + 352) / 26) * paso_suave((-128 - x) / 50)     # hueco por donde entra el brazo inferior
-        return z + (190 - z) * brazo
-    abre = lambda x, y: np.where(x < -250, 12, 5)
+        z = z + (190 - z) * brazo
+        return z + (212 - z) * junto(x, y)
+    # asiento plano para la cabeza de los pernos de la brida
+    llano = lambda x, y: sum(paso_suave((28 - np.hypot(x - a, np.abs(y) - b)) / 9) * (fondo(np.array([a]), np.array([b])) - fondo(x, y)) for a, b in bridas)
+    zb = lambda x, y: fondo(x, y) + llano(x, y)
     # zapata: repisa plana delante de la chapa, donde se atornillan los largueros
     pie = lambda y: np.maximum(paso_suave((y - 118) / 22) * paso_suave((378 - y) / 16), paso_suave((-y - 246) / 22) * paso_suave((378 + y) / 16))
-    labio = lambda x, y: 14 + np.where(x < -285, np.clip(x + 366, 0, None) * pie(y), 0)
+    junto = lambda x, y: paso_suave((62 - np.hypot(x - DEL_B[0], np.abs(y) - DEL_B[1])) / 18)    # la falda acaba en el collar central, sin labio
+    abre = lambda x, y: np.where(x < -250, 12 - 8 * pie(y), 5) * (1 - junto(x, y))
+    labio = lambda x, y: .5 + (13.5 + np.where(x < -285, np.clip(x + 366, 0, None) * pie(y), 0)) * (1 - junto(x, y))
     tope = [(-238 + a, 26 + b) for a in (-26, 26) for b in (-58, 58)]
-    bajos = [(-370, 270), (-345, 165), (-118, 150), (-366, 350), (-363, -292), (-258, -298), (-118, -314), (-265, 405), (-160, 330)]
+    bridas = (-46, 412), (-142, 440)
+    bajos = [(-370, 270), (-345, 165), (-143, 150), (-371, 350), (-363, -292), (-258, -298), (-118, -314), (-265, 405), (-155, 330)]
     embutida("Travesaño n.º 2", cont, zt, zb, abre=abre, labio=labio, r=12, g=2.6,
-             agujeros=[circ(x, y, 6) for x, y in tope] + [circ(-90, s * 454.5, 31.5) for s in (1, -1)] + [rr(-222, -205, 60, 104, 15)]
+             agujeros=[circ(x, y, 6) for x, y in tope] + [circ(-90, s * 454.5, 34) for s in (1, -1)] + [rr(-222, -205, 60, 104, 15)]
              + [circ(x, s * y, 6) for s in (1, -1) for x, y in ((-262, 292), (-262, 345))] + [circ(-190, 175, 11), circ(-190, -95, 11)],
              nervios=[(rr(-238, 26, 74, 140, 12), 4), (rr(-222, -205, 84, 128, 24), 6, 5)] + [(ranura([(-252, s * 380), (-252, s * 452)], 20), 4) for s in (1, -1)],
-             huecos_abajo=[circ(-90, s * 454.5, 40) for s in (1, -1)] + [circ(*q, 7) for q in bajos] + [rr(-225, 215, 60, 80, 16), rr(-300, -330, 24, 24), rr(-205, -385, 40, 50, 12), rr(-205, 385, 34, 34)])
+             huecos_labio=[(*bajos[i], 7) for i in (0, 1, 3, 4)],
+             huecos_abajo=[circ(x, s * y, 6.5) for s in (1, -1) for x, y in bridas] + [circ(-90, s * 454.5, 40) for s in (1, -1)] + [circ(*q, 7) for q in bajos] + [rr(-225, 215, 60, 80, 16), rr(-300, -330, 24, 24), rr(-205, -385, 40, 50, 12), rr(-205, 385, 34, 34)])
     for i, (x, y) in enumerate(tope):
         tuerca(f"Tuerca soldada del tope trasero {i + 1}", x, y, 246)
     for i, (x, y) in enumerate(bajos):
@@ -273,12 +292,13 @@ def travesano_2():
         gira(f"Tuerca soldada del travesaño n.º 2, {i + 1}", (x, y, z), anillo(6.3, 12, .5, 15), "acero", n=6)
     for s in (1, -1):
         L = lado(s)
-        casquillo(f"central {L}", -318, s * 508, 250, 8, alto=46)
+        abraza("Travesaño n.º 2", DEL_B[0], s * DEL_B[1])
+        casquillo(f"central {L}", DEL_B[0], s * DEL_B[1], DEL_B[2], 8, alto=46)
         aro_soldado(f"Cordón del collar central {L}", -318, s * 508, 221, 35.6, *((20, 160) if s < 0 else (200, 340)))
         # la torre abraza el collar por debajo
         perfil(f"Abrazadera del collar central {L}", [[(-318 + 36.5 * np.cos(k), s * 508 + 36.5 * np.sin(k), z) for z in (230, 200)] + [(-318 + 47 * np.cos(k), s * 508 + 47 * np.sin(k), 194)]
                for k in np.radians(np.linspace(0, 180, 25) * s)], r=5, suave=False, g=2.6, grupo="chapa", paso=12)
-        casquillo(f"trasero {L}", -90, s * 454.5, 134, 8.5, alto=44)
+        casquillo(f"trasero {L}", DEL_A[0], s * DEL_A[1], DEL_A[2], 8.5, alto=44)
         aro_soldado(f"Cordón del collar trasero {L}", -90, s * 454.5, 128, 35.8)
         # soporte del brazo inferior: dos orejas y un puente, con el tornillo a lo largo del auto
         U = lambda y, h: [(-404, y, h), (-404, y, 98), (-338, y, 98), (-338, y, h)]
@@ -290,8 +310,8 @@ def travesano_2():
         aro_soldado(f"Cordón de la tuerca del soporte {L}", -371, s * 408, 101, 13.5)
         tubo(f"Cordón del soporte {L}", [(-402, s * 383, 60), (-402, s * 383, 96), (-390, s * 383, 100), (-352, s * 383, 100), (-340, s * 383, 96), (-340, s * 383, 60)], 2.6, "soldadura", .22)
         # pernos de la brida trasera del brazo inferior
-        for i, (x, y) in enumerate(((-46, 412), (-142, 440))):
-            tornillo(f"Perno de la brida {i + 1} {L}", x, s * y, float(zb(np.array([x]), np.array([y]))[0]) - 3, 26, (0, 0, -1), "M10")
+        for i, (x, y) in enumerate(bridas):
+            tornillo(f"Perno de la brida {i + 1} {L}", x, s * y, float(zb(np.array([x]), np.array([y]))[0]) - 1.2, 26, (0, 0, -1), "M10")
     # soporte de la cremallera: solo se ve en el lado izquierdo
     perfil("Soporte de la cremallera", [[(-196, y, 170), (-196, y, h), (-206, y, h + 6), (-226, y, h + 6)] for y, h in ((-388, 250), (-382, 262), (-352, 262), (-346, 250))], r=5, suave=False, g=3, grupo="chapa", paso=12,
            agujeros=[(-196, -367, 244, 6)])
@@ -316,12 +336,12 @@ def larguerillo(nombre, linea, z, falda, agujeros, nervios=()):
 
 
 def largueros_de_union():
-    z = [(-945, 25), (-840, 25), (-650, 35), (-410, 41), (-220, 41), (-165, 54), (-80, 54)]
+    z = [(-945, 25), (-840, 25), (-650, 35), (-410, 39.6), (-197, 39.6), (-180, 41), (-172, 46), (-163, 51), (-153, 53.6), (-80, 53.6)]
     for nombre, linea, pernos, extra in (
             ("Larguero izquierdo", [(-940, -310, 44), (-905, -310, 62), (-780, -312, 70), (-640, -308, 90), (-480, -300, 98), (-363, -294, 104), (-258, -302, 92), (-195, -312, 70), (-130, -318, 66), (-92, -319, 52)],
              [(-908, -310), (-363, -292), (-258, -298), (-118, -314)], [(-780, -312), (-600, -306)]),
             ("Larguero derecho", [(-940, 310, 44), (-905, 310, 62), (-780, 300, 72), (-620, 268, 88), (-480, 215, 98), (-360, 172, 100), (-240, 154, 84), (-160, 150, 66), (-92, 150, 54)],
-             [(-908, 310), (-345, 165), (-118, 150)], [(-780, 300), (-600, 262)])):
+             [(-908, 310), (-345, 165), (-143, 150)], [(-780, 300), (-600, 262)])):
         q = np.array(linea)
         eje = lambda x: np.c_[x, S(x, q[:, 0], q[:, 1])]
         larguerillo(nombre, linea, z, ([-945, -800, -500, -300, -90], [30, 34, 42, 38, 26]), pernos + extra,
@@ -333,14 +353,14 @@ def largueros_de_union():
             tornillo(f"Tornillo {i + 1} del {nombre.lower()}", x, y, zt(x) - h - 5, 60 if i else 90)
     # brazo en Y del larguero derecho, hasta el soporte del brazo inferior
     cont = [(-430, 215), (-418, 300), (-402, 345), (-385, 378), (-345, 390), (-300, 420), (-265, 434), (-232, 412), (-205, 372), (-140, 356), (-132, 318), (-172, 285), (-235, 232), (-300, 196), (-370, 196)]
-    zy = lambda x, y: 39 + 13 * paso_suave((x + 215) / 40)
-    pernos = [(-370, 270), (-366, 350), (-265, 405), (-160, 330)]
+    zy = lambda x, y: 39 + 11 * paso_suave((x + 187) / 24)
+    pernos = [(-370, 270), (-371, 350), (-265, 405), (-155, 330)]
     embutida("Brazo en Y del larguero derecho", cont, zy, lambda x, y: zy(x, y) - 20, abre=4, labio=8, r=6, g=2.3, agujeros=[circ(*p, 7) for p in pernos], huecos_abajo=[circ(*p, 13) for p in pernos],
              nervios=[(ranura([(-330 + 38 * i, 238 + 14 * i), (-318 + 46 * i, 372 - 16 * i)], 20), -6) for i in range(3)], paso=20)
     for i, (x, y) in enumerate(pernos):
         gira(f"Buje {i + 1} del brazo en Y", (x, y, float(zy(np.array(x), 0))), anillo(6.6, 11.5, -22, -1), "acero")
         tornillo(f"Tornillo {i + 1} del brazo en Y", x, y, float(zy(np.array(x), 0)) - 25, 45)
-    tubo("Cordón del brazo en Y", [(x, y, float(zy(np.array(x), 0)) + 2) for x, y in ((-425, 222), (-370, 200), (-300, 199), (-236, 232), (-176, 282))], 2.6, "soldadura", .22)
+    tubo("Cordón del brazo en Y", [(x, y, float(zy(np.array(x), 0)) - 1) for x, y in ((-425, 222), (-370, 200), (-300, 199), (-236, 232))], 2.6, "soldadura", .22)
 
 
 # ---------- subchasis trasero ----------
@@ -375,12 +395,12 @@ def trasero():
             perfil(f"Refuerzo de la tapa {i + 1} {L}", [[(tapa(q, t)[0], q, tapa(q, t)[2] + 1.6 + e * (0 if j in (0, 3) else 1)) for t, e in ((.16, 0), (.26, 2.4), (.74, 2.4), (.84, 0))] for j, q in enumerate(m)], r=3, suave=False, g=2, grupo="chapa", paso=14,
                    agujeros=[(*tapa(s * 120)[:2], tapa(s * 120)[2] + 4, 6)] if not i else [])
         # brazo: placa embutida con los dos casquillos
-        cont = [(2007, 402), (2020, 436), (2054, 449), (2087, 435), (2110, 408), (2140, 397), (2170, 408), (2193, 435), (2226, 449), (2260, 436), (2273, 402), (2266, 362), (2244, 322), (2222, 288), (2205, 262), (2172, 250), (2140, 250), (2118, 268), (2088, 300), (2040, 345)]
+        cont = [(2002, 402), (2017, 437), (2054, 449), (2087, 435), (2110, 408), (2140, 397), (2170, 408), (2193, 435), (2226, 449), (2260, 436), (2273, 402), (2266, 362), (2244, 322), (2222, 288), (2205, 262), (2172, 250), (2140, 250), (2118, 268), (2088, 300), (2040, 345)]
         embutida(f"Brazo trasero {L}", [(x, s * b) for x, b in cont], lambda x, y: 268 + 2.5 * paso_suave((np.abs(y) - 300) / 60), lambda x, y: 236 - 0 * x, abre=2, labio=6, r=9, g=2.8, paso=20, puntos=30,
-                 agujeros=[circ(x, s * 402, 31.5) for x, *_ in TRAS] + [circ(2140, s * 368, 8)], nervios=[(ranura([(2140, s * 290), (2124, s * 345)], 18), 4), (ranura([(2166, s * 290), (2180, s * 345)], 18), 4)],
-                 huecos_abajo=[circ(x, s * 402, 36.5) for x, *_ in TRAS])
+                 agujeros=[circ(x, s * 402, 33) for x, *_ in TRAS] + [circ(2140, s * 368, 8)], nervios=[(ranura([(2140, s * 290), (2124, s * 345)], 18), 4), (ranura([(2166, s * 290), (2180, s * 345)], 18), 4)],
+                 huecos_abajo=[circ(x, s * 402, 39.5) for x, *_ in TRAS])
         for (x, b, z), nom in zip(TRAS, ("delantero", "posterior")):
-            casquillo(f"del travesaño trasero, {nom} {L}", x, s * b, z, 9, alto=52)
+            casquillo(f"del travesaño trasero, {nom} {L}", x, s * b, z, 11, alto=52)
             aro_soldado(f"Cordón del casquillo {nom} {L}", x, s * b, 271, 35.8)
         tubo(f"Costura del brazo {L}", [(x, s * b, 271.5) for x, b in ((2094, 296), (2118, 270), (2140, 252), (2172, 252), (2203, 264), (2220, 288))], 2.6, "soldadura", .22)
         # torreta de la barra estabilizadora: frente con escalón, dos costados en punta y su tuerca
@@ -395,7 +415,7 @@ def trasero():
         for i, d in enumerate((-w, w)):
             tubo(f"Cordón de la torreta {i + 1} {L}", [(2093, s * 297 + d * 1.09, 146), (2097, s * 297 + d * 1.09, 212)], 2.4, "soldadura", .22)
         # soportes de abajo: delante la barra de convergencia, detrás el brazo inferior; agujero alargado para la excéntrica
-        for nom, xs, corr in (("trasero de la barra de convergencia", (2120, 2166), True), ("trasero del brazo inferior", (2182, 2228), False)):
+        for nom, xs, corr in (("trasero de la barra de convergencia", (2108, 2152), True), ("trasero del brazo inferior", (2186, 2230), False)):
             partes = []
             for i, x in enumerate(xs):
                 o = [(s * b, z) for b, z in ((222, 142), (226, 98), (240, 60), (256, 36), (276, 26), (298, 32), (314, 52), (318, 82), (312, 142))]
@@ -408,7 +428,7 @@ def trasero():
                 tubo(f"Cordón del soporte {nom} {i + 1} {L}", [(x + (-4 if i == 0 else 4), s * b, 134.5) for b in (228, 306)], 2.6, "soldadura", .22)
             e = np.array((xs[0] - 2.4, s * 278, 58.))
             gira("_exc", e, anillo(6.4, 19, -4, -.4), "tornillo", "x")
-            tornillo("_t2", e[0] - 4, e[1], e[2], 70, (1, 0, 0))
+            tornillo("_t2", e[0] - 4, e[1], e[2], 65, (1, 0, 0))
             une(f"Tornillo {nom} {L}", "_t2", "_exc")
             tuerca(f"Tuerca {nom} {L}", xs[1] + 2.4, s * 278, 58, "x", 1)
         # soporte del brazo superior, colgado detrás del casquillo posterior
@@ -456,13 +476,35 @@ def comprobar():
             if d > 5:
                 print(f"  aviso: {n} queda a {d:.0f} mm de su perno")
                 fallos += 1
-    # la placa del extremo se deja fuera: en el chasis cae en rampa justo donde la lámina 1-13 la dibuja plana, sobre el casquillo delantero
-    arbol = {n: BVHTree.FromPolygons(V.tolist(), F.tolist()) for n, (V, F, _) in casa.items() if not n.startswith(("Placa del extremo", "Perno"))}
+    arbol = {n: BVHTree.FromPolygons(V.tolist(), F.tolist()) for n, (V, F, _) in casa.items()}
+    # y en altura: de la boca del tubo a la primera chapa de arriba, casi nada
+    for n, (V, *_) in sub.items():
+        if n.endswith(", tubo"):
+            (x, y, _), z = (V.min(0) + V.max(0)) / 2, V[:, 2].max()
+            hueco = min(h[3] for b in arbol.values() for k in np.radians(np.arange(0, 360, 30)) if (h := b.ray_cast((x + 11.8 * np.cos(k), y + 11.8 * np.sin(k), z - .5), (0, 0, 1)))[0]) - .5
+            if hueco > 1:
+                print(f"  aviso: {n} queda a {hueco:.1f} mm de la chapa donde asienta")
+                fallos += 1
     for n, (V, F, _) in sub.items():
         a = BVHTree.FromPolygons(V.tolist(), F.tolist())
-        toca = [k for k, b in arbol.items() if a.overlap(b)]
+        toca = [k for k, b in arbol.items() if a.overlap(b) and not (n.startswith("Tuerca") and "erno" in k)]   # la tuerca rosca en su perno
         if toca:
             print("  choque:", n, "con", ", ".join(toca[:4]))
+            fallos += 1
+    # dentro del propio subchasis nada invade un casquillo; lo que sí se tocan son sus partes entre sí
+    propio = {n: BVHTree.FromPolygons(V.tolist(), F.tolist()) for n, (V, F, _) in sub.items()}
+    apellido = lambda n: n.split(",")[0] if n.startswith("Casq") and n.count(",") == 1 else n.rsplit(",", 1)[0] if n.startswith("Casq") else n
+    for n in (n for n in sub if n.endswith((", goma", ", camisa")) or n.startswith("Plato")):
+        suyo = apellido(n).split(" ", 1)[1]
+        toca = [k for k, b in propio.items() if not apellido(k).endswith(suyo) and propio[n].overlap(b)]
+        if toca:
+            print("  invade:", ", ".join(toca), "en", n)
+            fallos += 1
+    # los tornillos pasan por agujeros y no se cruzan
+    for n in (n for n in sub if n.startswith(("Tornillo", "Perno de la brida"))):
+        toca = [k for k, b in propio.items() if k != n and not (k.startswith("Tuerca soldada") or k == n.replace("Tornillo", "Tuerca")) and propio[n].overlap(b)]
+        if toca:
+            print("  se cruza:", n, "con", ", ".join(toca))
             fallos += 1
     print(len(sub), "piezas;", fallos, "fallos")
     return fallos
@@ -524,13 +566,41 @@ def imagen(sal, vista, muestras, arcilla=False):
     print(vista, e.revisar(sal / f"{vista}.png"))
 
 
+def montaje():
+    """Las mismas piezas como salen del auto: {nombre: [piezas]}. Lo soldado va junto; casquillos y tornillería, aparte."""
+    grupos = {}
+    for n, (V, _, g) in PIEZAS.items():
+        if n.startswith("Casquillo") or n.startswith("Tope ") and "tope" not in n:
+            suyo = n.split(" ", 1)[1].rsplit(",", 1)[0] if n.startswith("Casq") else n.split(" ", 1)[1]
+            k = f"Casquillo {suyo}, " + ("goma" if g == "goma" else "acero")
+        elif g == "tornillo" and "soldada" not in n or n.startswith("Plato"):
+            k = n
+        elif CONJUNTO[n][0] == "trasero":
+            k = "Travesaño trasero"
+        elif CONJUNTO[n][1]:
+            k = f"Travesaño n.º {CONJUNTO[n][1]}"
+        else:
+            k = next(m for t, m in (("brazo en", "Brazo en Y del larguero derecho"), ("izquierdo", "Larguero izquierdo"), ("derecho", "Larguero derecho")) if t in n.lower())
+        grupos.setdefault(k, []).append(n)
+    assert sum(map(len, grupos.values())) == len(PIEZAS)
+    return grupos
+
+
 def exporta(sal):
     """Diseño para 3D Builds (`project/`), .glb y .blend con todas las piezas."""
     import builds3d
     e, objs = escena()
-    builds3d.llevar(sal / "project", objs, "Subchasis 3000GT SL 1994", "stamp")
     e.exportar_juego(sal / "subchasis_3000gt.glb", list(objs.values()), max_triangulos=200_000, texturas=0)
     e.guardar(sal / "subchasis_3000gt.blend")
+    for k, partes in montaje().items():
+        g = "chapa" if len(partes) > 4 else PIEZAS[partes[0]][2]      # lo soldado, todo pintado
+        une(k, *partes)
+        PIEZAS[k] = *PIEZAS[k][:2], g
+    e, objs = escena()
+    builds3d.llevar(sal / "project", objs, "Subchasis 3000GT SL 1994", "stamp")
+    acero = builds3d.FABRICAR["acero"], e.DENSIDADES["acero"]
+    for p in (sal / "project").glob("*.part.txt"):   # la chapa pintada llega como plástico
+        p.write_text(p.read_text(encoding="utf-8").replace(f'"ABS" (density: {e.DENSIDADES["plastico"]} ', '"%s" (density: %s ' % acero), encoding="utf-8")
 
 
 if __name__ == "__main__":
