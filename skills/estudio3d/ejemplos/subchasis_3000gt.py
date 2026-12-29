@@ -519,7 +519,7 @@ def imagen(sal, vista, muestras, arcilla=False):
             o.rotation_euler = (np.pi, 0, 0)
         desde = (desde[0], -desde[1], -desde[2])
     e.estudio(fondo="#c9ccd0", tema="producto")
-    e.camara(desde=desde, objetos=ver, lente=lente, tam=tam, aire=.8 if vista.endswith("despiece") else .62)
+    e.camara(desde=desde, objetos=ver, lente=lente, tam=tam, aire={"delantero_despiece": .8, "delantero_abajo": .7}.get(vista, .62))
     e.render(sal / f"{vista}.png", muestras=muestras, arcilla=arcilla)
     print(vista, e.revisar(sal / f"{vista}.png"))
 
