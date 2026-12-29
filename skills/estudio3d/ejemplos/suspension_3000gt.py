@@ -2,9 +2,10 @@
 
 Ejes y mm de `chasis_3000gt.py`: x hacia atrás, +y al lado derecho del coche, z desde la línea de referencia.
 Del manual de servicio 1992-1996, vol. 1: despiece (32-8, 33A-7 a 33A-12, 34-7 a 34-18), corte de la mangueta (26-9), discos y
-pistones (35-2), caída y avance (33A-3). De la carrocería: torres, espárragos y pernos de los bastidores. Muelles: 62-180-12K y
-62-220-8K, los del kit BC BR del 3000GT AWD; hilo y espiras salen de su dureza. Lo demás (brazos, bujes, pinzas, barras, alturas)
-es estimado sobre las láminas, que no llevan cotas. La marca y los colores de los coilovers son supuestos.
+pistones (35-2), caída y avance (33A-3). De la carrocería: torres, espárragos y pernos de los bastidores. Coilovers: BC Racing BR
+B-14-BR (Z11A, 91-99, tracción delantera), copiados de las fotos del kit en urotuning.com, sin logotipos: colores, placas, bases y
+muelles, que llevan escrito 62.180.012 y 62.180.008; hilo y espiras salen de su dureza. No encontré más cotas publicadas: el resto
+está medido a ojo en esas fotos. Lo demás (brazos, bujes, pinzas, barras, alturas) es estimado sobre las láminas, que no llevan cotas.
 
     ~/.venv3d/bin/python suspension_3000gt.py SALIDA [muestras] [vista ...]     # vistas: VISTAS; «builds» deja en SALIDA/project el diseño de 3D Builds
 """
@@ -140,8 +141,9 @@ def barrido(puntos, r, pasos=16, suave=True, lados=None):
                np.stack([np.full(pasos, b), (j0 + 1) % pasos, j0], 1), np.stack([np.full(pasos, b + 1), u + j0, u + (j0 + 1) % pasos], 1)]
 
 
-def muelle(dentro, hilo, largo, activas, muertas=.8):
-    """Muelle de compresión de extremos cerrados y rectificados, de z = 0 a `largo`."""
+def muelle(dentro, hilo, largo, activas, muertas=.8, funda=None):
+    """Muelle de compresión de extremos cerrados y rectificados, de z = 0 a `largo`. Con `funda` = (vuelta, vuelta), el tubo de goma
+    que lo cubre entre esas dos."""
     vueltas = activas + 2 * muertas
     t = np.linspace(0, vueltas, int(vueltas * 60))
     sube = (largo - hilo * (2 * muertas + .6)) / activas      # avance de las espiras activas
@@ -149,6 +151,9 @@ def muelle(dentro, hilo, largo, activas, muertas=.8):
     z = np.r_[0, np.cumsum((p[1:] + p[:-1]) / 2 * np.diff(t))]
     z = z / z[-1] * (largo - .6 * hilo) + .3 * hilo
     R = (dentro + hilo) / 2
+    if funda:
+        t, z = t[q := (t > funda[0]) & (t < funda[1])], z[q]
+        return barrido(np.c_[R * np.cos(2 * np.pi * t), R * np.sin(2 * np.pi * t), z], hilo / 2 + 2.6, 20, suave=False)
     V, C = barrido(np.c_[R * np.cos(2 * np.pi * t), R * np.sin(2 * np.pi * t), z], hilo / 2, 20, suave=False)
     V[:, 2] = np.clip(V[:, 2], 0, largo)
     return V, C
@@ -398,7 +403,7 @@ def atornilla(conjunto, m, cabeza, hacia, largo, tuerca_en=None, **k):
 
 # ---------- coilovers ----------
 @lru_cache(None)
-def collarin(R, r, alto, muescas=8, ancho=9, hondo=5):
+def collarin(R, r, alto, muescas=12, ancho=9, hondo=3.5):
     """Tuerca de ajuste: cilindro con muescas para la llave de gancho, cantos matados y prisionero."""
     s = cad.Pos(0, 0, alto / 2) * (cad.Cylinder(R, alto) - cad.Cylinder(r, 2 * alto))
     s = cad.chamfer([a for a in s.edges().filter_by(cad.GeomType.CIRCLE) if abs(a.radius - R) < 1e-3], 1.2)
@@ -409,32 +414,41 @@ def collarin(R, r, alto, muescas=8, ancho=9, hondo=5):
 
 
 def pomo():
-    """Mando de la dureza hidráulica, moleteado, con su hexágono y marcas."""
-    s = cad.Pos(0, 0, 6) * cad.Cylinder(8, 12)
+    """Mando de la dureza hidráulica: botón con moleteado en rombos y su marca."""
+    s = cad.Pos(0, 0, 6.5) * cad.Cylinder(10.5, 13)
     s = cad.chamfer(s.edges().filter_by(cad.GeomType.CIRCLE), .8)
-    for i in range(24):
-        s -= cad.Rot(0, 0, 15 * i) * cad.Pos(8.3, 0, 7) * cad.Rot(0, 0, 45) * cad.Box(1.1, 1.1, 12)
-    s -= cad.Pos(0, 0, 11.6) * cad.Box(9, 1.2, 1.6)
+    for i in range(30):
+        for g in (28, -28):
+            s -= cad.Rot(0, 0, 12 * i) * cad.Pos(10.7, 0, 6.5) * cad.Rot(g, 0, 0) * cad.Rot(0, 0, 45) * cad.Box(.9, .9, 11)
+    s -= cad.Pos(0, 4, 12.8) * cad.Box(1.2, 7, 1)
     return de_cad(s)
 
 
-def coilover(nom, conjunto, alto, u, radial, s_asiento, dureza, libre, hilo, carga, s_cuerpo, s_fin, tapa):
+def coilover(nom, conjunto, alto, u, radial, s_asiento, dureza, libre, hilo, carga, s_cuerpo, s_fin, tapa, s_base, r_base, delante):
     """Lo común a los dos: vástago, rótula central, asientos, muelle, collarines y cuerpo roscado. s crece hacia abajo por el eje `u`."""
     en = lambda s: alto + u * s
     p = lambda n, m, mat, s: pon(f"{nom}: {n}", m, mat, conjunto, en(s), -u, radial)   # local: z hacia arriba, origen en s
     activas, largo = muelle_de(dureza, libre, hilo, 62, carga)
     s_bajo = s_asiento + largo
     # cabeza: rótula esférica, separadores, tuerca y mando
-    p("rótula superior", girada([(7, -8.5), (9, -8.5), (11.8, -5), (12.9, 0), (11.8, 5), (9, 8.5), (7, 8.5)]), "cromo", tapa)
+    if delante:
+        p("rótula superior", girada([(7, -8.5), (9, -8.5), (11.8, -5), (12.9, 0), (11.8, 5), (9, 8.5), (7, 8.5)]), "cromo", tapa)
+    else:       # detrás, buje de goma con su casquillo y arandela
+        p("buje superior", girada([(11.1, -14), (16, -14), (18.8, -11), (18.8, 10), (16.5, 12.8), (11.1, 12.8)]), "goma", tapa)
+        p("casquillo superior", aro(7, 11, -8, 8), "zinc", tapa)
+        p("arandela superior", aro(11.1, 19.5, 13, 14.8, .5), "bicromatado", tapa)
     p("separadores", unir(aro(7, 11, 8, 15), aro(7, 11, -(s_asiento - 19 - tapa), -8)), "aluminio", tapa)
     p("vástago", unir(rosca(14, 1.5, -2, 31 - tapa + 10, dentro=4.5), girada([(4.5, -s_cuerpo - 30), (10.8, -s_cuerpo - 30), (11, -s_cuerpo - 29), (11, -s_asiento - 6), (10.2, -s_asiento - 5), (6.9, -s_asiento - 5), (6.9, -1), (4.5, -1)])), "cromo", 0)
     p("tuerca del vástago", mover(tuerca("M14", False, True), (0, 0, 15)), "zinc", tapa)
-    p("mando de dureza", mover(pomo(), (0, 0, 42)), "anodizado", tapa)
-    p("mando de dureza", eje(3.8, 30, 44, .4), "anodizado", tapa)
+    p("mando de dureza", mover(pomo(), (0, 0, 42)), "negro_anodizado", tapa)
+    p("casquillo del mando", unir(mover(hexagonal("M8", 8), (0, 0, 33.8)), eje(5, 30, 34, .4)), "champan", tapa)
     # asiento de arriba, con su rodamiento axial y la guía por dentro del muelle
-    p("asiento superior", girada([(7.2, 10), (13, 10), (15, 8), (22, 5), (43, 2), (44.5, .8), (44.5, -3.5), (43.8, -4.2), (31, -4.2), (30.6, -4.6), (30.6, -13), (29.4, -14.5), (25, -14.5), (25, -5), (7.2, -5)], 96), "anodizado", s_asiento - 4.2)
+    p("asiento superior", girada([(7.2, 10), (13, 10), (15, 8), (22, 5), (43, 2), (44.5, .8), (44.5, -3.5), (43.8, -4.2), (31, -4.2), (30.6, -4.6), (30.6, -13), (29.4, -14.5), (25, -14.5), (25, -5), (7.2, -5)], 96), "champan", s_asiento - 4.2)
     p("rodamiento axial", unir(aro(12, 24, 9.4, 10.8, .3), aro(12, 24, 12.6, 14, .3), *[mover(girada([(0, -1), (.7, -.7), (1, 0), (.7, .7), (0, 1)], 10), (18 * math.cos(q), 18 * math.sin(q), 11.7)) for q in np.linspace(0, 2 * np.pi, 25)[:-1]]), "acero", s_asiento - 4.2)
     p("muelle", muelle(62, hilo, largo, activas), "muelle", s_bajo)
+    if delante:       # las dos fundas de goma que lleva cerca de cada extremo
+        v = activas + 1.6
+        p("fundas del muelle", unir(*[muelle(62, hilo, largo, activas, funda=q) for q in ((1.15, 1.95), (v - 1.95, v - 1.15))]), "goma", s_bajo)
     # tope elástico y fuelle, por dentro del muelle
     p("tope de goma", girada([(11.2, 0), (15, 0), (16.5, 3), (16.5, 9), (14, 12), (17.5, 15), (17.5, 22), (14.5, 25), (18.5, 28), (18.5, 37), (17, 40), (11.2, 40)]), "uretano", s_asiento + 52)
     n = 9
@@ -442,13 +456,13 @@ def coilover(nom, conjunto, alto, u, radial, s_asiento, dureza, libre, hilo, car
     ext = [(24.2 + (3.6 if i % 2 else 0), z0 + (z1 - z0) * i / (2 * n)) for i in range(2 * n + 1)]
     p("fuelle", girada(ext + [(r - 1.4, z) for r, z in ext[::-1]]), "goma", 0)
     # cuerpo roscado M50x2 con su tapón
-    p("cuerpo roscado", rosca(50, 2, -s_fin, -s_cuerpo, 96, dentro=22), "aluminio", 0)
+    p("cuerpo roscado", rosca(50, 2, -s_fin, -s_cuerpo, 96, dentro=22), "negro_anodizado", 0)
     p("tapón del cuerpo", unir(girada([(11.2, 4), (15, 4), (17, 2), (22.6, 1.5), (23.4, .5), (23.4, -5), (11.2, -5)]), girada([(11.1, 5.4), (13, 5.2), (14, 3.5), (11.1, 3.5)])), "negro", s_cuerpo)
     # asiento de abajo (plato y tuerca) y contratuerca
-    p("asiento inferior", girada([(25.1, 7.5), (30.4, 7.5), (30.6, 7), (30.6, .4), (31, 0), (43.8, 0), (44.5, -.8), (44.5, -5), (43.5, -6), (25.1, -6)], 96), "negro_anodizado", s_bajo)
-    p("collarín de ajuste", collarin(37.5, 25.1, 13), "anodizado", s_bajo + 6.2 + 13)
-    p("contratuerca", collarin(37.5, 25.1, 10), "anodizado", s_bajo + 6.2 + 13 + 1.2 + 10)
-    p("contratuerca de la base", collarin(37.5, 25.1, 10), "anodizado", s_fin - 26)
+    p("asiento inferior", girada([(25.1, 7.5), (30.4, 7.5), (30.6, 7), (30.6, .4), (31, 0), (43.8, 0), (44.5, -.8), (44.5, -5), (43.5, -6), (25.1, -6)], 96), "champan", s_bajo)
+    p("collarín de ajuste", collarin(42, 25.1, 13), "champan", s_bajo + 6.2 + 13)
+    p("contratuerca", collarin(40, 25.1, 10), "champan", s_bajo + 6.2 + 13 + 1.2 + 10)
+    p("contratuerca de la base", collarin(r_base, 25.1, 10), "champan", s_base)
     return largo, activas
 
 
@@ -457,31 +471,32 @@ def placa_delantera():
     c, T = "coilover delantero", TORRE
     a3 = math.atan2(552.5 - 583.5, -385 + 300)      # punto 3 del chasis: uno de los tres espárragos
     esp = [T[:2] + 90.5 * A([math.cos(a3 + k), math.sin(a3 + k)]) for k in np.radians([0, 120, 240])]
-    def base(p):
+    lados = [(A(esp[i]), A(esp[(i + 1) % 3])) for i in range(3)]
+    def base(p):        # triángulo de puntas redondas, con el hueco alargado de la caída y dos ranuras por lado
         q = [p[0], p[1], 0 * p[2]]
-        d2 = U(np.hypot(p[0] - T[0], p[1] - T[1]) - 74, *[np.hypot(p[0] - a, p[1] - b) - 14 for a, b in esp], k=34)
-        d = np.maximum(d2, np.abs(p[2] - 668.4) - 5) 
-        hueco = cap(q, (T[0], T[1] - 16, 0), (T[0], T[1] + 16, 0), 25)
-        rebaje = np.maximum(hueco - 3.5, 671.4 - p[2])
-        return menos(d, hueco, rebaje, *[np.hypot(p[0] - T[0] - 62 * math.cos(k), p[1] - T[1] - 62 * math.sin(k)) - 5 for k in np.radians([0, 180])])
-    pon("Coilover delantero: placa base", fundido(base, (T[0] - 112, T[1] - 112, 660), (T[0] + 112, T[1] + 112, 677), 1.), "negro_anodizado", c)
-    def carro(p):
+        borde = U(*[cap(q, (*a, 0), (*b, 0), 0) for a, b in lados])
+        dentro = np.maximum.reduce(np.broadcast_arrays(*[((p[0] - a[0]) * (b - a)[1] - (p[1] - a[1]) * (b - a)[0]) for a, b in lados])) < 0
+        d = np.maximum(np.where(dentro, -borde, borde) - 15, np.abs(p[2] - 668.4) - 5)
+        m = (lados[1][0] + lados[1][1]) / 2 - T[:2]
+        muesca = T[:2] + m * (1 + 23 / np.linalg.norm(m))
+        x, y = p[0] - T[0], p[1] - T[1]
+        ran = [cap((x, y, 0 * p[2]), (i * 36, j * 15 - 8, 0), (i * 36, j * 15 + 8, 0), 4.4) for i in (1, -1) for j in (1, -1)]
+        return menos(d, cap(q, (T[0], T[1] - 13, 0), (T[0], T[1] + 13, 0), 25), np.hypot(p[0] - muesca[0], p[1] - muesca[1]) - 12, *ran)
+    pon("Coilover delantero: placa base", fundido(base, (T[0] - 112, T[1] - 112, 660), (T[0] + 112, T[1] + 112, 677), 1.), "champan", c)
+    def carro(p):       # va por debajo de la placa; su cubo asoma por el hueco
         x, y, z = p[0] - T[0], p[1] - T[1], p[2]
-        q2 = [np.abs(x) - 40, np.abs(y) - 30]
-        d2 = np.hypot(np.maximum(q2[0], 0), np.maximum(q2[1], 0)) + np.minimum(np.maximum(*q2), 0) - 12
-        d = np.maximum(d2, np.abs(z - 678) - 4)
-        d = U(d, cil(p, (T[0], T[1], 664.5), (T[0], T[1], 689), 21.5, 1), k=4)
-        ran = [cap((x, y, 0 * z), (i * 36, j * 23 - 9, 0), (i * 36, j * 23 + 9, 0), 4.3) for i in (1, -1) for j in (1, -1)]
-        marcas = [np.maximum(np.maximum(np.abs(y - 3 * i) - .45, np.abs(x - 44 - (1.5 if i % 5 == 0 else 0)) - (4 if i % 5 == 0 else 2.2)), 681.2 - z) for i in range(-6, 7)]
-        return menos(d, cil(p, (T[0], T[1], 650), (T[0], T[1], 700), 13, .1), *ran, *marcas)
-    pon("Coilover delantero: carro de caída", fundido(carro, (T[0] - 56, T[1] - 46, 661), (T[0] + 56, T[1] + 46, 692), .8), "anodizado", c)
+        q2 = [np.abs(x) - 34, np.abs(y) - 20]
+        d2 = np.hypot(np.maximum(q2[0], 0), np.maximum(q2[1], 0)) + np.minimum(np.maximum(*q2), 0) - 11
+        d = U(np.maximum(d2, np.abs(z - 659.2) - 4), cil(p, (T[0], T[1], 653), (T[0], T[1], 679), 21.5, 1), k=2)
+        return menos(d, cil(p, (T[0], T[1], 640), (T[0], T[1], 700), 13, .1))
+    pon("Coilover delantero: carro de caída", fundido(carro, (T[0] - 50, T[1] - 36, 650), (T[0] + 50, T[1] + 36, 682), .8), "negro_anodizado", c)
     for i in (1, -1):
         for j in (1, -1):
-            pon("Tornillería de " + c, unir(perno("M8", 17, brida=False, allen=True), aro(4.2, 8, -1.6, 0, .3)), "acero", c, (T[0] + i * 36, T[1] + j * 23, 683.7))
+            pon("Tornillería de " + c, unir(perno("M8", 19, brida=False, allen=True), aro(4.2, 8, -1.6, 0, .3)), "acero", c, (T[0] + i * 36, T[1] + j * 15, 675.1))
     for a, b in esp:   # la chapa de la torre queda entre la base y la tuerca
-        pon("Tornillería de " + c, unir(rosca(10, 1.25, 0, 32), aro(4, 7.5, -8, .5)), "zinc", c, (a, b, 670))
-        pon("Tornillería de " + c, tuerca("M10"), "zinc", c, (a, b, 677.6))
-    pon("Coilover delantero: anillo de retención", girada([(12.2, 0), (15.5, 0), (15.5, 1.4), (12.2, 1.4)]), "acero", c, (T[0], T[1], 689))
+        pon("Coilover delantero: espárragos", unir(rosca(10, 1.25, -9, 32), girada([(0, -12), (8, -12), (10.5, -10.6), (10.5, -6.7), (0, -6.7)])), "bicromatado", c, (a, b, 670))
+        pon("Coilover delantero: espárragos", tuerca("M10"), "bicromatado", c, (a, b, 677.6))
+    pon("Coilover delantero: anillo de retención", girada([(12.2, 0), (15.5, 0), (15.5, 1.4), (12.2, 1.4)]), "acero", c, (T[0], T[1], 679))
 
 
 def eje_delantero():
@@ -495,22 +510,22 @@ def coilover_delantero():
     x = A([0, 1., 0]) - u * u[1]
     x /= np.linalg.norm(x)              # local x: hacia la rueda
     placa_delantera()
-    coilover("Coilover delantero", c, TORRE, u, x, 44, 12, 180, 12, 4020, 150, 330, 0)
-    # base roscada: tubo cerrado por abajo y dos orejas que abrazan la mangueta
+    coilover("Coilover delantero", c, TORRE, u, x, 44, 12, 180, 12, 4020, 150, 380, 8, 304, 34, True)
+    # base roscada: tubo abierto por abajo, con hombro arriba, y dos orejas que abrazan la mangueta
     s = [(q - TORRE) @ u for q in PERNO]
     lado = np.cross(u, x)
     pl = [A([(q - TORRE) @ x, 0, -a]) for q, a in zip(PERNO, s)]
     s0, s1 = 304.5, s[1] + 26
     def base(p):
-        tubo = cil(p, (0, 0, -s1), (0, 0, -s0), 31.5, 2)
+        tubo = U(cil(p, (0, 0, -s1), (0, 0, -s0 - 40), 34, 1.2), cil(p, (0, 0, -s0 - 70), (0, 0, -s0 - 9), 34, 6), cil(p, (0, 0, -s0 - 30), (0, 0, -s0), 30, 1.5), k=8)
         d2 = U(cap((p[0], 0 * p[1], p[2]), pl[0], pl[1], 19), cap((p[0], 0 * p[1], p[2]), (6, 0, pl[0][2] + 6), (6, 0, pl[1][2] - 4), 24), k=40)
         orejas = np.maximum(d2, np.abs(np.abs(p[1]) - 18.6) - 3)
         nervio = np.maximum(np.maximum(np.abs(p[2] - (pl[0][2] + pl[1][2]) / 2) - 3, np.abs(p[1]) - 18), np.abs(p[0] - 20) - 15)
         d = U(tubo, orejas, k=9)
         d = U(d, nervio, k=4)
-        lengueta = caja(p, (-52, -14, -s0 - 40), (-26, 14, -s0 - 36), 1.5)       # para el latiguillo y el cable del ABS
+        lengueta = menos(caja(p, (-56, -14, -s0 - 58), (-31, 14, -s0 - 36), 2), caja(p, (-53, -11, -s0 - 70), (-20, 11, -s0 - 39), 1))    # caja del latiguillo y el cable del ABS
         d = U(d, lengueta, k=3)
-        return menos(d, cil(p, (0, 0, -s1 + 8), (0, 0, 0), 25.1, .1), *[cil(p, q - (0, 60, 0), q + (0, 60, 0), 7.2, .1) for q in pl], cil(p, (-44, 0, -s0 - 60), (-44, 0, -s0), 4.3, .1))
+        return menos(d, cil(p, (0, 0, -s1 - 20), (0, 0, 0), 25.1, .1), cil(p, (0, 0, -s1 - 20), (0, 0, -384), 30, .1), *[cil(p, q - (0, 60, 0), q + (0, 60, 0), 7.2, .1) for q in pl], cil(p, (-44, 0, -s0 - 60), (-44, 0, -s0), 4.3, .1))
     pon("Coilover delantero: base con orejas", fundido(base, (-56, -36, -s1 - 4), (pl[0][0] + 24, 36, -s0 + 4), 1.1), "negro", c, TORRE, -u, x)
     for i, q in enumerate(PERNO):       # el de arriba es el excéntrico que regula la caída (33A-6)
         atornilla(c, "M14", q - lado * 21.8 * np.sign(lado[0]) , lado * np.sign(lado[0]), 66, 43.6)
@@ -530,16 +545,18 @@ def coilover_trasero():
     def placa(p):
         d2 = U(np.hypot(p[0] - T[0], p[1] - T[1]) - 56, *[np.hypot(p[0] - a, p[1] - b) - 14.5 for a, b in esp], k=44)
         d = U(np.maximum(d2, np.abs(p[2] - 632.5) - 5), cil(p, (T[0], T[1], 626), (T[0], T[1], 652), 24, 1.5), k=5)
-        return menos(d, cil(p, (T[0], T[1], 600), (T[0], T[1], 660), 13, .1), *[np.hypot(p[0] - T[0] - 42 * math.cos(k), p[1] - T[1] - 42 * math.sin(k)) - 5.5 for k in np.radians([-45, 135])])
-    pon("Coilover trasero: placa superior", fundido(placa, (T[0] - 84, T[1] - 84, 622), (T[0] + 84, T[1] + 84, 655), 1.), "negro_anodizado", c)
+        return menos(d, cil(p, (T[0], T[1], 600), (T[0], T[1], 660), 19, .1))
+    pon("Coilover trasero: placa superior", fundido(placa, (T[0] - 84, T[1] - 84, 622), (T[0] + 84, T[1] + 84, 655), 1.), "champan", c)
     for a, b in esp:
-        pon("Tornillería de " + c, unir(rosca(10, 1.25, 0, 36), aro(4, 7.5, -8, .5)), "zinc", c, (a, b, 635))
-        pon("Tornillería de " + c, tuerca("M10"), "zinc", c, (a, b, 655))
-    coilover("Coilover trasero", c, T, u, x, 46, 8, 220, 11, 2770, 190, L - 62, 0)
+        pon("Coilover trasero: espárragos", unir(rosca(10, 1.25, -9, 36), girada([(0, -12.6), (8, -12.6), (10.5, -11.2), (10.5, -7.6), (0, -7.6)])), "bicromatado", c, (a, b, 635))
+        pon("Coilover trasero: espárragos", tuerca("M10"), "bicromatado", c, (a, b, 655))
+    coilover("Coilover trasero", c, T, u, x, 46, 8, 180, 11, 2770, 150, L - 62, 0, L - 190.6, 36, False)
     def base(p):
-        d = U(cil(p, (0, 0, -L + 26), (0, 0, -L + 88), 30, 2), cil(p, (-17, 0, -L), (17, 0, -L), 24, 2), k=16)
-        return menos(d, cil(p, (0, 0, -L + 36), (0, 0, 0), 25.1, .1), cil(p, (-40, 0, -L), (40, 0, -L), 18.2, .1))
-    pon("Coilover trasero: base con ojo", fundido(base, (-34, -34, -L - 28), (34, 34, -L + 92), 1.1), "negro", c, T, -u, x)
+        bola = np.maximum(largo3(p[0], p[1], p[2] + L) - 29, np.abs(p[0]) - 17)
+        d = U(cil(p, (0, 0, -L + 50), (0, 0, -L + 190), 34.5, 2.5), cil(p, (0, 0, -L), (0, 0, -L + 56), 17, 1), bola, k=3)
+        purga = [cap(p, (0, 0, -L + 166), (40 * math.cos(k), 40 * math.sin(k), -L + 166), 4) for k in np.radians([30, 150, 270])]
+        return menos(d, *purga, cil(p, (0, 0, -L + 60), (0, 0, 0), 25.1, .1), cil(p, (-40, 0, -L), (40, 0, -L), 18.2, .1))
+    pon("Coilover trasero: base con ojo", fundido(base, (-38, -38, -L - 32), (38, 38, -L + 194), 1.1), "negro", c, T, -u, x)
     buje("", c, OJO, x, 18, 7.2, 36)
     atornilla(c, "M14", OJO - x * 29.6, x, 76, 59.2)
 
@@ -1074,7 +1091,8 @@ LIBRES = {
     "Barra estabilizadora trasera": ("Travesaño trasero", "Brazo tirado", "Bieleta auxiliar", "Coilover trasero: base con ojo"),
     "Brazo inferior trasero": ("Travesaño trasero", "Brazo tirado", "Bieleta auxiliar"), "Bieleta auxiliar": ("Travesaño trasero", "Brazo tirado"),
     "Coilover delantero: muelle": ("Coilover delantero: fuelle", "Coilover delantero: cuerpo roscado"), "Coilover trasero: muelle": ("Coilover trasero: fuelle", "Coilover trasero: cuerpo roscado"),
-    "Latiguillos": ("Disco delantero", "Disco trasero", "Coilover delantero: base con orejas", "Coilover trasero: muelle"), "Cables del ABS": ("Disco delantero", "Coilover delantero: base con orejas", "Coilover trasero: base con ojo"),
+    "Latiguillos": ("Disco delantero", "Disco trasero", "Coilover delantero: base con orejas", "Coilover trasero: muelle", "Coilover trasero: base con ojo"),
+    "Coilover delantero: placa base": ("Coilover delantero: asiento superior", "Coilover delantero: tuerca del vástago"), "Coilover delantero: carro de caída": ("Coilover delantero: asiento superior", "Coilover delantero: placa base"), "Cables del ABS": ("Disco delantero", "Coilover delantero: base con orejas", "Coilover trasero: base con ojo"),
 }
 
 
@@ -1093,7 +1111,7 @@ def comprobar():
     mide("batalla", HUBT[0] - HUB[0], 2470, .5)
     pr, ar = ROTULA, TORRE
     mide("avance en grados", math.degrees(math.atan2(ar[0] - pr[0], ar[2] - pr[2])), 3 + 55 / 60, .5)
-    for nom, args in (("delantero", (12, 180, 12, 62, 4020)), ("trasero", (8, 220, 11, 62, 2770))):
+    for nom, args in (("delantero", (12, 180, 12, 62, 4020)), ("trasero", (8, 180, 11, 62, 2770))):
         n, l = muelle_de(*args)
         cerrado = (n + 1.6) * args[2]
         print(f"  muelle {nom}: {n:.2f} espiras activas, {l:.0f} mm con el coche en el suelo, {cerrado:.0f} mm cerrado")
@@ -1117,7 +1135,7 @@ def comprobar():
 def materiales():
     m = e.material
     return {"negro": m("pintura", "#24262a", Roughness=.42, variacion=.4), "hierro": m("metal", "#77746f", relieve=.18, grano=900, Roughness=.55), "acero": m("acero"), "zinc": m("metal", "#c9c4b4", Roughness=.34, variacion=.3),
-            "aluminio": m("aluminio", "#d8dadd"), "cromo": m("cromo"), "anodizado": m("metal", "#b3121d", Roughness=.27), "negro_anodizado": m("metal", "#2f3237", Roughness=.36), "muelle": m("pintura_auto", "#b80f16", Metallic=0, Roughness=.3),
+            "aluminio": m("aluminio", "#d8dadd"), "cromo": m("cromo"), "champan": m("aluminio", "#dccfbb", Roughness=.33), "bicromatado": m("metal", "#cfc391", Roughness=.33), "negro_anodizado": m("metal", "#2f3237", Roughness=.36), "muelle": m("pintura_auto", "#0c0c0e", Metallic=0, Roughness=.22),
             "goma": m("goma"), "uretano": m("mate", "#d8b446"), "disco": m("metal_cepillado", "#b9babd", Roughness=.34), "pinza": m("metal", "#a59a7c", relieve=.1, grano=700, Roughness=.5), "ferodo": m("mate", "#4a4440", relieve=.4, grano=1200),
             "plastico": m("plastico", "#202124")}
 
@@ -1177,7 +1195,7 @@ def vista(sal, muestras, nombre):
 def despiece(objs):
     """Separa las piezas del coilover delantero derecho a lo largo de su eje."""
     u = eje_delantero()
-    orden = ("mando de dureza", "tuerca del vástago", "anillo de retención", "carro de caída", "rótula superior", "placa base", "separadores", "rodamiento axial", "asiento superior", "tope de goma", "fuelle", "muelle", "asiento inferior",
+    orden = ("mando de dureza", "casquillo del mando", "tuerca del vástago", "espárragos", "placa base", "anillo de retención", "rótula superior", "carro de caída", "separadores", "rodamiento axial", "asiento superior", "tope de goma", "fuelle", "muelle", "asiento inferior",
              "collarín de ajuste", "contratuerca", "vástago", "tapón del cuerpo", "cuerpo roscado", "contratuerca de la base", "base con orejas")
     s, sitio, tumba = 0., {}, Vector(u).rotation_difference((1, 0, 0)).to_matrix().to_4x4()
     for n in orden:
@@ -1187,6 +1205,7 @@ def despiece(objs):
         t = (v.reshape(-1, 3) * 1000 - TORRE) @ u
         sitio[o] = Matrix.Translation(u * (s - t.min()) / 1000)
         s += t.max() - t.min() + 16
+    sitio[objs["Coilover delantero: fundas del muelle der."]] = sitio[objs["Coilover delantero: muelle der."]]
     for o in objs.values():       # tumbado, para que quepa a lo ancho
         o.matrix_world = tumba @ sitio.get(o, Matrix())
 
