@@ -9,6 +9,7 @@ Fuera, por no llevarlo este coche: lo marcado Turbo, A/T, California, Convertibl
 Mismos ejes y mm que `chasis_3000gt`: x hacia atrás, +y a la derecha del coche, z arriba.
 
     ~/.venv3d/bin/python cables_3000gt.py SALIDA [muestras] [vista ...]     # sin vistas, todas; con 0 muestras, solo comprueba
+    ~/.venv3d/bin/python cables_3000gt.py SALIDA 3d                         # diseño de 3D Builds en SALIDA/project
 """
 import math
 import pickle
@@ -650,12 +651,53 @@ HILOS = ["#c22a22", "#e9e6dc", "#2d5fb5", "#2f8f45", "#e0b81f", "#1c1c1e", "#d87
 
 class Montones(dict):
     """Junta mallas por (objeto, material)."""
-    def pon(self, clave, malla):
-        v, c = malla
+    def pon(self, clave, forma, *medidas):
+        v, c = forma(*medidas)
         V, C = self.setdefault(clave, ([], []))
         n = sum(len(x) for x in V)
         V.append(v)
         C.extend([[i + n for i in f] for f in c])
+
+    def alveolos(self, *_):
+        """En las imágenes no se ven: solo los lleva la versión exacta."""
+
+
+class Exactos:
+    """Lo mismo que `Montones`, en sólidos exactos: {rama: [(material, sólido)]}."""
+    def __init__(self):
+        self.s = {}
+
+    def pon(self, clave, forma, *a):
+        import build123d as cad
+        if forma is bloque:
+            o, (t, u, w), medidas, *b = a
+            b = min(b[0] if b else 1, min(medidas) * .3)
+            x = cad.Box(*map(float, medidas))
+            x = cad.Plane(tuple(map(float, o)), tuple(map(float, t)), tuple(map(float, w))) * cad.chamfer(x.edges().filter_by(cad.Axis.X), b)
+        else:
+            p, r, *n = a
+            p = [tuple(map(float, q)) for q in p]
+            if len(p) == 2:
+                eje = cad.Line(*p)
+            else:       # arcos tangentes y no una curva libre: el archivo pesa una décima parte
+                tramos, t = [], np.subtract(p[1], p[0])
+                for i, j in zip(p[:-2:2], p[2::2]):
+                    d = np.subtract(j, i)
+                    recto = np.linalg.norm(np.cross(t, d)) < 1e-4 * np.linalg.norm(t) * np.linalg.norm(d)
+                    tramos.append((cad.Line(i, j) if recto else cad.TangentArc(i, j, tangent=tuple(t))).edge())
+                    t = np.array(tuple(tramos[-1] % 1))
+                eje = cad.Wire(tramos)
+            x = cad.sweep(cad.Plane(p[0], z_dir=eje % 0) * (cad.RegularPolygon(float(r), 6) if n == [6] and len(p) == 2 else cad.Circle(float(r))), path=eje)
+        self.s.setdefault(self.k, []).append((clave[1], x))
+
+    def alveolos(self, centros, ejes, lado):
+        """Funde las dos cajas del enchufe y le abre un alveolo por hilo en la boca."""
+        import build123d as cad
+        a, b, *resto = self.s[self.k]
+        x = a[1] + b[1]
+        for o in centros:
+            x -= cad.Plane(tuple(map(float, o)), tuple(map(float, ejes[0])), tuple(map(float, ejes[2]))) * cad.Box(14, lado, lado)
+        self.s[self.k] = [("enchufe", x), *resto]
 
 
 def terminal(M, arnes, p, r, c, pat, clase, k):
@@ -666,23 +708,24 @@ def terminal(M, arnes, p, r, c, pat, clase, k):
     u /= np.linalg.norm(u)
     w = np.cross(t, u)
     if clase == "sensor":
-        M.pon((arnes, "enchufe"), tubo(np.array([p[-1] - t * 8, p[-1] + t * 22]), 7, 20))
-        M.pon((arnes, "metal"), tubo(np.array([p[-1] + t * 21, p[-1] + t * 27]), 5, 20))
+        M.pon((arnes, "enchufe"), tubo, np.array([p[-1] - t * 8, p[-1] + t * 22]), 7, 20)
+        M.pon((arnes, "metal"), tubo, np.array([p[-1] + t * 21, p[-1] + t * 27]), 5, 20)
         return 0
     if clase == "masa":      # ojal: casquillo, pala y tornillo
         R = max(r * 1.7, 6)
-        M.pon((arnes, "metal"), tubo(np.array([p[-1] - t * R * 2.6, p[-1] - t * R * .8]), r * 1.12, 16))
-        M.pon((arnes, "metal"), tubo(np.array([p[-1] - w * 1.2, p[-1] + w * 1.2]), R, 28))
-        M.pon((arnes, "metal"), tubo(np.array([p[-1] + w * 1.1, p[-1] + w * (R * .55 + 1)]), R * .62, 6))
+        M.pon((arnes, "metal"), tubo, np.array([p[-1] - t * R * 2.6, p[-1] - t * R * .8]), r * 1.12, 16)
+        M.pon((arnes, "metal"), tubo, np.array([p[-1] - w * 1.2, p[-1] + w * 1.2]), R, 28)
+        M.pon((arnes, "metal"), tubo, np.array([p[-1] + w * 1.1, p[-1] + w * (R * .55 + 1)]), R * .62, 6)
         return 0
     filas = 1 if pat <= 3 else 2
     col = math.ceil(pat / filas)
     paso = 3.4 if pat > 8 else 4.4
     A, H, L = col * paso + 5, filas * paso * 1.25 + 5, 24
     o = p[-1]
-    M.pon((arnes, "enchufe"), bloque(o + t * L * .32, (t, u, w), (L * .64, A, H), 1.2))
-    M.pon((arnes, "enchufe"), bloque(o + t * L * .78, (t, u, w), (L * .5, A + 3, H + 3), 1.4))
-    M.pon((arnes, "traba"), bloque(o + t * L * .5 + w * (H / 2 + 1.4), (t, u, w), (L * .62, min(A * .45, 9), 2.4), .6))
+    M.pon((arnes, "enchufe"), bloque, o + t * L * .32, (t, u, w), (L * .64, A, H), 1.2)
+    M.pon((arnes, "enchufe"), bloque, o + t * L * .78, (t, u, w), (L * .5, A + 3, H + 3), 1.4)
+    M.pon((arnes, "traba"), bloque, o + t * L * .5 + w * (H / 2 + 1.4), (t, u, w), (L * .62, min(A * .45, 9), 2.4), .6)
+    M.alveolos([o + t * L * 1.03 + u * (i % col - (col - 1) / 2) * paso + w * (i // col - (filas - 1) / 2) * paso * 1.25 for i in range(pat)], (t, u, w), paso * .62)
     # hilos: del final de la funda a cada patilla
     n = max(3, round(45 / np.linalg.norm(p[-1] - p[-2])))
     n = min(n, len(p) // 2)
@@ -697,7 +740,7 @@ def terminal(M, arnes, p, r, c, pat, clase, k):
         ini = a + (u * math.cos(g) + w * math.sin(g)) * r * .55 * math.sqrt((i + .5) / pat)
         s = np.linspace(0, 1, 9)[:, None]
         q = (1 - s) ** 3 * ini + 3 * s * (1 - s) ** 2 * (ini + ta * d * .4) + 3 * s ** 2 * (1 - s) * (fin - t * d * .4) + s ** 3 * fin
-        M.pon((arnes, HILOS[(i * 3 + k) % len(HILOS)]), tubo(q, 1.15, 6))
+        M.pon((arnes, HILOS[(i * 3 + k) % len(HILOS)]), tubo, q, 1.15, 6)
     return n
 
 
@@ -711,32 +754,36 @@ def traza(solidos):
     return s, cruces
 
 
-def mallas(trazos, cruces):
+def mallas(trazos, cruces, puntas=None, paso=1.25):
+    """{(arnés, material): malla}. `puntas`: un `Exactos` que se queda con enchufes, hilos y terminales; `paso`: el del corrugado, 1.25 o 2.5
+    (este con el anillo más suave: 3D Builds pinta de negro cada canto vivo)."""
     M = Montones()
     for a, r, p, c, pat, clase, k in trazos:
-        corta = terminal(M, a, p, r, c, pat, clase, k) if c and pat else 0
+        if puntas:
+            puntas.k = k
+        corta = terminal(puntas or M, a, p, r, c, pat, clase, k) if c and pat else 0
         q = p[:len(p) - corta] if corta else p
         if len(q) < 3:
             continue
         if r >= 5 and a not in ("Batería", "Bujías"):      # funda corrugada: un anillo cada 5 mm
-            q = reparte(suave(q, 5), 1.25)
-            i = np.arange(len(q)) % 4
-            M.pon((a, "funda"), tubo(q, r * np.where((i == 0) | (i == 3), .93, 1.04), 14))
+            q = reparte(suave(q, 5), paso)
+            i = np.arange(len(q)) * round(paso / 1.25) % 4
+            M.pon((a, "funda"), tubo, q, r * np.where((i == 0) | (i == 3), .93, 1.04) if paso < 2 else r - np.where(i == 0, min(.11 * r, .55), 0), 14)
         else:
-            M.pon((a, "funda"), tubo(suave(q, 4), r, 12))
+            M.pon((a, "funda"), tubo, suave(q, 4), r, 12)
         if r >= 5:                                          # abrazaderas de plástico y cinta en las puntas
             q = reparte(q, 9)
             t = marcos(q)[0]
             for i in range(14, len(q) - 8, 26):
-                M.pon((a, "traba"), tubo(np.array([q[i] - t[i] * 3.2, q[i] + t[i] * 3.2]), r * 1.18, 20))
+                M.pon((a, "traba"), tubo, np.array([q[i] - t[i] * 3.2, q[i] + t[i] * 3.2]), r * 1.18, 20)
             for i in (1, len(q) - 2):
-                M.pon((a, "cinta"), tubo(np.array([q[i] - t[i] * 9, q[i] + t[i] * 9]), r * 1.1, 18))
+                M.pon((a, "cinta"), tubo, np.array([q[i] - t[i] * 9, q[i] + t[i] * 9]), r * 1.1, 18)
     puestos = []
     for k, c, t, _ in cruces:                               # una goma por agujero, no una por chapa
         r = RAMAS[k][1]
         if r >= 3 and RAMAS[k][0] != "Techo" and all(np.linalg.norm(c - x) > 45 for x in puestos):
             puestos.append(c)
-            M.pon((RAMAS[k][0], "goma"), tubo(np.array([c - t * 9, c - t * 4, c - t * 3.9, c + t * 3.9, c + t * 4, c + t * 9]), np.array([1.25, 1.3, 1.9, 1.9, 1.3, 1.25]) * (r + 1), 28))
+            M.pon((RAMAS[k][0], "goma"), tubo, np.array([c - t * 9, c - t * 4, c - t * 3.9, c + t * 3.9, c + t * 4, c + t * 9]), np.array([1.25, 1.3, 1.9, 1.9, 1.3, 1.25]) * (r + 1), 28)
     return {k: (np.vstack(v), c) for k, (v, c) in M.items()}
 
 
@@ -872,16 +919,119 @@ PIEL = ("Capó", "Portón", "Techo", "Aleta", "Puerta exterior", "Puerta, dob", 
 VISTAS = {
     "general": ((-1.0, -1.05, .72), ((-1300, -900, 0), (3050, 900, 1100)), 70, .62, "fantasma", "fantasma", (), ()),
     "atras": ((1.05, .95, .72), ((-1300, -900, 0), (3050, 900, 1100)), 70, .62, "fantasma", "fantasma", (), ()),
-    "arriba": ((0.001, -.02, 1.0), ((-1300, -900, 0), (3050, 900, 1100)), 80, .45, "fantasma", "fantasma", (), ()),
+    "arriba": ((0.001, -.02, 1.0), ((-1300, -900, 0), (3050, 900, 1100)), 80, .6, "fantasma", "fantasma", (), ()),
     "vano": ((-.95, -.22, 1.05), ((-1200, -880, 250), (-60, 880, 700)), 60, .62, "macizo", "macizo", ("Capó", "Bisagra del capó", "Aleta delantera", "Soporte de la aleta"), ("A-", "B-", "1", "2", "3", "4")),
     "tablero": ((1.0, .12, .42), ((60, -780, 110), (520, 780, 820)), 45, .6, "macizo", "oculto", ("Techo", "Travesaño del techo", "Travesaño delantero del techo", "Travesaño tr", "Canal", "Portón", "Capó", "Puerta", "Bisagra", "Pilar", "Larguero del techo", "Costado", "Aleta", "Refuerzo de la", "Refuerzo del c", "Escuadra", "Paso", "Panel de cola", "Piso del asiento", "Piso del maletero", "Torre tras", "Ménsula", "Asiento de la torre tras", "Caja de la", "Extensión", "Abrazadera"), ("C-", "D-", "5", "6")),
     "maletero": ((-.75, -.45, 1.0), ((1650, -760, 380), (3050, 760, 800)), 55, .72, "macizo", "oculto", ("Techo", "Travesaño delantero del", "Travesaño trasero del t", "Canal", "Portón", "Puerta", "Pilar", "Bisagra", "Larguero del techo", "Refuerzo de", "Aleta"), ("F-", "10")),
 }
 
 
+# ---------- 3D Builds ----------
+# grupo: (color, comienzo del nombre de sus piezas); lo que no está en ninguno no se lleva
+CHASIS = {
+    "Piso y túnel": ("#b4b8bc", "Piso delantero", "Refuerzo del túnel", "Piso superior", "Travesaño del asiento", "Travesaño del túnel", "Refuerzo de la palanca", "Larguero bajo", "Soporte del freno", "Placa de tuerca"),
+    "Piso trasero y maletero": ("#b4b8bc", "Piso del", "Refuerzo delantero del asiento", "Refuerzo del cint", "Soporte del asiento", "Travesaño del piso", "Refuerzo del amarre", "Soporte de la rueda", "Soporte delantero del tanque"),
+    "Largueros y travesaños": ("#a9adb2", "Larguero trasero", "Refuerzo del larguero", "Tabique", "Travesaño trasero inf", "Travesaño trasero sup", "Travesaño de cola", "Extensión del trav", "Perno", "Soporte del brazo", "Punta", "Larguero delantero", "Refuerzo delantero del lar", "Refuerzo trasero del lar", "Soporte del perno", "Soporte del abs", "Placa del ext", "Cajón"),
+    "Frente": ("#b9bdc1", "Tirante", "Gancho", "Travesaño delantero inf", "Soporte del rad", "Barra superior", "Soporte del cerrojo", "Caja del faro", "Extensión de la caja", "Labio", "Marco superior"),
+    "Torres y vano delantero": ("#b9bdc1", "Chapa interior", "Torre delantera", "Unión", "Parche", "Soporte de la chapa", "Asiento de la torre del", "Falda"),
+    "Salpicadero y torpedo": ("#b9bdc1", "Panel del salp", "Travesaño del salp", "Torpedo", "Toma de aire", "Refuerzo del soporte del escape", "Soporte del reposapiés"),
+    "Travesaño del tablero": ("#9ea3a9", "Travesaño del tablero", "Abrazadera", "Escuadra del trav"),
+    "Estribos y pilares": ("#b4b8bc", "Estribo", "Refuerzo del est", "Cierre", "Costado de los pies", "Pilar", "Larguero del techo", "Refuerzo de la", "Refuerzo del cintur"),
+    "Pasos de rueda, repisa y cola": ("#b4b8bc", "Paso de rueda", "Torre trasera", "Asiento de la torre tras", "Escuadra de la rep", "Ménsula", "Costado", "Panel de cola", "Soporte de la cerr", "Soporte sup", "Caja del piloto", "Repisa"),
+}
+MOTOR = {
+    "Bloque": ("#8f8b84", "bloque", "soporte_sensor", "brazo_", "tensor_", "soporte_", "tirante", "bomba_a", "tapa_bomba", "caja_bomba", "protector", "sensor", "sonda", "arranque", "caja_arr", "placa_arr", "bornes_arr", "pletina", "transistor"),
+    "Culatas": ("#b4b2ad", "culata"), "Múltiple inferior y termostato": ("#b4b2ad", "multiple_inf", "caja_term", "tapa_term", "cuello"), "Caja de cambios": ("#a5a49f", "campana", "caja_cambios", "tapa_caja", "herrajes"),
+    "Tapas de válvulas": ("#8f8d88", "tapa_valv", "letras", "emblema"), "Pleno de admisión": ("#1f2023", "pleno", "bobina", "motor_", "cable_ace"), "Cuerpo de mariposa y rótulo": ("#c0bfba", "rotulo", "tapa_pleno", "cuerpo_mar", "caja_ral", "mariposa", "disco_mar", "resorte"),
+    "Inyección": ("#b9b7b1", "rieles", "inyectores", "regulador", "tubos_gas"), "Escape": ("#7a6a5c", "escape", "junta_escape", "tubos_esc", "juntas_tubos"), "Bujías": ("#eceae4", "bujias", "loza"),
+    "Cubiertas de la correa y cárter": ("#26272a", "tapa_correa", "carter", "filtro_aceite", "tapon_aceite", "chapa_correa"), "Correas, poleas y gomas": ("#1b1b1c", "correa", "polea", "goma", "junta", "manguera", "marco_v", "ventilador", "radiador"),
+    "Alternador, compresor y dirección": ("#a9a8a3", "alternador", "compresor", "bomba_dir", "tubos_dir", "tubo_agua", "panal"), "Tornillería": ("#8d8a83", "tornillo", "esparrago", "tapon", "valvula_pcv"),
+}
+
+
+def exporta(sal):
+    """Diseño de 3D Builds en SALIDA/project, sin la piel del coche para que se vean los cables. Cada enchufe, terminal y aparato va como sólido
+    exacto con su código (en el nombre de cada pieza suelta: 3D Builds no enseña el del grupo); fundas, chasis y motor, como malla (motor y chasis, aligerados)."""
+    import build123d as cad
+    import builds3d
+    import estudio3d as e
+    chasis, motor, trazos, cruces = comprueba(sal)
+    e.nueva()
+    X, piezas, mats = Exactos(), {}, {}
+
+    def pieza(n, mallas_, tono, tipo="plastico", deja=1.0, minimo=3000):
+        v, t, k = [], [], 0
+        for V, F in mallas_:
+            o = e.malla("x", np.asarray(V).tolist(), F if isinstance(F, list) else np.asarray(F).tolist(), None)
+            if deja < 1 and len(F) > minimo:
+                d = o.modifiers.new("d", "DECIMATE")
+                d.ratio = max(deja, minimo / len(F))
+            r = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+            v += [q.co[:] for q in r.vertices]
+            t += [[i + k for i in q.vertices] for q in r.polygons]
+            k = len(v)
+            bpy.data.objects.remove(o)
+        if (tipo, tono) not in mats:
+            mats[tipo, tono] = e.material(tipo, tono)
+        piezas[n] = e.malla(n, (np.array(v) / 1000).tolist(), t, mats[tipo, tono])
+
+    negro = {}
+    for (a, k), (v, c) in mallas(trazos, cruces, X, 2.5).items():
+        if k == "funda":
+            pieza(f"Funda: {a}", [(v, c)], TONO[a])
+        else:
+            negro.setdefault(a, []).append((v, c))
+    for a, l in negro.items():
+        pieza(f"Cintas, abrazaderas y gomas: {a}", l, "#1c1d20")
+    pieza("Cables de inyector", [motor["cables_inyector"][:2]], TONO["Control del motor"], deja=.5)
+    pieza("Enchufes de inyector", [motor[n][:2] for n in ("conectores_inyector", "enchufes_inyector")], "#3a4046")
+    pieza("Cables de bujía", [motor[n][:2] for n in ("cables_bujia", "capuchones")], TONO["Bujías"], "goma", .5)
+    q = reparte(suave(MANGUERA, 5), 3)
+    pieza("Manguera de aire", [tubo(q, 33 + 2.2 * np.sin(np.arange(len(q)) * 1.05), 32)], "#1c1d20", "goma")
+    for grupos, de, prefijo, tipo, deja in ((CHASIS, chasis, "Chasis", "acero", .5), (MOTOR, {n: m_ for n, m_ in motor.items() if n not in CABLES_MOTOR}, "Motor", "aluminio", .1)):
+        puestas = set()
+        for g, (tono, *ini) in grupos.items():
+            esas = [n for n in de if n.startswith(tuple(ini)) and n not in puestas]
+            puestas |= set(esas)
+            pieza(f"{prefijo}: {g}", [de[n][:2] for n in esas], tono, tipo, deja)
+        print(prefijo, "sin llevar:", sorted(set(de) - puestas))
+    builds3d.llevar(sal / "project", piezas, "Cableado 3000GT SL 1994")
+
+    fijo = {"enchufe": "#d8d5cb", "traba": "#2a2c30", "metal": "#c9c8c4"}
+    que = {"traba": "traba", "metal": "terminal"} | dict(zip(HILOS, ("hilo rojo", "hilo blanco", "hilo azul", "hilo verde", "hilo amarillo", "hilo negro", "hilo naranja", "hilo marron", "hilo gris", "hilo rosa")))
+    limpio = lambda t: builds3d.unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
+
+    def hoja(x, nombre, tono):
+        x = x.solid() if len(x.solids()) == 1 else x
+        assert x.is_valid and x.volume > 0, nombre
+        x.label, x.color = limpio(nombre), cad.Color(tono)
+        return x
+
+    pasos = {}
+    for k, l in X.s.items():
+        a, _, _, c, n, *_ = RAMAS[k]
+        pasos.setdefault("enchufes " + a, []).append(cad.Compound(label=limpio(f"{c} {n}".strip()), children=[hoja(x, f"{c} {n}" if m_ == "enchufe" or m_ == "metal" and i == 0 else f"{c} {que[m_]}", fijo.get(m_, m_)) for i, (m_, x) in enumerate(l)]))
+    for n, (o, (a, b, h)) in APARATOS.items():
+        X.k = n
+        X.pon(("", "caja"), bloque, o, np.eye(3), (a, b, h), 3)
+        if h > 40 and not (min(a, b, h) <= 26 and "X" in n[:6]):
+            X.pon(("", "tapa"), bloque, np.array(o) + (0, 0, h * .28), np.eye(3), (a + 5, b + 5, 6), 2)
+        pasos.setdefault("aparatos", []).append(cad.Compound(label=limpio(n), children=[hoja(x, n if m_ == "caja" else f"{n}, tapa", "#3a3d43" if m_ == "caja" else "#24262a") for m_, x in X.s[n]]))
+    lineas = []
+    for n, l in pasos.items():
+        f = builds3d._nombre(n, set())
+        assert cad.export_step(cad.Compound(label=limpio(n), children=l), str(sal / "project" / f"{f}.step.txt"), write_pcurves=False)
+        lineas += [f'  use {f} = assembly("{f}.step")', f"  joint une_{f} = fixed({builds3d._nombre(next(iter(piezas)), set())}.base, {f}.world, same_way: true)"]
+    asm = sal / "project" / "main.asm.txt"
+    asm.write_text(asm.read_text(encoding="utf-8").rstrip().removesuffix("}") + "\n".join(lineas) + "\n}\n", encoding="utf-8")
+    print(len(piezas), "mallas,", sum(len(o.data.loop_triangles) or sum(len(p.vertices) - 2 for p in o.data.polygons) for o in piezas.values()), "triángulos;", sum(map(len, pasos.values())), "piezas con código,", sum(len(x.leaves) for l in pasos.values() for x in l), "sólidos")
+
+
 def main(sal, muestras=160, *vistas):
     sal = Path(sal)
     sal.mkdir(parents=True, exist_ok=True)
+    if muestras == "3d":
+        return exporta(sal)
     chasis, motor, trazos, cruces = comprueba(sal)
     if not int(muestras):
         return
@@ -916,7 +1066,7 @@ def main(sal, muestras=160, *vistas):
         cam = e.camara(hacia, [marca], lente=lente, aire=aire, tam=(2880, 1620) if grande else (1280, 720))
         ruta = sal / f"cables_{n}.png"
         print(n, e.revisar(e.render(ruta, int(muestras))), flush=True)
-        if not rot:
+        if not rot and n != "arriba":       # desde arriba, el coche llena la imagen
             leyenda(ruta, trazos)
         if rot:
             ojo = np.array(cam.location) * 1000
