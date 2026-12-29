@@ -331,3 +331,11 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 - Protector de calor en codo: descartado. La lista del motor sin turbo (15-26 y 15-27) solo trae los dos protectores que ya están; los demás (D, E y F) son del turbo (15-23).
 - Pruebas: física, sonido, audio, página, ciclo de válvulas, choques en marcha, roces y las del módulo, bien.
 - Falta: tirantes de la caja de cambios (sin caja no tienen dónde ir) y comparar el sonido con una grabación real.
+
+## Trigésima tanda: mapa real de la ECU y piezas de potencia
+
+- Mapas de chispa y de mezcla de fábrica: solo aparecen los del 3000GT VR4 de 1995, con turbo (stealth316.com, 2-ignitionsystem y 2-fuelinjection). Del motor sin turbo no hay ninguno publicado. La fila de poca carga de ese mapa (31° a 2000) cumple el manual del sin turbo (30 a 50°, 13A-159) y es la que usa `SUELTO`. A fondo, la chispa y la mezcla siguen estimadas.
+- El manual mide a 2000 vueltas sin carga; el modelo lleva siempre la de carretera. Sin ella da 30,9° y 3,2 ms (manual: 2,0 a 3,2).
+- Dinamómetro: no hay gráfica de uno de serie. Los dueños cuentan de 150 a 190 hp en las ruedas; el modelo, 222 menos el 15 %, da 189.
+- Tune-up tiene dos caras: Potencia (ocho piezas, `PARTES`) y Mantenimiento. Medidas por la tienda: colectores y escape (3SX). Por dueños: filtro. Calculadas: pistones y polea. Estimadas: levas y culatas.
+- Falta: el dibujo 3D no cambia al poner una pieza de potencia, ni la apertura de las válvulas en Combustión con las levas 266/272. Turbo: sin hacer, pide presión por encima de la del aire en `CARGAS`.
