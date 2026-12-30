@@ -15,6 +15,7 @@ from exterior_6g72 import pleno, AGUA_MARIPOSA, AGUA_TERMOSTATO, ENTRADA, MARIPO
 from motor_6g72_fundido import hacia_x
 from tren_6g72 import barra
 
+DBW = False                                              # con el acelerador electrónico: cambian dos ramales del mazo
 TOMA_AIRE, CUELLO_CAJA = 322.0, 314.0                 # x del respiradero y del cuello del resonador en la manguera de aire
 TABLA = -318.0                                       # cara de arriba del tablero
 ALT, R_ALT, R_CIG = (302.0, 140.0), 29.5, 75.2       # eje del alternador y radios donde corre la correa
@@ -466,8 +467,10 @@ def servicios():
         ramal(*tronco[:5], *([(350, -319, -200), (340, -318, -222)] if CON_TURBO else [(390, -322, -290), (424, -308, -220), (426, -300, -100), (424, -200, 100), (420, -180, 431), (410, -224, 451.5)])),      # medidor de aire; con turbo no va: la ECU mide la presión
         ramal(*tronco, (262, 215, 215), (250, 150, 235), (244, 100, 262), (228, 70, 285), (204, 48, 285), (194, 44, 250), (170, 28, 234), (60, 28, 234), (26, 0, 238)),
         ramal((252.4, 84, 352.5), (272, 90, 352), (292, 116, 346), (300, 152, 300), (284, 192, 238), (262, 215, 215)),      # enchufe de los inyectores
+        *([ramal((288, -332.9, 358.8), (298, -334, 358), (306, -340, 338), (322, -348, 220), (346, -340, 80), (362, -318, -20), (363, -312, -40)),      # mariposa electrónica
+           ramal((-180, -384, -290), (-262, -392, -304), (-322, -408, -300), (-344, -430, -230), (-352, -450, -110), (-358, -470, -62), (-362, -480, -64), (-362, -480, -77))] if DBW else [      # y su pedal
         ramal((237, -199.5, 397.5), (248, -196, 400), (262, -160, 406), (276, -90, 402), (286, 20, 386), (292, 90, 360), (292, 116, 346)),      # sensor de la mariposa
-        ramal((279, -264, 300.5), (279, -264, 285), (281, -246, 275), (283, -214, 270), (284, -182, 300), (284, -174, 360), (278, -140, 398), (276, -90, 402)),      # motor de ralentí
+        ramal((279, -264, 300.5), (279, -264, 285), (281, -246, 275), (283, -214, 270), (284, -182, 300), (284, -174, 360), (278, -140, 398), (276, -90, 402))]),      # motor de ralentí
         ramal((-199, -347, 386), (-204, -354, 384), (-222, -352, 366), (-243, -335, 330), (-256, -329, 296), (-260, -338, 258)),      # motor de admisión variable
         ramal((-224, -333, 377), (-228, -340, 372), (-240, -340, 348), (-243, -335, 330)),                                         # y su sensor de posición
         ramal((219, 270.4, 163), (224, 275, 162), (238, 282, 168), (250, 286, 185), (250, 286, 198)),                                  # enchufe de la bobina

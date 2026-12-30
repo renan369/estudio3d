@@ -116,7 +116,7 @@ def tubos():
     lleno, hueco = [], []
     for n, p in t.items():
         lleno.append(manguera(p, radio[n], 40, 8)); hueco.append(manguera(p, radio[n] - 2, 40, 8))
-    corta = caja(300, 372, 500, 620, -330, 0) + caja(200, 262, -300, -200, 330, 460) + une([cil(24, 60, n=48).translate((LADO[l][0] + XC, EJE[l][0] + l * RC, EJE[l][1] - 58.1)) for l in (1, -1)])      # donde empiezan las bocas
+    corta = caja(300, 372, 500, 620, -330, 0) + caja(200, 290, -300, -200, 330, 460) + une([cil(24, 60, n=48).translate((LADO[l][0] + XC, EJE[l][0] + l * RC, EJE[l][1] - 58.1)) for l in (1, -1)])      # donde empiezan las bocas
     aire = une(lleno) - une(hueco) - corta
     aire = une([k for k in aire.decompose() if k.volume() > 2e4])
     # empalmes de silicona con dos abrazaderas cada uno
@@ -138,15 +138,17 @@ def tubos():
                 v = np.array([.3, .8 if p[1] > 450 else -.2, .5 if p[1] > 450 else 1]); v -= u * (u @ v); v /= np.linalg.norm(v)      # el tornillo, hacia donde hay sitio
                 ab.append(dirige(torneado([(radio[n] + 3.6, -5), (radio[n] + 5.2, -5), (radio[n] + 5.2, 5), (radio[n] + 3.6, 5)], 64), p, u) + dirige(cil(4.5, 9, n=24), p + v * (radio[n] + 7.5) - np.cross(u, v) * 4.5, np.cross(u, v)))
     # el último, más ancho, entra en la boca de la mariposa
-    goma.append(hacia_x(torneado([(36.75, 238), (40.5, 238), (40.5, 257), (32.5, 276), (32.5, 304), (28.05, 304), (28.05, 274), (36.75, 256.5)], 96), 1).translate((0, -250, 397.5)) - manguera(t["frio"], 28.05, 40, 8))
+    boca = (hacia_x(torneado([(36.75, 238), (40.5, 238), (40.5, 257), (32.5, 276), (32.5, 304), (28.05, 304), (28.05, 274), (36.75, 256.5)], 96), 1).translate((0, -250, 397.5)) - manguera(t["frio"], 28.05, 40, 8))
+    aros = []
     for r_, a in ((40.5, 247), (32.5, 292)):
-        ab.append(barra(r_ + 1.4, a - 5, a + 5, -250, 397.5, 96) - barra(r_ - .3, a - 6, a + 6, -250, 397.5, 96) + caja(a - 5, a + 5, -256, -244, 397.5 + r_, 397.5 + r_ + 7, 1))
+        aros.append(barra(r_ + 1.4, a - 5, a + 5, -250, 397.5, 96) - barra(r_ - .3, a - 6, a + 6, -250, 397.5, 96) + caja(a - 5, a + 5, -256, -244, 397.5 + r_, 397.5 + r_ + 7, 1))
     goma, ab = une(goma), une(ab)
     # válvula de descarga sobre el tubo frío
     q, k = np.array([450.0, 318, 208]), np.array([.9, .1, .42]); k /= np.linalg.norm(k)
     val = dirige(torneado([(0, 20), (15, 20), (15, 44), (22, 45), (22, 78), (19, 82), (0, 82)], 72), q, k) + dirige(torneado([(22, 52), (23.4, 52), (23.4, 55), (22, 55)], 72), q, k)
     val -= manguera(t["frio"], radio["frio"] + .02, 40, 8)
-    return dict(tubos_aire=(aire, ALUMINIO, "Tubos de aire del turbo, de aluminio", 14000), empalmes_silicona=(goma - ab, "#20407c", "Empalmes de silicona", 7000), abrazaderas_turbo=(ab, INOX, "Abrazaderas de los empalmes", 6000), valvula_descarga=(val, "#26262a", "Válvula de descarga", 3000))
+    return dict(tubos_aire=(aire, ALUMINIO, "Tubos de aire del turbo, de aluminio", 14000), empalmes_silicona=(goma - ab, "#20407c", "Empalmes de silicona", 7000), abrazaderas_turbo=(ab, INOX, "Abrazaderas de los empalmes", 6000), valvula_descarga=(val, "#26262a", "Válvula de descarga", 3000),
+                empalme_boca=(boca - une(aros), "#20407c", "Empalme de silicona de la mariposa", 3000), abrazaderas_boca=(une(aros), INOX, "Abrazaderas del empalme de la mariposa de fábrica", 2000))
 
 
 def intercambiador():

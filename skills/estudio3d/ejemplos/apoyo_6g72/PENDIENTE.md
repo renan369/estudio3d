@@ -412,3 +412,14 @@ Trigésima séptima tanda, piezas nuevas:
 - Probada y descartada: menos presión a medias vueltas; el par máximo cae a 6000, junto a la potencia, y no baja.
 - Sin datos para el 6G72: amortiguador Fluidampr o ATI y bobinas por cilindro. www.mvpmotorsports.com responde 403.
 - 3D Builds no lleva estas piezas.
+
+## Ronda 41: acelerador electrónico
+
+- Pieza 26, `dbw_6g72.py`: mariposa Bosch de 68 mm con su motor y engranajes, adaptador, pedal en un pie de banco, tapones, puente de agua y mazo propio; una versión para el motor sin turbo y otra con turbo. Choques: `python dbw_6g72.py motor.json stl4 stla stl3 aspirado|turbo`.
+- El juego existe para el 3000GT: https://outsidergarage.com/products/mitsubishi-3000gt-complete-dbw-conversion-kits. El adaptador solo se anuncia para el VR-4 (https://outsidergarage.com/products/mitsubishi-6g72-vr4-dbw-adapter): preguntar si calza en el SL.
+- La Nexus S3 mueve la mariposa sin caja aparte, 5 A máximo: https://support.haltech.com/portal/en/kb/articles/nexus-s3-and-s2-ecu. Las patas exactas no están confirmadas y la página lo dice.
+- Boomslang BF25076-2500 es para la Elite 2500 y el VR-4 1994-95; con la Nexus S3 hay que cambiar patas.
+- No suma caballos. En `fisica_6g72.js` la ECU cierra la mariposa cerca del corte en vez de cortar la gasolina; oscila unas 370 vueltas y no se logró menos con anticipo ni con integral (mide `rpm` con el retraso del múltiple).
+- Estimado: diámetro de boca 65,5, engranajes, pedal, reposo a 7° y aire de ralentí. Bosch no publica la de 68 en la hoja usada.
+- Bobinas por cilindro: sí hay juego para el 6G72, con bobinas del R35, https://outsidergarage.com/products/mitsubishi-6g72-r35-gtr-ignition-coil-conversion-kit (la ronda 40 decía que no). Sin modelar.
+- 3D Builds no lleva esta pieza.

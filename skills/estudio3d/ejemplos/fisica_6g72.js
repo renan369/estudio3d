@@ -30,7 +30,7 @@ const EJE = { rpm: [800, 1500, 2500, 3500, 4500, 6000], carga: [.3, .5, .75, 1, 
 // Piezas de potencia: cuánto aire más deja entrar cada una según las vueltas. Colectores largos y escape libre, ajustados a los 10 y 20 hp en las ruedas que midió 3SX; filtro, al hp que cuenta la guía de 3SGTO; levas y culatas, est.
 const RESPIRA = { filtro: [[3000, 1], [6000, 1.006]], colectores: [[2500, 1], [4500, 1.02], [6000, 1.04], [7500, 1.07]], escape: [[2500, 1], [4500, 1.015], [6000, 1.03], [7500, 1.07]], culatas: [[2500, 1], [4500, 1.01], [6000, 1.025], [7500, 1.05]], levas: [[1000, .92], [2500, .96], [4500, 1], [6000, 1.04], [7000, 1.11], [7500, 1.17]] };
 // CHOCAN: las que no caben juntas; el turbo usa los colectores de fábrica y trae sus filtros
-const PARTES = [...Object.keys(RESPIRA), 'pistones', 'polea', 'inyectores', 'turbo', 'bajos', 'turbo2', 'inyectores2', 'bomba', 'nitro', 'motor34', 'bielas', 'juntas', 'volante', 'radiador', 'enfriador', 'embrague', 'embrague2', 'bancada_arp', 'correa_fuerte', 'proteccion'], lleva = k => ecu.partes[k], sopla2 = () => lleva('turbo') || lleva('turbo2');
+const PARTES = [...Object.keys(RESPIRA), 'pistones', 'polea', 'inyectores', 'turbo', 'bajos', 'turbo2', 'inyectores2', 'bomba', 'nitro', 'motor34', 'bielas', 'juntas', 'volante', 'radiador', 'enfriador', 'embrague', 'embrague2', 'bancada_arp', 'correa_fuerte', 'proteccion', 'acelerador'], lleva = k => ecu.partes[k], sopla2 = () => lleva('turbo') || lleva('turbo2');
 const CHOCAN = { turbo: ['colectores', 'filtro', 'turbo2'], turbo2: ['colectores', 'filtro', 'turbo'], colectores: ['turbo', 'turbo2'], filtro: ['turbo', 'turbo2'], bajos: ['pistones'], pistones: ['bajos'], inyectores: ['inyectores2'], inyectores2: ['inyectores'], embrague: ['embrague2'], embrague2: ['embrague'] };
 // Óxido nitroso, juego de 75 hp con su propia gasolina: calor (W) que añade a fondo por encima de 3000 vueltas, para dar esos 75 hp al freno (est.)
 const nitro = (rpm, carga) => lleva('nitro') ? 132e3 * suave(carga, .85, .97) * suave(rpm, 2400, 3000) : 0;
@@ -165,6 +165,9 @@ class Motor {
   get atraso() { return this.rpm < 500 ? 0 : sitio(this.rpm, this.colector).reduce((s, [i, j, k]) => s + (k > 1e-6 ? k * mapa(true, i, j).atraso : 0), 0) }      // grados que quita la ECU por golpeteo
   get avance() { return pide(this.rpm, this.colector / ATM) - this.atraso }
   get fallos() { return fallos(this.colector / ATM) }
+  get techoVueltas() { return this.guarda ? Math.min(3500, ecu.corte) : ecu.corte }
+  // grados que está abierta la mariposa electrónica: lo del pedal más el aire de ralentí, que ya no pasa por otro lado; sin corriente descansa a 7° (est.)
+  get disco() { const c = 1 - Math.cos(80 * R), aire = 9e-5 / (Math.PI / 4 * .06 ** 2) * Math.max(.02, this.ralenti); return this.w ? Math.acos(1 - Math.min(c, (1 - Math.cos((this.mando || 0) * 80 * R)) + aire * c)) / R : 7 }
   get vic() { return vicAbierta(this.rpm) }
   get pideRalenti() { return ecu.ralenti + enFrio(this.tAgua) }
   // prueba de compresión: presión de más (Pa) con las seis bujías fuera y el arranque girando
@@ -182,6 +185,9 @@ class Motor {
     const interfiere = Math.max(0, -this.luz), sinPelicula = 1 - suave(this.presion, 8, 40);
     this.girado = 0; const quiere = this.pideRalenti + 20, falla_ = this.fallos, techo = ATM * (1 - Math.min(.3, .01 * vieja('aire') ** 2 * (this.traga / .19) ** 2)) + this.soplo;      // el filtro tapado frena el aire según el caudal (est.)
     // el turbo tarda en tomar velocidad; al soltar el pedal, la válvula de descarga lo vacía
+    // acelerador electrónico: el pedal solo pide y la ECU mueve la mariposa; cerca del corte la va cerrando (oscila unas 370 vueltas) y con la protección la limita o la cierra. En el banco manda el pedal
+    const pide = pedal; if (lleva('acelerador') && !this.fijo && llave) pedal = this.guarda.startsWith('apaga') ? 0 : Math.min(pedal, this.guarda ? .5 : 1) * (1 - suave(this.rpm, this.techoVueltas - 300, this.techoVueltas - 40));
+    this.mando = pedal;
     this.soplo += (pedal > .02 || this.fijo ? 1 : 0) * (this.guarda ? 0 : sopla_(this.rpm, this.traga)) * Math.min(1, dt / (this.fijo ? .05 : .45)) - this.soplo * Math.min(1, dt / (this.fijo ? .05 : .45));
     this.vigila(dt, llave);
     if (vieja('correa') > 2 && this.rpm > 400) this.gripado = 'correa';                                   // aguanta el doble de lo que dice el manual (est.)
@@ -195,9 +201,9 @@ class Motor {
       this.traga += (entra - this.traga) * Math.min(1, h / .1);
       const llena = llenado(rpm, this.colector / ATM), sale = llena * this.colector * VTOT * rpm / (120 * AIRE * 330);
       this.colector = Math.min(techo, Math.max(15e3, this.colector + (entra - sale) * AIRE * 330 / .005 * h));
-      this.cortado = this.guarda.startsWith('apaga') || rpm > (this.guarda ? Math.min(3500, ecu.corte) : ecu.corte) - (this.cortado ? 150 : 0);
+      this.cortado = this.guarda.startsWith('apaga') || rpm > this.techoVueltas - (this.cortado ? 150 : 0);
       const chispa = llave && rpm > 60 && !this.cortado, quemado = chispa ? 1 : 0;    // de fábrica corta la gasolina a 7200 (est.)
-      const afina = pedal ? 1 : 1 + Math.max(-.12, Math.min(.12, (quiere - rpm) * .0024));      // al ralentí la computadora mueve la chispa (15° ± 7, manual 11-9) para sujetar las vueltas
+      const afina = pide ? 1 : 1 + Math.max(-.12, Math.min(.12, (quiere - rpm) * .0024));      // al ralentí la computadora mueve la chispa (15° ± 7, manual 11-9) para sujetar las vueltas
       let gases = 0;
       for (let n = 0; n < 6; n++) {
         const g = (grado - 120 * n + 720) % 720, seco = this.sin.p[g], q = seco + quemado * afina * this.fuerza[n] * (this.con.p[g] - seco);

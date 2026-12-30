@@ -13,6 +13,7 @@ import numpy as np
 import trimesh
 
 import culata_6g72 as cu
+import dbw_6g72
 import electrico_6g72 as el
 import exterior_6g72 as x
 import motor_6g72_fundido as b
@@ -40,6 +41,7 @@ QUITA["inyectores2"], QUITA["bomba"] = QUITA["inyectores"], ["bomba_gasolina"]
 QUITA |= {"motor34": "ciguenal ciguenal_bruto piston segmentos_piston piston_alto piston_bajo".split(), "bielas": ["biela", "casquillos_biela"], "juntas": "junta aros_junta tornillos".split(), "volante": ["volante"], "embrague": ["tapa_embrague", "diafragma", "forros_embrague"],
           "radiador": ["radiador", "panal_radiador"], "enfriador": ["filtro_aceite"], "nitro": []}
 QUITA |= {"embrague2": QUITA["embrague"], "bancada_arp": ["tornillos_bancada"], "correa_fuerte": ["correa"], "proteccion": ["sonda_aceite"]}
+QUITA["acelerador"] = "cuerpo_mariposa mariposa disco_mariposa resorte_mariposa sensor_mariposa junta_mariposa tornillos_mariposa caja_ralenti junta_ralenti cera_ralenti aguja_ralenti motor_ralenti alma_acelerador cable_acelerador mangueras_mariposa manguera_aire abrazaderas_aire mazo mazo_turbo empalme_boca abrazaderas_boca".split()      # el soporte del cable se queda atornillado al pleno
 BUJIA = 9.0                                # alto de la punta de la bujía sobre la culata, medido en el modelo
 CHICA = 62.0 / 75.0                        # radio de la polea chica entre el de fábrica, est.
 
@@ -258,7 +260,7 @@ def inyectores():
 
 def todas(viejas, carpetas):
     busca = lambda n: next(Path(c) / f"{n}.stl" for c in carpetas if (Path(c) / f"{n}.stl").exists())
-    p = {"colectores": colectores(), "escape": escape(), "filtro": filtro(), "polea": polea(), "pistones": pistones(), "culatas": culatas(busca("culata")), "inyectores": inyectores(), "bajos": pistones_bajos(), "turbo": turbo_6g72.piezas(), "turbo2": turbo_6g72.grandes(), "inyectores2": inyectores_mil(), "bomba": bomba()} | sl_6g72.piezas(busca, pistones_bajos)
+    p = {"colectores": colectores(), "escape": escape(), "filtro": filtro(), "polea": polea(), "pistones": pistones(), "culatas": culatas(busca("culata")), "inyectores": inyectores(), "bajos": pistones_bajos(), "turbo": turbo_6g72.piezas(), "turbo2": turbo_6g72.grandes(), "inyectores2": inyectores_mil(), "bomba": bomba(), "acelerador": dbw_6g72.piezas()} | sl_6g72.piezas(busca, pistones_bajos)
     p["levas"], tabla = levas(viejas)
     # sin las tuercas de las bajadas ni los tornillos de los protectores, que se van con ellos
     for n, sobra in (("tornillos_exterior", lambda c: abs(c[1]) > 235 and c[2] < 190), ("tornillos_banco", lambda c: 230 < abs(c[1]) < 290 and abs(c[0]) < 60 and -20 < c[2] < 45)):
