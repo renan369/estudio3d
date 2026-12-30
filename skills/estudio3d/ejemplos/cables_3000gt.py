@@ -1090,7 +1090,8 @@ def exporta(sal):
         pieza(f"Cintas, abrazaderas y gomas: {a}", l, "#1c1d20")
     pieza("Cables de inyector", [motor["cables_inyector"][:2]], TONO["Control del motor"], deja=.5)
     pieza("Enchufes de inyector", [motor[n][:2] for n in ("conectores_inyector", "enchufes_inyector")], "#3a4046")
-    pieza("Cables de bujía", [motor[n][:2] for n in ("cables_bujia", "capuchones")], TONO["Bujías"], "goma", .5)
+    if "cables_bujia" in motor:
+        pieza("Cables de bujía", [motor[n][:2] for n in ("cables_bujia", "capuchones")], TONO["Bujías"], "goma", .5)
     q = reparte(suave(MANGUERA, 5), 3)
     pieza("Manguera de aire", [tubo(q, 33 + 2.2 * np.sin(np.arange(len(q)) * 1.05), 32)], "#1c1d20", "goma")
     for grupos, de, prefijo, tipo, deja in ((CHASIS, chasis, "Chasis", "acero", .5), (MOTOR, {n: m_ for n, m_ in motor.items() if n not in CABLES_MOTOR}, "Motor", "aluminio", .1)):
