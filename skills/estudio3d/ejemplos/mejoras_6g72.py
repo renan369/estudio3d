@@ -263,7 +263,7 @@ def todas(viejas, carpetas):
     p = {"colectores": colectores(), "escape": escape(), "filtro": filtro(), "polea": polea(), "pistones": pistones(), "culatas": culatas(busca("culata")), "inyectores": inyectores(), "bajos": pistones_bajos(), "turbo": turbo_6g72.piezas(), "turbo2": turbo_6g72.grandes(), "inyectores2": inyectores_mil(), "bomba": bomba(), "acelerador": dbw_6g72.piezas()} | sl_6g72.piezas(busca, pistones_bajos)
     p["levas"], tabla = levas(viejas)
     # sin las tuercas de las bajadas ni los tornillos de los protectores, que se van con ellos
-    for n, sobra in (("tornillos_exterior", lambda c: abs(c[1]) > 235 and c[2] < 190), ("tornillos_banco", lambda c: 230 < abs(c[1]) < 290 and abs(c[0]) < 60 and -20 < c[2] < 45)):
+    for n, sobra in (("tornillos_exterior", lambda c: abs(c[1]) > 235 and c[2] < 190), ("tornillos_banco", lambda c: 230 < abs(c[1]) < 290 and abs(c[0]) < 60 and -20 < c[2] < 45 or c[0] > 400 and c[1] > -200)):
         k = trimesh.load(busca(n)).split(only_watertight=False)
         queda = [q for q in k if not sobra(q.bounds.mean(0))]
         print(n, len(k), "->", len(queda))

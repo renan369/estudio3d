@@ -433,3 +433,10 @@ Trigésima séptima tanda, piezas nuevas:
 - Corte de gasolina a 7300, no 7200 (https://www.stealth316.com/2-rpmfuelcut.htm): medido en el DOHC con turbo; del SL no hay medida.
 - Corte con la mariposa: vaivén de unas 50 vueltas, antes 370. `tope()` calcula la presión que hace falta para la aceleración que se quiere.
 - Siguen estimados: medidas del pedal, caudal de la bomba de serie (140 l/h; nadie lo publica), resistencia de la biela de serie, reparto del calor, ganancia de las culatas, carga de la bobina y motor de arranque (1,2 o 1,4 kW según la tienda).
+
+## Ronda 43: la transmisión sale del motor
+
+- El usuario notó la página pesada y pidió quitar la caja, que ya tiene su página. `enciende_6g72.py` deja fuera de `motor.json` las paredes de la caja, sus tornillos y palancas, su soporte, su brazo, su goma y su poste. El brazo pasa a `caja.json`. El embrague y el volante se quedan: van atornillados al cigüeñal.
+- La masa de la batería iba a la campana; ahora va al agujero de al lado, en el ala del bloque (`electrico_6g72.py`). En el coche va a la caja.
+- Baja de 18,6 a 17,8 MB y de 260 a 254 piezas: poco. Lo que más pesa es el panal del radiador, el bloque y las culatas.
+- Bobinas por cilindro y caja de corriente PD16: `bobinas_6g72.py`, a medias y sin conectar a la página. Falta comprobar choques tras girar las bobinas traseras, sus filas de cables y la lista de opciones para simplificar el cableado.

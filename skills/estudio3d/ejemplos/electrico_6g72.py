@@ -442,7 +442,9 @@ def servicios():
     rojo += manguera([(mas[0] + 6, mas[1], bz + 9), (mas[0] + 40, mas[1], bz + 6), (bx + 238, by + 120, bz - 40), (bx + 238, by + 8, -250), (bx + 226, by - 7, TABLA + 12), (bx + 40, by - 7, TABLA + 10), (24, by - 6, TABLA + 9), (0, by - 1, TABLA + 8)], 3, 14, 8)      # alimenta los relés de la computadora
     p["cable_positivo"] = rojo - p["bornes_bateria"] - nueva.reles()[0] - une([m for n, m in arranque()[0].items() if n in ("arranque", "caja_arranque", "bornes_arranque")]) - barra(3.05, -160, -127, ALT[0] + 46, ALT[1] + 18.7, 32) - barra(9.6, -160, -141.4, ALT[0] + 46, ALT[1] + 18.7)
     medio = [(112, -402, -102), (150, -385, -108), (205, -350, -104), (230, -322, -60), (232, -312, -20), (226, -260, 7)] if CON_TURBO else [(menos[0], by + 192, bz + 8), (menos[0], by + 206, -180), (110, -318, -120), (180, -300, -40), (214, -250, -5)]
-    p["cable_negativo"] = manguera([(menos[0], menos[1] + 6, bz + 9), *medio, (222, -200, 6), (214, -186, 8.1)], 7, 20, 8) - p["bornes_bateria"]      # masa: al tornillo de la campana, como va a la caja en el coche
+    p["cable_negativo"] = manguera([(menos[0], menos[1] + 6, bz + 9), *medio, (222, -204, 6), (212, -192, 8.5)], 7, 20, 8) - p["bornes_bateria"]
+    # masa: en el coche va a la caja; aquí la caja está en su página y el terminal va al agujero de al lado, en el ala del bloque
+    p["cable_negativo"] += manguera([(213, -193, 8.5), (206, -188, 9), (196.2, -180, 9.2)], 4.6, 12, 4) + barra(10, 194.05, 197, -173, 9.2) + hacia_x(cil(8.2, 7, 8.2, 6), 1).translate((196.95, -173, 9.2)) + barra(5, 181, 197, -173, 9.2)
     # computadora y tablero con la llave
     p |= nueva.ecu(-308.0)
     p["tablero"] = caja(LLAVE[0] - 70, LLAVE[0] + 70, LLAVE[1] - 50, LLAVE[1] + 50, TABLA, -230, 6) - cil(14.2, 40, n=64).translate((*LLAVE, -250))
