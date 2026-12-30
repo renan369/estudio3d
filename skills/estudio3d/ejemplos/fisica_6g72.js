@@ -40,7 +40,7 @@ const nitro = (rpm, carga) => lleva('nitro') ? 132e3 * suave(carga, .85, .97) * 
 const TOPE_TURBO = () => lleva('turbo2') ? .40 : .28, calienta = carga => sopla2() && carga > 1 ? .3 * TAIRE * ((1.03 * carga) ** .286 - 1) / (lleva('turbo2') ? .72 : .68) : 0;      // °C de más al llegar a los cilindros
 // presión de más (Pa) que pueden dar con ese caudal de escape, hasta la que pide la ECU y hasta donde se ahogan
 const sopla_ = (rpm, traga) => sopla2() ? Math.max(0, Math.min(ecu.soplo * 1e3, 130e3 * (lleva('turbo2') ? suave(traga, .045, .15) : suave(traga, .035, .11)), TOPE_TURBO() * 120 * AIRE * 330 / (llenado(rpm, 1.4) * VTOT * Math.max(rpm, 300)) - ATM)) : 0;
-const FABRICA = () => ({ partes: Object.fromEntries(PARTES.map(k => [k, false])), chispa: nada(), mezcla: nada(), corte: 7200, ralenti: 700, octanos: 91, soplo: 41, vic: 0, uso: Object.fromEntries(Object.keys(TOCA).map(k => [k, 0])) });
+const FABRICA = () => ({ partes: Object.fromEntries(PARTES.map(k => [k, false])), chispa: nada(), mezcla: nada(), corte: 7300, ralenti: 700, octanos: 91, soplo: 41, vic: 0, uso: Object.fromEntries(Object.keys(TOCA).map(k => [k, 0])) });
 let ecu = FABRICA(), version = 0;
 const vieja = k => Math.min(3, ecu.uso[k] / TOCA[k]);                                                   // 0 nueva, 1 le toca cambio, 3 abandonada
 // Parte de las explosiones que no prenden: la chispa necesita más voltaje con la bujía abierta, el cable gastado y mucha carga (est.)
@@ -67,7 +67,7 @@ const inyecta = () => (lleva('inyectores2') ? 1000e-6 : lleva('inyectores') ? 36
 // con poca carga la sonda corrige un filtro tapado; a fondo, no
 const lambda = (rpm, carga) => Math.max(tope(lambda0(carga) + suma(ecu.mezcla, rpm, carga), LIMITE.lambda) / (1 - (1 - pasaGas(rpm, carga)) * suave(carga, .5, .7)), aireCil(rpm, carga) / MEZCLA / (inyecta() * pasaGas(rpm, carga) * Math.max(1, 120e3 / Math.max(rpm, 60) - MUERTO)), aireCil(rpm, carga) * rpm / 20 / MEZCLA / Math.max(1e-3, bombea() - nitro(rpm, carga) / PCI));
 // con más carrera, las mismas culatas se llenan un poco antes: la mitad de la carrera de más (est.)
-// la bomba también tiene un tope, en kg/s: la de fábrica, 140 litros por hora (est.; la del VR-4 da unos 180); la Walbro F90000267, 400 de los 450 que anuncia, por la presión (est.)
+// la bomba también tiene un tope, en kg/s: la de fábrica, 140 litros por hora (est.; la del VR-4 da unos 180); la Walbro F90000267, 400: las tiendas dan 420 a 3 bar y 330 a 5 con 12 V, y aquí trabaja a unos 3,8 bar con algo más de voltaje
 const bombea = () => (lleva('bomba') ? 400 : 140) * .74 / 3600 / (alcohol() ? 1.42 : 1);
 const FUERZA = [[.65, .86], [.75, .95], [.82, .985], [.88, 1], [1, .965], [1.1, .9], [1.2, .78], [1.3, .5]];      // trabajo según la mezcla con el mismo aire (forma de Heywood, est.): da más algo rica y falla muy pobre
 // Golpeteo: integral de Livengood-Wu con el retardo de Douglas y Eyzat, 17,68·(ON/100)^3,402·p^-1,7·e^(3800/T) ms; si llega a 1 antes de que se queme el 85 %, el gas que falta estalla solo.
@@ -131,7 +131,7 @@ function ciclo(rpm, colector, quema, atraso = 0) {
   return { p, sale, entra, aire: nuevo, avance: av, atraso, pica: quema ? pic(p) : 0 };
 }
 // Los ciclos de todo el campo de trabajo, con chispa y sin ella; entre uno y otro se interpola
-const VUELTAS = [120, 300, 700, 1200, 2000, 3000, 4000, 5000, 6000, 7200], CARGAS = [.15, .25, .35, .5, .75, 1, 1.3, 1.6, 2, 2.4], hechos = [];
+const VUELTAS = [120, 300, 700, 1200, 2000, 3000, 4000, 5000, 6000, 7300], CARGAS = [.15, .25, .35, .5, .75, 1, 1.3, 1.6, 2, 2.4], hechos = [];
 function mapa(quema, i, j) { const k = (quema ? 100 : 0) + i * 10 + j; return hechos[k] = hechos[k] || ciclo(VUELTAS[i], CARGAS[j] * ATM, quema) }
 function sitio(rpm, colector) {
   const donde = (v, L) => { let i = 0; while (i < L.length - 2 && v > L[i + 1]) i++; return [i, Math.min(1, Math.max(0, (v - L[i]) / (L[i + 1] - L[i])))] };
@@ -158,7 +158,7 @@ const TAPON = { ok: 129, roto: 108 };              // hierve al 50 % de anticong
 class Motor {
   constructor() { this.repara() }
   repara() {
-    Object.assign(this, { w: 0, a: 0, colector: ATM, agua: 8, aceite: 4.3, tAgua: 25, tMetal: 25, tAceite: 25, tCojinete: 25, desgaste: 0, junta: true, gripado: '', presion: 0, par: 0, roce: 0, hierve: false, alabeo: 0, luz: .02, ralenti: .5, tapado: false, girado: 0, azar: 7, tocado: 0, cortado: false, ventila: 0, traga: 0, soplo: 0, guarda: '', seco: 0, fijo: false, fuerza: [1, 1, 1, 1, 1, 1], con: { p: new Float32Array(720) }, sin: { p: new Float32Array(720) }, visto: [-1, -1, -1] });
+    Object.assign(this, { w: 0, a: 0, colector: ATM, agua: 8, aceite: 4.3, tAgua: 25, tMetal: 25, tAceite: 25, tCojinete: 25, desgaste: 0, junta: true, gripado: '', presion: 0, par: 0, roce: 0, hierve: false, alabeo: 0, luz: .02, ralenti: .5, tapado: false, girado: 0, azar: 7, tocado: 0, cortado: false, ventila: 0, traga: 0, soplo: 0, guarda: '', seco: 0, mando: 0, sube: 0, antes: 0, fijo: false, fuerza: [1, 1, 1, 1, 1, 1], con: { p: new Float32Array(720) }, sin: { p: new Float32Array(720) }, visto: [-1, -1, -1] });
   }
   get rpm() { return this.w / RAD }
   suerte() { this.azar = this.azar * 16807 % 2147483647; return this.azar / 2147483647 }      // de 0 a 1, siempre en el mismo orden
@@ -166,8 +166,8 @@ class Motor {
   get avance() { return pide(this.rpm, this.colector / ATM) - this.atraso }
   get fallos() { return fallos(this.colector / ATM) }
   get techoVueltas() { return this.guarda ? Math.min(3500, ecu.corte) : ecu.corte }
-  // grados que está abierta la mariposa electrónica: lo del pedal más el aire de ralentí, que ya no pasa por otro lado; sin corriente descansa a 7° (est.)
-  get disco() { const c = 1 - Math.cos(80 * R), aire = 9e-5 / (Math.PI / 4 * .06 ** 2) * Math.max(.02, this.ralenti); return this.w ? Math.acos(1 - Math.min(c, (1 - Math.cos((this.mando || 0) * 80 * R)) + aire * c)) / R : 7 }
+  // grados que está abierta la mariposa electrónica: lo del pedal más el aire de ralentí, que ya no pasa por otro lado; sin corriente descansa a unos 7,5° (Loh, 2013)
+  get disco() { const c = 1 - Math.cos(80 * R), aire = 9e-5 / (Math.PI / 4 * .06 ** 2) * Math.max(.02, this.ralenti); return this.w ? Math.acos(1 - Math.min(c, (1 - Math.cos((this.mando || 0) * 80 * R)) + aire * c)) / R : 7.5 }
   get vic() { return vicAbierta(this.rpm) }
   get pideRalenti() { return ecu.ralenti + enFrio(this.tAgua) }
   // prueba de compresión: presión de más (Pa) con las seis bujías fuera y el arranque girando
@@ -177,6 +177,15 @@ class Motor {
   get inyector() { const ms = aireCil(this.rpm, this.colector / ATM) / (MEZCLA * this.lambda) / inyecta() + MUERTO; return { ms, uso: ms * this.rpm / 120e3 } }
   // presión de los seis cilindros en el grado del cigüeñal `a`; cada uno enciende 120° después del anterior y ninguna explosión sale igual que otra
   presiones(a, chispa) { return this.fuerza.map((k, n) => { const g = ((a - 120 * n) % 720 + 720) % 720 | 0; return this.sin.p[g] + (chispa ? k * (this.con.p[g] - this.sin.p[g]) : 0) }) }
+  // la mariposa Bosch DV-E5 llega a donde se le pide en unos 100 ms (medido en banco, R. N. K. Loh, Engineering 2013, 5, 587)
+  mueve(a, dt) { return this.mando + (a - this.mando) * (1 - Math.exp(-dt / .03)) }
+  // cuánto puede abrir sin pasar del corte: la aceleración que falta o sobra se vuelve presión del múltiple, y la presión, apertura
+  tope(dt, techo) {
+    const n = this.rpm, meta = this.techoVueltas - 100; this.sube += ((n - this.antes) / dt - this.sube) * (1 - Math.exp(-dt / .04)); this.antes = n; if (n < meta - 1200) return 1;
+    const p = Math.min(techo, Math.max(15e3, this.colector + (5 * (meta - n) - this.sube) * RAD * I0 / .0032)), pr = Math.max(.528, Math.min(.995, this.colector / techo));
+    const pasa = llenado(n, this.colector / ATM) * p * VTOT * n / (120 * AIRE * 330) + (p - this.colector) / .08 * .005 / (AIRE * 330), abre = pasa / (.8 * techo / Math.sqrt(AIRE * TAIRE) * Math.sqrt(7 * (pr ** (2 / 1.4) - pr ** (2.4 / 1.4))));
+    return Math.acos(1 - Math.min(1, Math.max(0, abre / (Math.PI / 4 * .06 ** 2))) * (1 - Math.cos(80 * R))) / (80 * R);
+  }
   // dt: segundos reales; pedal: 0 a 1; llave: gasolina y chispa; arranque: motor de arranque; prisa: cuántas veces más rápido corre el calor
   paso(dt, { pedal = 0, llave = false, arranque = false, prisa = 1 } = {}) {
     let queda = dt, trabajo = 0, giro = 0, combustible = 0, rozado = 0;
@@ -185,8 +194,8 @@ class Motor {
     const interfiere = Math.max(0, -this.luz), sinPelicula = 1 - suave(this.presion, 8, 40);
     this.girado = 0; const quiere = this.pideRalenti + 20, falla_ = this.fallos, techo = ATM * (1 - Math.min(.3, .01 * vieja('aire') ** 2 * (this.traga / .19) ** 2)) + this.soplo;      // el filtro tapado frena el aire según el caudal (est.)
     // el turbo tarda en tomar velocidad; al soltar el pedal, la válvula de descarga lo vacía
-    // acelerador electrónico: el pedal solo pide y la ECU mueve la mariposa; cerca del corte la va cerrando (oscila unas 370 vueltas) y con la protección la limita o la cierra. En el banco manda el pedal
-    const pide = pedal; if (lleva('acelerador') && !this.fijo && llave) pedal = this.guarda.startsWith('apaga') ? 0 : Math.min(pedal, this.guarda ? .5 : 1) * (1 - suave(this.rpm, this.techoVueltas - 300, this.techoVueltas - 40));
+    // acelerador electrónico: el pedal solo pide y la ECU mueve la mariposa; con la protección la limita o la cierra. En el banco manda el pedal
+    const pide = pedal; if (lleva('acelerador') && !this.fijo && llave) pedal = this.mueve(this.guarda.startsWith('apaga') ? 0 : Math.min(pedal, this.guarda ? .5 : 1, this.tope(dt, techo)), dt);
     this.mando = pedal;
     this.soplo += (pedal > .02 || this.fijo ? 1 : 0) * (this.guarda ? 0 : sopla_(this.rpm, this.traga)) * Math.min(1, dt / (this.fijo ? .05 : .45)) - this.soplo * Math.min(1, dt / (this.fijo ? .05 : .45));
     this.vigila(dt, llave);
@@ -202,7 +211,7 @@ class Motor {
       const llena = llenado(rpm, this.colector / ATM), sale = llena * this.colector * VTOT * rpm / (120 * AIRE * 330);
       this.colector = Math.min(techo, Math.max(15e3, this.colector + (entra - sale) * AIRE * 330 / .005 * h));
       this.cortado = this.guarda.startsWith('apaga') || rpm > this.techoVueltas - (this.cortado ? 150 : 0);
-      const chispa = llave && rpm > 60 && !this.cortado, quemado = chispa ? 1 : 0;    // de fábrica corta la gasolina a 7200 (est.)
+      const chispa = llave && rpm > 60 && !this.cortado, quemado = chispa ? 1 : 0;    // de fábrica corta la gasolina a 7300: lo da y lo mide Stealth316 (2-fuelinjection, 2-rpmfuelcut) en el DOHC con turbo, cuyo control dice que es el mismo
       const afina = pide ? 1 : 1 + Math.max(-.12, Math.min(.12, (quiere - rpm) * .0024));      // al ralentí la computadora mueve la chispa (15° ± 7, manual 11-9) para sujetar las vueltas
       let gases = 0;
       for (let n = 0; n < 6; n++) {
@@ -292,7 +301,7 @@ const falla = m => !!m.gripado;
 const CUELLO = [[158, 550], [302, 1080]], PLATO = 2136 * 4.448, patina = f => 2 * .3 * .09375 * f, EMBRAGUE = [{ seguro: .85 * patina(PLATO / 1.4), patina: patina(PLATO / 1.4) }, { seguro: 264 * 1.3558, patina: patina(PLATO) }, { seguro: .85 * 450 * 1.3558, patina: 450 * 1.3558 }];
 function resiste(curva) {
   const [area, limite] = CUELLO[+!!lleva('bielas')], sitio_ = EMBRAGUE[lleva('embrague2') ? 2 : +!!lleva('embrague')], c = { p: new Float32Array(720) }; let fuerza = 0, vueltas = 0;
-  for (const { rpm } of [...curva, { rpm: Math.min(7200, ecu.corte) }]) { mezcla(c, rpm, aFondo(rpm), true); const w = rpm * RAD;
+  for (const { rpm } of [...curva, { rpm: Math.min(7300, ecu.corte) }]) { mezcla(c, rpm, aFondo(rpm), true); const w = rpm * RAD;
     for (let a = 0; a < 720; a++) { const s = Math.sin(a * R), cos = Math.cos(a * R), f = Math.abs((c.p[a] - ATM) * AREA - MALT * w * w * RADIO * (cos + RADIO / BIELA * (cos * cos - s * s))) / Math.sqrt(1 - (RADIO / BIELA * s) ** 2); if (f > fuerza) { fuerza = f; vueltas = rpm } } }
   const par = Math.max(...curva.map(q => q.par)), esfuerzo = fuerza / area, juicio = (x, justo, roto) => x > roto ? 2 : x > justo ? 1 : 0;
   return { biela: { fuerza, vueltas, esfuerzo, limite, nivel: juicio(esfuerzo, limite / 1.4, limite) }, embrague: { par, ...sitio_, nivel: juicio(par, sitio_.seguro, sitio_.patina) }, caja: { par, veces: par / 278 } };

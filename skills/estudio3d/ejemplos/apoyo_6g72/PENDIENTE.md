@@ -417,9 +417,19 @@ Trigésima séptima tanda, piezas nuevas:
 
 - Pieza 26, `dbw_6g72.py`: mariposa Bosch de 68 mm con su motor y engranajes, adaptador, pedal en un pie de banco, tapones, puente de agua y mazo propio; una versión para el motor sin turbo y otra con turbo. Choques: `python dbw_6g72.py motor.json stl4 stla stl3 aspirado|turbo`.
 - El juego existe para el 3000GT: https://outsidergarage.com/products/mitsubishi-3000gt-complete-dbw-conversion-kits. El adaptador solo se anuncia para el VR-4 (https://outsidergarage.com/products/mitsubishi-6g72-vr4-dbw-adapter): preguntar si calza en el SL.
-- La Nexus S3 mueve la mariposa sin caja aparte, 5 A máximo: https://support.haltech.com/portal/en/kb/articles/nexus-s3-and-s2-ecu. Las patas exactas no están confirmadas y la página lo dice.
+- La Nexus S3 mueve la mariposa sin caja aparte, 5 A máximo: https://support.haltech.com/portal/en/kb/articles/nexus-s3-and-s2-ecu. Patas: ronda 42.
 - Boomslang BF25076-2500 es para la Elite 2500 y el VR-4 1994-95; con la Nexus S3 hay que cambiar patas.
 - No suma caballos. En `fisica_6g72.js` la ECU cierra la mariposa cerca del corte en vez de cortar la gasolina; oscila unas 370 vueltas y no se logró menos con anticipo ni con integral (mide `rpm` con el retraso del múltiple).
 - Estimado: diámetro de boca 65,5, engranajes, pedal, reposo a 7° y aire de ralentí. Bosch no publica la de 68 en la hoja usada.
 - Bobinas por cilindro: sí hay juego para el 6G72, con bobinas del R35, https://outsidergarage.com/products/mitsubishi-6g72-r35-gtr-ignition-coil-conversion-kit (la ronda 40 decía que no). Sin modelar.
 - 3D Builds no lleva esta pieza.
+
+## Ronda 42: datos reales del acelerador electrónico y del corte
+
+- Mariposa rehecha con el plano acotado de la Bosch 0 280 750 156 (https://www.nukeperformance.com/product.html/bosch-throttle-body-68mm). Largo 63,4 y boca 76,8: medidos a escala, sin cota. El enchufe mira de lado, sobre el motor.
+- Reducción 20,68, contada por R. N. K. Loh (https://file.scirp.org/pdf/ENG_2013071509461423.pdf); reposo a unos 7,5° y respuesta en 100 ms, del mismo artículo. El reparto 47/10 y 44/10 es calculado.
+- Error corregido: el motor de la mariposa iba en las patas del motor de ralentí, que solo conectan a masa. Va en A21 y A22 (puente H). Señales: C10, C15, C16, C17; plano HT-182200 (https://merchandising.demon-tweeks.com/DT/product-images/custom-forms/hal_ht-182200_quick_start_guide.pdf).
+- Hay dos versiones de la mariposa, con las patas 2 y 3 al revés. El conector del pedal, del esquema de Outsider Garage (es el del Nissan 350Z).
+- Corte de gasolina a 7300, no 7200 (https://www.stealth316.com/2-rpmfuelcut.htm): medido en el DOHC con turbo; del SL no hay medida.
+- Corte con la mariposa: vaivén de unas 50 vueltas, antes 370. `tope()` calcula la presión que hace falta para la aceleración que se quiere.
+- Siguen estimados: medidas del pedal, caudal de la bomba de serie (140 l/h; nadie lo publica), resistencia de la biela de serie, reparto del calor, ganancia de las culatas, carga de la bobina y motor de arranque (1,2 o 1,4 kW según la tienda).

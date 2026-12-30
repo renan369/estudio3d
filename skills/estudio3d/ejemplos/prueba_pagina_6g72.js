@@ -70,5 +70,5 @@ const s=http.createServer((q,r)=>{const f=path.join(D,q.url==='/'?'index.html':p
   assert.deepStrictEqual([r.tune,r.sinver,r.medidas,r.ancho],[[7,0,7,7,6,0],[],14,true]);
   assert.deepStrictEqual(r.cambio,[]);assert(Math.abs(r.alza[0]-8.94)<.1&&r.alza[1]>r.alza[0]+.7,r.alza);
   assert.deepStrictEqual([r.sueltas,r.cables],[[],24]);assert.deepStrictEqual(r.dbw,[25,false,true,24,true]);assert.deepStrictEqual([r.onda,r.salto],[[true,false,false,true],[true,false,true,false]]);
-  assert.deepStrictEqual(r.ecu,['15°',true,'13°',5000,'15°',7200,'7200',0]);  assert(r.vuelve>=total-1);assert.deepStrictEqual(r.encogidas,[]);assert.deepStrictEqual(fallos,[]);console.log('bien',JSON.stringify(r));
+  assert.deepStrictEqual(r.ecu,['15°',true,'13°',5000,'15°',7300,'7300',0]);  assert(r.vuelve>=total-1);assert.deepStrictEqual(r.encogidas,[]);assert.deepStrictEqual(fallos,[]);console.log('bien',JSON.stringify(r));
  }catch(e){console.error(e.message);process.exitCode=1}finally{await b.close();s.close()}});
