@@ -22,7 +22,7 @@ Pídele a Claude algo como «diseña una lámpara de vidrio», «hazme un engran
 
 ## Ejemplos grandes
 
-En `skills/estudio3d/ejemplos/` hay un Mitsubishi 3000GT SL 1994 hecho con su manual de taller: motor (`completo_6g72.py`), caja (`caja_6g72.py`), chasis y carrocería (`carroceria_3000gt.py`) y todo el cableado, con el color y el grosor de cada cable (`cables_3000gt.py`). Lo que es estimado está dicho al comienzo de cada archivo. Necesitan todo lo de `skills/estudio3d/scripts/requirements.txt`.
+En `skills/estudio3d/ejemplos/` hay un Mitsubishi 3000GT SL 1994 hecho con su manual de taller: motor (`completo_6g72.py`), caja (`caja_6g72.py`), chasis y carrocería (`carroceria_3000gt.py`) y todo el cableado, con el color y el grosor de cada cable (`cables_3000gt.py`), también separado por función (`funciones_3000gt.py`). Lo que es estimado está dicho al comienzo de cada archivo. Necesitan todo lo de `skills/estudio3d/scripts/requirements.txt`.
 
 La skill `optimizar` mide qué es lo más lento y lo acelera sin perder calidad: «busca optimizaciones».
 

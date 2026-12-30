@@ -865,7 +865,7 @@ def mallas(trazos, cruces, puntas=None, paso=1.25):
             i = np.arange(len(q)) * round(paso / 1.25) % 4
             M.pon((a, "funda"), tubo, q, r * np.where((i == 0) | (i == 3), .93, 1.04) if paso < 2 else r - np.where(i == 0, min(.11 * r, .55), 0), 14)
         else:
-            M.pon((a, "funda"), tubo, suave(q, 4), r, 12)
+            M.pon((a, "funda"), tubo, suave(q, 4 if paso < 2 else 8), r, 12)
         if r >= 5:                                          # abrazaderas de plástico y cinta en las puntas
             q = reparte(q, 9)
             t = marcos(q)[0]
@@ -1168,6 +1168,8 @@ def main(sal, muestras=160, *vistas):
             tapan = Solidos({k: (np.array([v.co for v in o.data.vertices]) * 1000, np.array([p.vertices[:3] for p in o.data.polygons])) for g in ("chasis", "motor") for k, o in G[g].items() if not o.hide_render and len(o.data.polygons) < 170_000})
 
             def visible(p):
+                if ch == "fantasma":
+                    return True
                 h = ojo - p
                 h /= np.linalg.norm(h)
                 return tapan.arbol.ray_cast(p + h * 22, h, 1e5)[0] is None
