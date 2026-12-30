@@ -1,15 +1,26 @@
-// Abre la página en un teléfono simulado y comprueba los tres modos. Uso: node prueba_pagina_6g72.js carpeta_de_la_pagina [pantallas|fuerza|caja]; «caja»: la página de la caja de cambios sola; «pantallas»: tamaños de laptop y tablet y curva de Combustión; «fuerza»: vistas, despiece y búsqueda de potencia
+// Abre la página en un teléfono simulado y comprueba los tres modos. Uso: node prueba_pagina_6g72.js carpeta_de_la_pagina [pantallas|fuerza|caja|carro]; «caja»: la página de la caja de cambios sola; «pantallas»: tamaños de laptop y tablet y curva de Combustión; «fuerza»: vistas, despiece y búsqueda de potencia
 const {chromium,devices}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
 const D=path.resolve(process.argv[2]),TIPO={'.html':'text/html','.js':'text/javascript','.wav':'audio/wav','.json':'application/json'};
 const s=http.createServer((q,r)=>{const f=path.join(D,q.url==='/'?'index.html':path.basename(q.url));if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':TIPO[path.extname(f)]});fs.createReadStream(f).pipe(r)}).listen(0,async()=>{
  const b=await chromium.launch();try{
   const p=await(await b.newContext({...devices['iPhone 13'],reducedMotion:'reduce'})).newPage(),fallos=[];p.on('pageerror',e=>fallos.push(e.message));p.on('console',m=>m.type()==='error'&&fallos.push(m.text().slice(0,300)));
   const total=JSON.parse(fs.readFileSync(D+'/motor.json')).piezas.length;await p.goto('http://localhost:'+s.address().port);await p.waitForFunction(n=>window.motor&&motor.todas.length===n,total,{timeout:60000});await p.waitForTimeout(500);
-  if(['pantallas','fuerza','caja'].includes(process.argv[3])){let con,sin,q;if(process.argv[3]==='pantallas'){
+  if(['pantallas','fuerza','caja','carro'].includes(process.argv[3])){let con,sin,q;if(process.argv[3]==='pantallas'){
   // la curva de Combustión sigue a las piezas puestas y vuelve con las de fábrica
   const pico=k=>p.evaluate(async k=>{const $=i=>document.getElementById(i);document.querySelector('[data-m=nuevas]').click();$(k).click();await new Promise(s=>setTimeout(s,900));document.querySelector('[data-m=ciclo]').click();motor.ve(270);motor.avanza(.02);const t=$('que').textContent;motor.ve(375);motor.avanza(.02);const b=parseFloat($('bar').textContent.replace(/[^\d.]/g,''));document.querySelector('[data-m=motor]').click();return[b,!!$('linea0').getAttribute('d'),/ocho/.test(t)]},k);con=await pico('todas_');sin=await pico('ninguna');assert(con[0]>sin[0]*1.03&&con[1]&&con[2]&&!sin[1]&&!sin[2],[con,sin]);
   // en laptop y tablet acostada el panel va al lado, y en tablet de pie, debajo; nada se sale
   for(const[w,h,lado]of[[1366,768,true],[1180,820,true],[820,1180,false]]){await p.setViewportSize({width:w,height:h});for(const m of['motor','ecu','nuevas','tune','ciclo','piezas']){await p.evaluate(m=>document.querySelector(`[data-m=${m}]`).click(),m);const q=await p.evaluate(()=>{const v=document.getElementById('vista').getBoundingClientRect(),m=document.getElementById('mandos').getBoundingClientRect();return[m.left>=v.right-1,document.documentElement.scrollWidth<=innerWidth,v.width*v.height/innerWidth/innerHeight,m.bottom<=innerHeight+1]});assert(q[0]===lado&&q[1]&&q[2]>.3&&q[3],[w,h,m,q])}}
+  }else if(process.argv[3]==='carro'){
+  // en el carro: baja al elegirlo, esconde el banco, mueve el radiador, pinta la carrocería, y al volver todo queda como estaba
+  q=await p.evaluate(async()=>{const $=i=>document.getElementById(i),esp=ms=>new Promise(s=>setTimeout(s,ms)),pon=(i,v,e)=>{$(i).value=v;$(i).dispatchEvent(new Event(e))},de=n=>motor.todas.find(([,p])=>p.n===n)[0],ve=n=>de(n).visible&&de(n).quiere,M=n=>de(n).instanceMatrix.array[14];
+   motor.avanza(.02);const vista=$('ver').value,r={antes:[M('radiador'),motor.todas.filter(([o])=>o.quiere).length]};pon('ver','carro','change');for(let i=0;i<900&&$('tapa').disabled;i++)await esp(50);motor.avanza(.02);
+   r.piezas=motor.todas.filter(([,p])=>p.carro).length;r.radiador=M('radiador');r.carroceria=[ve('carroceria'),de('carroceria').material.transparent];r.banco=motor.todas.filter(([o,p])=>/^(mesa|postes|tanque)/.test(p.n)&&o.quiere).length;
+   const cable=motor.todas.filter(([,p])=>/^cableado/.test(p.n)),c=()=>cable.filter(([o])=>o.quiere).length;r.cables=[c()];$('arnes').click();r.cables.push(c());$('arnes').click();
+   pon('tapa',100,'input');r.pintado=[de('carroceria').material.transparent,$('tapado').textContent];pon('tapa',0,'input');$('nombra').click();motor.avanza(.02);await esp(300);r.nombres=$('nombres').children.length;$('nombra').click();
+   $('play').click();await esp(400);motor.avanza(.05);$('play').click();document.querySelector('[data-m=ciclo]').click();await esp(200);r.ciclo=ve('carroceria');document.querySelector('[data-m=motor]').click();
+   pon('ver',vista,'change');motor.avanza(.02);r.vuelve=[M('radiador'),motor.todas.filter(([o])=>o.quiere).length,ve('carroceria')];return r});
+  assert(q.piezas>60&&q.banco===0&&q.nombres>=3&&!q.ciclo,JSON.stringify(q));assert(Math.abs(q.radiador-q.antes[0]-130)<.1,[q.radiador,q.antes]);
+  assert.deepStrictEqual([q.carroceria,q.cables[0],q.cables[1]>0,q.pintado],[[true,true],0,true,[false,'100 % pintado']]);assert.deepStrictEqual(q.vuelve,[...q.antes,false]);
   }else if(process.argv[3]==='caja'){
   // caja de cambios: cada marcha desliza su manguito y mueve los ejes con la relación de la tabla del manual; el panel se esconde y vuelve
   const c=await p.evaluate(async()=>{const $=i=>document.getElementById(i),esp=t=>new Promise(r=>setTimeout(r,t)),L={};motor.parar();

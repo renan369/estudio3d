@@ -440,3 +440,14 @@ Trigésima séptima tanda, piezas nuevas:
 - La masa de la batería iba a la campana; ahora va al agujero de al lado, en el ala del bloque (`electrico_6g72.py`). En el coche va a la caja.
 - Baja de 18,6 a 17,8 MB y de 260 a 254 piezas: poco. Lo que más pesa es el panal del radiador, el bloque y las culatas.
 - Bobinas por cilindro y caja de corriente PD16: `bobinas_6g72.py`, a medias y sin conectar a la página. Falta comprobar choques tras girar las bobinas traseras, sus filas de cables y la lista de opciones para simplificar el cableado.
+
+## Ronda 44: el motor dentro del carro de vidrio, y páginas más ligeras
+
+- Vista «En el carro» en `pagina_6g72.html`, con `carro.json`, que solo se baja al elegirla. La hace `carro_6g72.py <ejemplos de claude/admiring-gauss-943f46> motor.json salida cache`: necesita las fuentes de chasis, subchasis, suspensión y cables de esa rama (`git worktree add`). 11,1 M de triángulos pasan a 0,78 M a la vista; los 1077 puntos de soldadura quedan fuera.
+- Ejes: carro = (−460 − y, x − 100, z + 275). El lado izquierdo del chasis se dibuja como espejo del derecho cuando son iguales.
+- Se mudan solo en esta vista (`MUEVE`): radiador +50, −5, +130; caja del filtro −14, +330, −46; batería, relés y ECU. Alturas y sitios finos estimados. Los tubos de escape del banco se esconden: cruzan el travesaño n.º 2 y el larguero.
+- `aprieta_6g72.py` aprieta los JSON sin quitar triángulos (rejilla de 0,02 mm): motor 17,8 a 12,4 MB, piezas nuevas 12,4 a 8,7, caja 4,3 a 2,9, carro 10,5 a 7,4. Los programas de Python leen los JSON sin apretar; a la página van los apretados.
+- three reutilizaba el programa del motor para el vidrio: hace falta `customProgramCacheKey`.
+- Cruces que siguen, motor contra carro: `tope_trasero` con el travesaño n.º 2, la cremallera y sus tuberías; `soportes_motor`, `gomas_motor` y `tornillos_exterior` con el travesaño n.º 2; `soporte_motor` con la chapa interior izquierda; `carter` y `aceite` con la barra estabilizadora; `tubos_direccion` con el travesaño n.º 2; `tubos_compresor` con la caja del faro izquierdo; `cable_acelerador` con el capó interior; batería con la torre derecha y el resonador; manguera de aire con la del respiradero; radiador con sus soportes.
+- Falta: ruedas y llantas, vidrios, faros y calaveras, defensas, alerón, interior, escape hasta atrás, tanque y líneas en su sitio, bandeja de batería (MB640900), depósito de anticongelante en su sitio, caja de cambios puesta.
+- La página no bajaba la nitidez si un cuadro tardaba más de 1 s; ahora cuenta hasta 4 s.
