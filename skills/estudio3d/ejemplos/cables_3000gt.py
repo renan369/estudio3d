@@ -82,11 +82,11 @@ COLOR = {"B": ("negro", "#1c1c1e"), "BR": ("marron", "#7a4a28"), "G": ("verde", 
 FORRO = {.3: 1.8, .5: 2, .75: 2.1, .85: 2.2, 1.25: 2.5, 2: 2.9, 3: 3.5, 5: 4.4}   # mm² -> diámetro con aislante, en mm (cable de coche corriente)
 
 
-def conectores():
+def conectores(texto):
     """{código: ([(columna, fila) de cada hueco], columnas, filas, {hueco: (pin, mm², color, raya)})}, con la columna 0 a la izquierda mirando la cara."""
     t = {}
-    for l in (AQUI / "conectores_3000gt.txt").read_text(encoding="utf-8").splitlines():
-        if l.startswith("#"):
+    for l in texto.splitlines():
+        if not l or l.startswith("#"):
             continue
         c, cara, *pines = l.split()
         assert c not in t, c
@@ -111,10 +111,12 @@ def conectores():
     return t
 
 
-CONECTORES = conectores()
+CONECTORES = conectores((AQUI / "conectores_3000gt.txt").read_text(encoding="utf-8"))
 RAMAS = []      # (arnés, radio, puntos, código, nombre, patillas, clase)
 SOLIDOS = None  # chasis y motor, para apoyar cables en ellos
 APARATOS = {}   # nombre -> (centro, medidas): cajas donde acaban los cables
+PRODUCTOS = {}  # nombre -> [(parte, color, sólido de build123d ya en su sitio)]: aparatos con más detalle que una caja
+TITULO, SUBTITULO = "Cableado 3000GT SL 1994", "Arneses eléctricos"
 
 
 def rama(arnes, r, *pts, c=None, n="", pat=4, clase="enchufe"):
@@ -660,6 +662,7 @@ def reparte(p, paso):
 class Solidos:
     """Lo que un cable no puede atravesar."""
     def __init__(self, piezas):
+        self.piezas = piezas
         v, t, self.de, n = [], [], [], 0
         for k, (V, F) in piezas.items():
             v.append(V), t.append(np.asarray(F) + n), self.de.extend([k] * len(F))
@@ -951,10 +954,13 @@ def leyenda(ruta, trazos):
     """Copia de la imagen con el nombre, los metros y los conectores de cada arnés."""
     from PIL import Image, ImageDraw, ImageFont
     im = Image.open(ruta).convert("RGB")
-    d, u = ImageDraw.Draw(im), im.size[0] / 130
+    u = im.size[0] / 130
+    if len(TONO) > 20:      # con tantos renglones la lista pisa el coche: más lienzo a la izquierda
+        im = Image.fromarray(np.pad(np.asarray(im), ((0, 0), (round(u * 22), 0), (0, 0)), "edge"))
+    d = ImageDraw.Draw(im)
     f, g, h = (ImageFont.truetype(f"DejaVuSans{b}.ttf", round(u * k)) for b, k in (("-Bold", 1.9), ("", 1.15), ("", .95)))
     d.text((u * 3, u * 2.6), "Mitsubishi 3000GT SL 1994", "#ffffff", f)
-    d.text((u * 3, u * 5.2), "Arneses eléctricos", "#b9c0c9", g)
+    d.text((u * 3, u * 5.2), SUBTITULO, "#b9c0c9", g)
     nombre = {"Batería": "Batería y arranque", "Bujías": "Cables de bujía", "Carrocería izquierdo": "Carrocería, lado izquierdo", "Carrocería derecho": "Carrocería, lado derecho", "Tablero": "Tablero de instrumentos", "Delantero": "Delantero y capó"}
     y = u * 8.4
     for a, tono in TONO.items():
@@ -986,6 +992,10 @@ def escena(chasis, motor, trazos, cruces):
         G["aparatos"][n] = objeto(e, n, *bloque(np.array(o, float), np.eye(3), (a, b, h), 3), rele if es_rele else caja, 20)
         if not es_rele and h > 40:      # borde de la tapa
             G["aparatos"][n + " tapa"] = objeto(e, n + " tapa", *bloque(np.array(o, float) + (0, 0, h * .28), np.eye(3), (a + 5, b + 5, 6), 2), tapa, 20)
+    for n, partes in PRODUCTOS.items():
+        for i, (parte, tono, x) in enumerate(partes):
+            v, t = x.tessellate(.15)
+            G["aparatos"][f"{n} {i}"] = objeto(e, f"{n}, {parte}", [tuple(q) for q in v], [list(k) for k in t], e.material("plastico", tono, Roughness=.4), 30)
     q = reparte(suave(MANGUERA, 5), 3)
     onda = 33 + 2.2 * np.sin(np.arange(len(q)) * 1.05) * (np.abs(np.linspace(-1, 1, len(q))) < .8)
     G["motor"]["manguera de aire"] = objeto(e, "Manguera de aire", *tubo(q, onda, 40), e.material("goma", "#1c1d20", Roughness=.6), 60)
@@ -1090,7 +1100,7 @@ def exporta(sal):
             puestas |= set(esas)
             pieza(f"{prefijo}: {g}", [de[n][:2] for n in esas], tono, tipo, deja)
         print(prefijo, "sin llevar:", sorted(set(de) - puestas))
-    builds3d.llevar(sal / "project", piezas, "Cableado 3000GT SL 1994")
+    builds3d.llevar(sal / "project", piezas, TITULO)
 
     fijo = {"enchufe": "#d8d5cb", "traba": "#2a2c30", "metal": "#c9c8c4"}
     que = {"traba": "traba", "metal": "terminal"}
@@ -1112,6 +1122,8 @@ def exporta(sal):
         if h > 40 and not (min(a, b, h) <= 26 and "X" in n[:6]):
             X.pon(("", "tapa"), bloque, np.array(o) + (0, 0, h * .28), np.eye(3), (a + 5, b + 5, 6), 2)
         pasos.setdefault("aparatos", []).append(cad.Compound(label=limpio(n), children=[hoja(x, n if m_ == "caja" else f"{n}, tapa", "#3a3d43" if m_ == "caja" else "#24262a") for m_, x in X.s[n]]))
+    for n, partes in PRODUCTOS.items():
+        pasos.setdefault("productos", []).append(cad.Compound(label=limpio(n), children=[hoja(x, n if i == 0 else f"{n}, {parte}", tono) for i, (parte, tono, x) in enumerate(partes)]))
     lineas = []
     for n, l in pasos.items():
         f = builds3d._nombre(n, set())

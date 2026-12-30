@@ -40,6 +40,8 @@ COMUN = "Uniones compartidas"
 COMUNES = set("A-67 C-01 C-02 C-14 C-15 C-29 C-30 C-31 C-32 C-33 C-34 C-36 C-57 C-68 C-69 C-70 C-71 C-76 C-77 C-78 C-80 C-81 C-82 C-83 C-89 D-06 D-15 D-16 D-22 "
               "D-41 D-42 D-43 D-44 D-45 E-01 E-32 F-14 F-18 F-19 F-20 F-34 F-35".split())
 DE = {c: f for f, (_, _, cs) in FUNCION.items() for c in cs.split()} | {h: f for f, (_, h, _) in FUNCION.items() if h and h not in COMUNES} | dict.fromkeys(COMUNES, COMUN)
+UNEN = COMUNES  # los que juntan un arnés con otro
+QUITA = set()   # códigos que solo sirven de camino: no se dibujan
 GROSOR = 2.2    # radio de cada cordón, en mm
 
 
@@ -63,7 +65,7 @@ def red(trazos):
                 a, b, d = cerca(a, otras)
                 if d < 25:
                     e.append((a, b, 1.0))
-        if DE.get((t[3] or "").rstrip("b")) == COMUN:       # y los arneses se juntan en las uniones
+        if (t[3] or "").rstrip("b") in UNEN:       # y los arneses se juntan en las uniones
             a, b, _ = cerca(ini[i + 1] - 1, arnes != arnes[i])
             e.append((a, b, 2.0))
 
@@ -143,7 +145,7 @@ def separa(trazos):
                 nuevos.append((f, GROSOR, m.suave(q, 9), None, 0, "enchufe", 0))
     salen = []
     for i, t in enumerate(trazos):
-        if punta[i]:
+        if punta[i] and codigo[i] not in QUITA:
             f = DE[codigo[i]]
             salen.append((f, t[1], *t[2:]))
             m.RAMAS[t[6]] = (f, *m.RAMAS[t[6]][1:])
@@ -166,6 +168,8 @@ def prepara():
     def titulada(ruta, *a):
         """Los códigos y, arriba, solo la función que se ve."""
         rotula(ruta, *a)
+        if not re.search(r"_f\d+$", ruta.stem):
+            return
         f, tonos = list(FUNCION)[int(ruta.stem.split("_f")[1])], m.TONO
         m.TONO = {f: tonos[f]}
         m.leyenda(ruta.with_name(ruta.stem + "_codigos.png"), todos)
@@ -185,10 +189,11 @@ def agrupa(carpeta):
     usos = re.findall(r'use (\w+) = (\w+)\("(.+?)"\)', asm.read_text(encoding="utf-8"))
     de_motor = ("cables_de_inyector", "enchufes_de_inyector", "cables_de_bujia")
     grupos = {}
-    for t in (*FUNCION, COMUN, "Motor del coche", "Chasis", "Aparatos"):
+    for t in (*FUNCION, COMUN, "Motor del coche", "Chasis", "Aparatos", "Productos"):
         k = _nombre(t, set())
         es = lambda n: n.endswith("_" + k) or t == "Motor, inyección y encendido" and n in de_motor or t == "Motor del coche" and n.startswith(("motor_", "manguera")) or t == "Chasis" and n.startswith("chasis_") or n == k
-        grupos[k] = t, [u for u in usos if es(u[0])]
+        if l := [u for u in usos if es(u[0])]:
+            grupos[k] = t, l
     assert sorted(u for _, l in grupos.values() for u in l) == sorted(usos)
     marco = lambda u: f"{u[0]}.{'base' if u[1] == 'part' else 'world'}"
 
@@ -204,13 +209,18 @@ def agrupa(carpeta):
             continue
         escribe(carpeta / f"grupo_{k}.asm.txt", t, [(*u, marco(u)) for u in l])
         todo.append((k, "assembly", f"grupo_{k}.asm", f"{k}.{marco(l[0])}"))
-    escribe(asm, "Cableado 3000GT SL 1994 por función", todo)
+    escribe(asm, m.TITULO, todo)
 
 
-if __name__ == "__main__":
+def corre():
     prepara()
     if sys.argv[2:3] == ["3d"]:
         m.TONO |= {"Control del motor": m.TONO["Motor, inyección y encendido"], "Bujías": m.TONO["Motor, inyección y encendido"]}
     m.main(*sys.argv[1:])
     if sys.argv[2:3] == ["3d"]:
         agrupa(Path(sys.argv[1]) / "project")
+
+
+if __name__ == "__main__":
+    m.TITULO += " por función"
+    corre()
