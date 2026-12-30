@@ -541,8 +541,9 @@ def largueros_traseros():
     dentro = lambda x: S(x, [1420, 1510, 1560, 1680, 1780, 1850, 1900, 1950, 2000, 2050, 2100, 2140, 2280, 2400, 2500, 2600, 2700, 2970],
                          [575, 570, 552, 548, 547, 531, 505, 481, 455, 430, 401, 391, 391, 422, 446, 470, 480, 480])
     fuera = lambda x: np.where((np.asarray(x) > 1820) & (np.asarray(x) < 2350), pared_rueda(x) + 3, S(x, [1420, 1510, 1560, 1700, 1780, 1860, 2290, 2420, 2500, 2600, 2700, 2970], [668, 664, 649, 649, 645, 608, 480, 506, 520, 540, 548, 548]))
-    xs = [1425, 1510, 1572, 1680, 1780, 1860, 1960, 1985, 2012, 2125, 2290, 2420, 2550, 2707, 2965]
-    alto = S(xs, [1420, 1560, 1640, 1800, 1860, 1900, 1950, 1985, 2020, 2285, 2375, 2460, 2660, 2715, 2950], [243, 246, 262, 306, 325, 344, 385, 421, 428, 430, 396, 374, 365, 377, 380])
+    xs = [1425, 1510, 1572, 1680, 1780, 1860, 1960, 1985, 2012, 2125, 2290, 2420, 2480, 2550, 2640, 2700, 2745, 2965]
+    # desde x = 2420 la pestaña va pegada por debajo al piso del maletero
+    alto = np.r_[S(xs[:11], [1420, 1560, 1640, 1800, 1860, 1900, 1950, 1985, 2020, 2285, 2375], [243, 246, 262, 306, 325, 344, 385, 421, 428, 430, 396]), 387, 377.8, 375.8, 372.8, 380.8, 384.8, 385.8]
     fondo_l = lambda x: I(x, [1420, 1510, 1660, 1790, 1900, 2012, 2120, 2290, 2330, 2470, 2970], [118, 132, 195, 225, 255, 306, 311, 311, 306, 280, 280])
     # junto a la rueda no hay pestaña por fuera: la pared sube recta y se suelda al paso de rueda (cortes B, C y D)
     ala = lambda x, b, t: (x, b + 1, t + 16) if 1820 < x < 2350 else (x, b + 22, t)
@@ -1470,8 +1471,8 @@ def soldaduras():
     # piso trasero (3-71) y su travesaño inferior (3-73): a la izquierda, uno más por fuera del larguero
     piso = "Piso del maletero"
     for s, n in ((1, 5), (-1, 7)):
-        suelda("piso trasero", piso, n, [(2440, s * 504), (2830, s * 562)], a="tal cual")
-        suelda("piso trasero", piso, 6, [(2440, s * 410), (2520, s * 447), (2830, s * 460)], a="tal cual")
+        suelda("piso trasero", piso, n, [(2510, s * 537), (2580, s * 549), (2640, s * 559), (2700, s * 563), (2830, s * 563)], a="tal cual")
+        suelda("piso trasero", piso, 6, [(2440, s * 419), (2520, s * 435), (2580, s * 451), (2640, s * 459), (2700, s * 467), (2830, s * 467)], a="tal cual")
         suelda("piso trasero", piso, 4, [(2935, s * 470), (2935, s * 556)], a="tal cual")
     suelda("piso trasero", "Piso del asiento trasero", 18, [(2082, -455), (2082, 455)], a="tal cual")
     suelda("piso trasero", piso, 12, [(2938, -420), (2938, 420)], a="tal cual")
