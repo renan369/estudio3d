@@ -191,7 +191,7 @@ def teclado():
     q = [(x, y) for y in (27, 0, -27) for x in (-48, -24, 0, 24, 48)]
     teclas = cad.Compound(children=[caja(x, y, 5, 19, 20, 2.8, 1, 4) for x, y in q])
     luces = cad.Compound(children=[cad.Pos(x, y + 7.2, 7.9) * cad.Box(9, 1.4, .5) for x, y in q])
-    signo = cad.Compound(children=[letras(t, 3.6, x, y - 1, 7.7, .4) for t, (x, y) in zip("LUZ NIEBLA EMERG LUNETA A/C LIMPIA LAVA TECHO MALETA RADIO SUSP ANTENA VENT NOCHE AUX".split(), q)])
+    signo = cad.Compound(children=[letras(t, 3.6, x, y - 1, 7.7, .4) for t, (x, y) in zip("LUZ NIEBLA EMERG LUNETA A/C LIMPIA LAVA TECHO MALETA RADIO MODO CRUCERO VENT NOCHE ESPEJO".split(), q)])
     return [("caja", "#17181b", c), ("teclas", "#2b2d32", teclas), ("luces", "#19c3ff", luces), ("rótulos", "#f4f4f2", signo), ("rosca", "#9a9da2", cad.Pos(0, 0, -20) * cad.Cylinder(3, 25))]
 
 
