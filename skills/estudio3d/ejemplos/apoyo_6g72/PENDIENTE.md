@@ -365,5 +365,89 @@ Pedido del usuario: auditar y optimizar la página, simular el tren con el par d
 
 - Página: relojes de aguja, vistas rápidas, nombres sobre el motor, despiece animado, ficha del motor en pantallas grandes y banco de colores sobrios.
 - ECU, hoja «Potencia»: chispa y mezcla a fondo con deslizador, E85 y búsqueda del mejor ajuste (`Motor.afina`). De fábrica, solo ajustando: 222 a 224 hp. Con todas las piezas: 276 con 91 octanos y 285 con E85 (efectos del E85, est.).
-- `caja_6g72.py`: caja F5M33 por fuera, según las láminas 22-9, 21-20 y 32-5. Sustituye al brazo del banco que hacía de caja. Largos, diámetros y sitio del diferencial, est.
+- `caja_6g72.py`: caja F5M33 por fuera; `engranes_6g72.py`: por dentro. 52 piezas: tres ejes, engranajes helicoidales, sincronizadores (39 y 36 dientes, 2ª de tres piezas), reversa, horquillas, rodamientos, diferencial y collarín.
+- Fuente nueva: manual de cajas de Mitsubishi 1992-1996 en 3sx.com (22A-6, -12, -41, -43, -66, -78, -87, -95). Es la F5M33-2-SNQR, columna H: 3,090 · 1,833 · 1,217 · 0,888 · 0,741 · reversa 3,166 · final 4,153. Dientes, de Midwest Transmission y el catálogo KM.
+- Escala del corte: 0,78 mm por punto, por el rodamiento del diferencial de 45 x 75 x 20. La caja mide 406 mm de largo, no 304.
+- Estimados: cómo se doblan los ejes vistos de frente, módulos, 33° de hélice, radios menores, diferencial por dentro, dientes del manguito de 1ª y 2ª (42).
+- Página: pestaña «Caja», con palanca, tres maneras de verla y tabla de relaciones; el panel de mandos se desliza a la derecha.
 - La caja no está en el 3D Builds (tope de 512 archivos) ni en el visor.
+
+Trigésima sexta tanda, turbo:
+- `turbo_6g72.py`: dos TD04-09B, intercambiador, tubos, bajadas, aceite, filtros y los cables que cambian de camino. Lo monta `mejoras_6g72.py`; `python turbo_6g72.py motor.json stl...` mide los choques (queda en 0 salvo empalmes y tomas).
+- Física: presión con retraso, tope de caudal 0,28 kg/s, calor del compresor, contrapresión, golpeteo y dos filas más de mapa. Con pistones de 8, inyectores de 360 y 69 kPa da 322 hp y 419 N·m; el VR-4 anunciaba 320 y 427. Las constantes del turbo son estimadas: se tocó el avance con carga, y se corrigió un fallo de chispa que contaba de más.
+- Estimados: cajas de los turbos, recorrido de tubos e intercambiador, retraso, silbido y enfriamiento del aceite.
+- Sin hacer: compresor mecánico y óxido nitroso; turbo único moderno; fuerza que aguantan la caja y el embrague.
+
+Trigésima séptima tanda, piezas nuevas:
+- La caja sale a su propia página (`enciende_6g72.py` escribe `caja.json`; la misma página la muestra sola con `solo: "caja"`). El motor queda con 260 piezas.
+- Pestaña «Piezas nuevas»: 20 mejoras con Instalar, tabla de antes y ahora, botón para ver el motor como estaba y 14 juegos probados.
+- `sl_6g72.py`: cigüeñal de 84 mm (3,3 litros), bielas forjadas, junta metálica y espárragos, volante ligero, radiador, enfriador de aceite y óxido nitroso de 75 hp. `turbo_6g72.py` y `mejoras_6g72.py`: turbos 15G, inyectores de 1000 y bomba grande.
+- `prueba_juegos_6g72.js`: 9728 combinaciones (con `solo`, únicamente los juegos). De 245 hp con lo que se atornilla a 571 con 15G, E85 y óxido nitroso. Todo calculado, sin dinamómetro.
+- `apoyo_6g72/potente_3d.py`: arma el 3D Builds con el juego de los 15G (511 archivos de 512, sin óxido nitroso ni cigüeñal largo).
+- Estimados: caudal de los 15G (dato del vendedor), óxido nitroso, efecto del radiador, del enfriador y de la junta, y formas de las piezas de tienda.
+- Sin hacer: compresor mecánico, embrague reforzado, diferencial autoblocante y bobinas (sin datos fiables); fuerza que aguantan bielas, caja y embrague; la caja en 3D Builds.
+
+## Ronda 38: revisiones y pruebas
+
+- Página: pestañas en dos filas en pantallas estrechas y panel con desplazamiento en teléfonos bajos. `prueba_tamanos_6g72.js` mide desbordes, tapados y textos cortados.
+- Choques con el motor girando: solo los conocidos (roscas, dientes de correa, resortes y cable que no se deforman, tomas roscadas del aceite del turbo).
+- 3D Builds: `apoyo_6g72/potente_3d.py` añade resguardos tras la revisión de seguridad (medidas estimadas, sin calcular): pantallas de calor, cincho del tanque, fusible, patas atornilladas, aro del embrague, rejilla del ventilador y botón de parada.
+- Sigue faltando para un motor que se encienda de verdad: guardas de correas, escape al exterior, tanque a más de 1 m, desconectador de batería, base de acero, botella y válvulas del nitro, resistencia de bielas, embrague y caja. La página no lleva los resguardos.
+
+## Ronda 39: cuánto aguanta
+
+- `Fisica.resiste(curva)` y tabla «¿Aguanta?» en Piezas nuevas. Biela: fuerza máxima del ciclo entre el cuello medido en la malla (158 y 302 mm²); límites de 550 y 1080 MPa, estimados; sin fatiga ni golpeteo. Embrague: de fábrica patina cerca de 380 N·m (calculado).
+- Pieza 21: embrague Exedy 05800 (2136 libras, 40 % más que el original, 264 lb·pie, 225 mm: https://www.beefcakeracing.com/exedy-05800/). Se supone que las 2136 son libras; la página no dice la unidad. Colores y diafragma, estimados. Con los 15G a más de 530 N·m patina también.
+- Caja F5M33: no hay límite publicado; la tabla solo dice cuántas veces la fuerza de fábrica recibe. www.dsmtuners.com y www.realstreetperformance.com responden 403: no insistir.
+- Corregido: instalar piezas antes de terminar la carga sacaba «No se pudo cargar el motor».
+- La ronda 38 decía que al nitro le faltaban botella y válvulas: en la página ya están; en 3D Builds no hay nitro. Falta su válvula de alivio con salida al exterior.
+- Falta: tirantes de la caja de cambios (1 y 2 de 11E-102), que ya tienen dónde ir en la página de la caja.
+
+## Ronda 40: fiabilidad y potencia
+
+- Cuatro piezas más (25): embrague South Bend K05048-SS-TZ (460 lb·pie en frsport.com, 450 en otra tienda; se usa 450), espárragos ARP 207-5801, correa Gates T195RB y protección por niveles de la ECU.
+- `Motor.vigila`: aceite, agua, metal y mezcla; primero quita el turbo y limita a 3500, y apaga sin aceite o con el agua hirviendo. Umbrales estimados. Bancada y correa no cambian ningún cálculo.
+- Juegos: 17. Antes, en siete patinaba el embrague y no se decía; ahora cada uno enseña su punto débil y lo que recibe la caja. La polea de aluminio sale de todos (sin goma contra vibraciones).
+- Fiables: sin golpeteo, bielas y embrague con margen y metal bajo 118 °C. 274 hp sin turbo; 362 hp con 15G a 8 libras y 91 octanos; 351 con 3,3 litros. No hay cálculo de fatiga, culata, bloque ni caja.
+- Probada y descartada: menos presión a medias vueltas; el par máximo cae a 6000, junto a la potencia, y no baja.
+- Sin datos para el 6G72: amortiguador Fluidampr o ATI y bobinas por cilindro. www.mvpmotorsports.com responde 403.
+- 3D Builds no lleva estas piezas.
+
+## Ronda 41: acelerador electrónico
+
+- Pieza 26, `dbw_6g72.py`: mariposa Bosch de 68 mm con su motor y engranajes, adaptador, pedal en un pie de banco, tapones, puente de agua y mazo propio; una versión para el motor sin turbo y otra con turbo. Choques: `python dbw_6g72.py motor.json stl4 stla stl3 aspirado|turbo`.
+- El juego existe para el 3000GT: https://outsidergarage.com/products/mitsubishi-3000gt-complete-dbw-conversion-kits. El adaptador solo se anuncia para el VR-4 (https://outsidergarage.com/products/mitsubishi-6g72-vr4-dbw-adapter): preguntar si calza en el SL.
+- La Nexus S3 mueve la mariposa sin caja aparte, 5 A máximo: https://support.haltech.com/portal/en/kb/articles/nexus-s3-and-s2-ecu. Patas: ronda 42.
+- Boomslang BF25076-2500 es para la Elite 2500 y el VR-4 1994-95; con la Nexus S3 hay que cambiar patas.
+- No suma caballos. En `fisica_6g72.js` la ECU cierra la mariposa cerca del corte en vez de cortar la gasolina; oscila unas 370 vueltas y no se logró menos con anticipo ni con integral (mide `rpm` con el retraso del múltiple).
+- Estimado: diámetro de boca 65,5, engranajes, pedal, reposo a 7° y aire de ralentí. Bosch no publica la de 68 en la hoja usada.
+- Bobinas por cilindro: sí hay juego para el 6G72, con bobinas del R35, https://outsidergarage.com/products/mitsubishi-6g72-r35-gtr-ignition-coil-conversion-kit (la ronda 40 decía que no). Sin modelar.
+- 3D Builds no lleva esta pieza.
+
+## Ronda 42: datos reales del acelerador electrónico y del corte
+
+- Mariposa rehecha con el plano acotado de la Bosch 0 280 750 156 (https://www.nukeperformance.com/product.html/bosch-throttle-body-68mm). Largo 63,4 y boca 76,8: medidos a escala, sin cota. El enchufe mira de lado, sobre el motor.
+- Reducción 20,68, contada por R. N. K. Loh (https://file.scirp.org/pdf/ENG_2013071509461423.pdf); reposo a unos 7,5° y respuesta en 100 ms, del mismo artículo. El reparto 47/10 y 44/10 es calculado.
+- Error corregido: el motor de la mariposa iba en las patas del motor de ralentí, que solo conectan a masa. Va en A21 y A22 (puente H). Señales: C10, C15, C16, C17; plano HT-182200 (https://merchandising.demon-tweeks.com/DT/product-images/custom-forms/hal_ht-182200_quick_start_guide.pdf).
+- Hay dos versiones de la mariposa, con las patas 2 y 3 al revés. El conector del pedal, del esquema de Outsider Garage (es el del Nissan 350Z).
+- Corte de gasolina a 7300, no 7200 (https://www.stealth316.com/2-rpmfuelcut.htm): medido en el DOHC con turbo; del SL no hay medida.
+- Corte con la mariposa: vaivén de unas 50 vueltas, antes 370. `tope()` calcula la presión que hace falta para la aceleración que se quiere.
+- Siguen estimados: medidas del pedal, caudal de la bomba de serie (140 l/h; nadie lo publica), resistencia de la biela de serie, reparto del calor, ganancia de las culatas, carga de la bobina y motor de arranque (1,2 o 1,4 kW según la tienda).
+
+## Ronda 43: la transmisión sale del motor
+
+- El usuario notó la página pesada y pidió quitar la caja, que ya tiene su página. `enciende_6g72.py` deja fuera de `motor.json` las paredes de la caja, sus tornillos y palancas, su soporte, su brazo, su goma y su poste. El brazo pasa a `caja.json`. El embrague y el volante se quedan: van atornillados al cigüeñal.
+- La masa de la batería iba a la campana; ahora va al agujero de al lado, en el ala del bloque (`electrico_6g72.py`). En el coche va a la caja.
+- Baja de 18,6 a 17,8 MB y de 260 a 254 piezas: poco. Lo que más pesa es el panal del radiador, el bloque y las culatas.
+- Bobinas por cilindro y caja de corriente PD16: `bobinas_6g72.py`, a medias y sin conectar a la página. Falta comprobar choques tras girar las bobinas traseras, sus filas de cables y la lista de opciones para simplificar el cableado.
+
+## Ronda 44: el motor dentro del carro de vidrio, y páginas más ligeras
+
+- Vista «En el carro» en `pagina_6g72.html`, con `carro.json`, que solo se baja al elegirla. La hace `carro_6g72.py <ejemplos de claude/admiring-gauss-943f46> motor.json salida cache`: necesita las fuentes de chasis, subchasis, suspensión y cables de esa rama (`git worktree add`). 11,1 M de triángulos pasan a 0,78 M a la vista; los 1077 puntos de soldadura quedan fuera.
+- Ejes: carro = (−460 − y, x − 100, z + 275). El lado izquierdo del chasis se dibuja como espejo del derecho cuando son iguales.
+- Se mudan solo en esta vista (`MUEVE`): radiador +50, −5, +130; caja del filtro −14, +330, −46; batería, relés y ECU. Alturas y sitios finos estimados. Los tubos de escape del banco se esconden: cruzan el travesaño n.º 2 y el larguero.
+- `aprieta_6g72.py` aprieta los JSON sin quitar triángulos (rejilla de 0,02 mm): motor 17,8 a 12,4 MB, piezas nuevas 12,4 a 8,7, caja 4,3 a 2,9, carro 10,5 a 7,4. Los programas de Python leen los JSON sin apretar; a la página van los apretados.
+- three reutilizaba el programa del motor para el vidrio: hace falta `customProgramCacheKey`.
+- Cruces que siguen, motor contra carro: `tope_trasero` con el travesaño n.º 2, la cremallera y sus tuberías; `soportes_motor`, `gomas_motor` y `tornillos_exterior` con el travesaño n.º 2; `soporte_motor` con la chapa interior izquierda; `carter` y `aceite` con la barra estabilizadora; `tubos_direccion` con el travesaño n.º 2; `tubos_compresor` con la caja del faro izquierdo; `cable_acelerador` con el capó interior; batería con la torre derecha y el resonador; manguera de aire con la del respiradero; radiador con sus soportes.
+- Falta: ruedas y llantas, vidrios, faros y calaveras, defensas, alerón, interior, escape hasta atrás, tanque y líneas en su sitio, bandeja de batería (MB640900), depósito de anticongelante en su sitio, caja de cambios puesta.
+- La página no bajaba la nitidez si un cuadro tardaba más de 1 s; ahora cuenta hasta 4 s.

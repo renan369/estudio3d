@@ -190,18 +190,19 @@ def biela(paso):
 def piston(domo=0.0):
     """`domo`: alto del domo de los pistones de más compresión, que copia el techo de la cámara. Pistón, segmentos y bulón, con el bulón en el origen y la cabeza en +z; la admisión mira a -y y la flecha a -x."""
     r = DIAMETRO / 2 - 0.05
-    ranuras = ((7.0, 1.2), (12.2, 1.5), (17.6, 3.0))
+    corto = CORONA < 30                        # con más carrera, el bulón va más cerca de la cabeza y los segmentos, más juntos
+    ranuras = ((4.5, 1.0), (7.8, 1.2), (11.2, 2.0)) if corto else ((7.0, 1.2), (12.2, 1.5), (17.6, 3.0))
     caja = lambda a, c: mf.Manifold.cube(tuple(q - p for p, q in zip(a, c))).translate(a)
     s = cil(r - 0.6, 0.6, r - 1.2, 144).translate((0, 0, CORONA - 0.6)) + cil(r - 0.3, 23, n=144).translate((0, 0, CORONA - 23.6))
     s += cil(r, 48, n=144).translate((0, 0, -32)) ^ caja((-34, -60, -40), (34, 60, 30))    # falda: solo a los lados de empuje y junto al bulón
     arco = mf.CrossSection([[(-60, -60), (60, -60), (60, -38), (45, -29.5), (30, -18.5), (24, -17.4), (-24, -17.4), (-30, -18.5), (-45, -29.5), (-60, -38)]])
     s -= hacia_x(mf.Manifold.extrude(arco, 100).rotate((0, 0, 90)), 1).translate((-50, 0, 0))   # borde inferior en arco (11E-7)
-    dentro = cil(r - 4.5, 80, n=96).translate((0, 0, -56)) ^ caja((-28, -60, -60), (28, 60, 24.4))
-    s -= dentro - une([barra(15.5, *sorted((sx * 11, sx * 30))) + caja((min(sx * 11, sx * 30), -11, 0), (max(sx * 11, sx * 30), 11, 26)) for sx in (-1, 1)])
+    dentro = cil(r - 4.5, 80, n=96).translate((0, 0, -56)) ^ caja((-28, -60, -60), (28, 60, CORONA - 7.1))
+    s -= dentro - une([barra(15.5, *sorted((sx * 11, sx * 30))) + caja((min(sx * 11, sx * 30), -11, 0), (max(sx * 11, sx * 30), 11, CORONA - 5.5)) for sx in (-1, 1)])
     s += une([barra(11 + 3.4, *sorted((sx * 30, sx * 35.5))) for sx in (-1, 1)])             # cerco del bulón
     s -= barra(BULON + 0.01, -60, 60)
     s -= une([(cil(60, h, n=144) - cil(r - 4, h + 2, n=144).translate((0, 0, -1))).translate((0, 0, CORONA - z - h)) for z, h in ranuras])
-    s -= une([barra(1.0, 30, 60, 0, CORONA - 19).rotate((0, 0, a)) for g in (90, 270) for a in range(g - 24, g + 25, 8)])   # desagües del segmento de aceite
+    s -= une([barra(.8 if corto else 1.0, 30, 60, 0, CORONA - (12.2 if corto else 19)).rotate((0, 0, a)) for g in (90, 270) for a in range(g - 24, g + 25, 8)])   # desagües del segmento de aceite
     if domo:                                  # deja libre el anillo que se acerca a la culata; 2,3 mm por debajo del techo
         techo = lambda k: 32 - k / math.tan(cu.ANGULO)
         s += cil(41, domo, 41 - domo, 144).translate((0, 0, CORONA)) ^ hacia_x(mf.Manifold.extrude(mf.CrossSection([[(-32, -1), (32, -1), (32, 0), (techo(domo), domo), (-techo(domo), domo), (-32, 0)]]), 100), 1).translate((-50, 0, CORONA))

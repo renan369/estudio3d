@@ -20,7 +20,7 @@ class Eco {                                                  // resonador de dos
 }
 class Voz {
   constructor(fs) {
-    Object.assign(this, { fs, g: 0, rpm: 0, meta: 0, colector: ATM, chispa: false, arranque: false, lento: false, vol: 0, quiere: 0, fallo: 0, vic: false, k: new Float32Array(6).fill(1), roba: 0, azar: 1, mudo: 0, cuadro: 0 });
+    Object.assign(this, { fs, g: 0, rpm: 0, meta: 0, colector: ATM, chispa: false, arranque: false, lento: false, vol: 0, quiere: 0, soplo: 0, silbido: 0, turbina: 0, suelto: 0, fallo: 0, vic: false, k: new Float32Array(6).fill(1), roba: 0, azar: 1, mudo: 0, cuadro: 0 });
     this.con = { p: new Float32Array(720), sale: new Float32Array(720), entra: new Float32Array(720) }; this.sin = { p: new Float32Array(720), sale: new Float32Array(720), entra: new Float32Array(720) }; this.visto = [-1e9, 0];
     // metros y m/s (el gas se enfría hacia la cola): tubo de cada bancada, tubo común, silenciador y cola
     this.ramal = [new Tubo(.75, 600, fs, .985), new Tubo(1.15, 600, fs, .985)]; this.comun = new Tubo(2.3, 520, fs, .97); this.lata = new Tubo(.55, 470, fs, .9); this.cola = new Tubo(.9, 450, fs, .985);
@@ -34,7 +34,7 @@ class Voz {
     if ('vol' in m) this.quiere = m.vol;
     if (m.ecu) { F.ajusta(m.ecu); this.visto = [-1e9, 0]; Object.assign(this.S, m.ecu.partes && m.ecu.partes.escape ? { lata: 8, brillo: 3.2, chorro: 100 } : { lata: 13, brillo: 1.1, chorro: 20 }) }      // un silenciador libre frena menos el golpe y deja pasar más agudos
     if (!('rpm' in m)) return;
-    this.meta = m.rpm; this.fallo = m.fallo || 0; this.colector = m.colector; this.chispa = m.chispa; this.arranque = m.arranque;
+    this.meta = m.rpm; this.fallo = m.fallo || 0; this.colector = m.colector; const s = (m.soplo || 0) / 7e4; if (s < this.soplo - .04 && this.soplo > .25) this.suelto = Math.min(1, this.soplo); this.soplo = s; this.chispa = m.chispa; this.arranque = m.arranque;
     if (m.lento !== this.lento) { this.lento = m.lento; this.g = this.destino = m.g; this.antes.fill(-1) }
     if (this.lento) { if (Math.abs(m.g - this.destino) > 200) { this.g = m.g; this.antes.fill(-1) } this.destino = m.g }
     else { const d = ((m.g - this.g) % 720 + 1080) % 720 - 360; if (Math.abs(d) > 90 || this.rpm < 60) this.g = m.g; else this.arrima = d / (this.fs * .08) }      // corrige el desfase poco a poco, sin salto
@@ -100,6 +100,10 @@ class Voz {
       b.x1 += a7 * (y - b.x1); y -= b.x1; b.x2 += a8 * (y - b.x2); y = y * 1.4 + (y - b.x2) * S.brillo; b.x3 += a10 * (y - b.x3); y = b.x3 + (y - b.x3) * .8; b.oido += (y * y > b.oido ? a9 : a9 * 3) * (y * y - b.oido);
       // de cerca, un motor a fondo suena cientos de veces más fuerte que al ralentí: se comprime como lo haría un micrófono
       y = Math.tanh(this.lento ? y * 1.2 : y * fuerte / Math.sqrt(b.oido + 1e-4)) * .85 * this.vol;
+      if (this.soplo > .01 || this.silbido > .01) {          // silbido de los turbos, más agudo cuanto más soplan, y el soplido al descargar (est.)
+        this.silbido += (this.soplo - this.silbido) * .0002; this.suelto *= 1 - 5 / fs; this.turbina = (this.turbina + (2200 + 5200 * Math.min(1.4, this.silbido)) / fs) % 1;
+        y += (Math.sin(TAU * this.turbina) * .05 * Math.min(1, this.silbido) + (this.suelto > .02 ? (ruido - b.r1) * .16 * this.suelto : 0)) * this.vol;
+      }
       L[i] = y; if (R) R[i] = y;
     }
   }
